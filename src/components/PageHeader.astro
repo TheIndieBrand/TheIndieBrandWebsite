@@ -1,0 +1,16 @@
+---
+// Cabecera de página: titular, entradilla y acciones.
+interface Props {
+    title: string;
+    lede?: string;
+    size?: "lg" | "md";
+}
+const { title, lede, size = "lg" } = Astro.props;
+---
+
+<header class="pt-14 sm:pt-24">
+    <slot name="before" />
+    <h1 class:list={["display", size === "lg" ? "text-[clamp(2.75rem,8vw,5rem)]" : "text-[clamp(2.25rem,5vw,3.5rem)]"]}>{title}</h1>
+    {lede && <p class="mt-5 max-w-[46ch] text-lg leading-snug text-muted sm:text-xl">{lede}</p>}
+    {Astro.slots.has("default") && <div class="mt-8 flex flex-wrap gap-3"><slot /></div>}
+</header>

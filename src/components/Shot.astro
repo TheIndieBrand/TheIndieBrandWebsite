@@ -1,0 +1,26 @@
+---
+import { Picture } from "astro:assets";
+import type { Project } from "../lib/projects";
+
+// Captura real de producto: AVIF con respaldo WebP y marco fino. Con `href`, la captura lleva al mismo sitio que
+// el enlace de texto que tiene al lado: por eso queda fuera del orden de tabulación y de los lectores de pantalla.
+interface Props {
+    shot: NonNullable<Project["screenshot"]>;
+    widths: number[];
+    sizes: string;
+    loading?: "eager" | "lazy";
+    href?: string;
+    class?: string;
+}
+const { shot, widths, sizes, loading = "lazy", href, class: className } = Astro.props;
+---
+
+<figure class:list={["shot shadow-[0_24px_48px_-32px_rgb(0_0_0/0.55)]", href && "shot-link", className]}>
+    {href ? (
+        <a href={href} tabindex="-1" aria-hidden="true">
+            <Picture src={shot.src} alt="" formats={["avif"]} fallbackFormat="webp" widths={widths} sizes={sizes} loading={loading} />
+        </a>
+    ) : (
+        <Picture src={shot.src} alt={shot.alt} formats={["avif"]} fallbackFormat="webp" widths={widths} sizes={sizes} loading={loading} />
+    )}
+</figure>

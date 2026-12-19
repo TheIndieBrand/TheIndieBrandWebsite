@@ -1,0 +1,7 @@
+# /perfil no se bloquea aquí: lleva noindex, y para que los buscadores lo lean tienen que poder entrar.
+User-agent: *
+Disallow: /api/
+Disallow: /entrar
+Disallow: /salir
+
+Sitemap: https://theindiebrand.es/sitemap.xml

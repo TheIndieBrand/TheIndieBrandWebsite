@@ -1,0 +1,12 @@
+node_modules
+dist
+.astro
+.env
+.env.*
+!.env.example
+
+# Herramientas y notas internas
+.claude
+.impeccable
+.playwright-mcp
+PRODUCT.md

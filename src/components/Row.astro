@@ -1,0 +1,57 @@
+---
+import Icon from "./Icon.astro";
+import NewTab from "./NewTab.astro";
+import Status from "./Status.astro";
+import { isExternal, type Project } from "../lib/projects";
+import type { IconName } from "../lib/icons";
+
+// Fila enlazada de una lista (proyectos, trabajos): nombre y tipo, descripción opcional y, a la derecha,
+// la dirección o el estado. Sin descripción queda en una sola línea.
+interface Props {
+    href: string;
+    title: string;
+    subtitle?: string;
+    description?: string;
+    addr?: string;
+    status?: Project["status"];
+    heading?: "h3" | "h4";
+    // Icono del proyecto, a la izquierda del nombre.
+    icon?: IconName;
+}
+const { href, title, subtitle, description, addr, status, heading, icon } = Astro.props;
+const external = isExternal(href);
+const Title = heading ?? "span";
+---
+
+<li class="border-b border-line">
+    <a
+        href={href}
+        target={external ? "_blank" : undefined}
+        rel={external ? "noopener" : undefined}
+        class:list={[
+            "row-link grid gap-x-10 gap-y-1.5",
+            description
+                ? "py-6 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-baseline lg:grid-cols-[13rem_minmax(0,1fr)_auto]"
+                : "min-h-14 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center",
+        ]}
+    >
+        <div class:list={[icon && "flex items-start gap-3"]}>
+            {icon && (
+                <span aria-hidden="true" class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-md border border-line bg-surface">
+                    <Icon name={icon} class="size-4 text-muted" />
+                </span>
+            )}
+            <div>
+            <Title class="row-title inline text-lg font-semibold tracking-[-0.01em]">{title}</Title>
+            {subtitle && <span class="sr-only">, </span>}
+            {subtitle && <p class:list={["ml-2 inline text-sm text-muted", description && "sm:ml-0 sm:block sm:pt-0.5"]}>{subtitle}</p>}
+            </div>
+        </div>
+        {description && <p class="max-w-[52ch]">{description}</p>}
+        <div class:list={["flex min-w-0 items-center gap-3", description ? "pt-1 sm:col-start-2 lg:col-start-auto lg:justify-end lg:pt-0" : "sm:justify-end"]}>
+            {status ? <Status status={status} /> : addr && <span class="addr min-w-0 truncate">{addr}</span>}
+            <Icon name={external ? "arrow-up-right" : "arrow-right"} class="row-arrow size-3.5 text-muted" />
+            {external && <NewTab />}
+        </div>
+    </a>
+</li>

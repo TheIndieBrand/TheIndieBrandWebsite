@@ -1,0 +1,18 @@
+---
+// Entrada de formación o experiencia: periodo a la izquierda; título, lugar y detalles a la derecha.
+interface Props {
+    title: string;
+    place?: string;
+    period: string;
+}
+const { title, place, period } = Astro.props;
+---
+
+<li class="grid gap-x-10 gap-y-1 border-b border-line py-5 first:pt-0 last:border-b-0 sm:grid-cols-[9rem_minmax(0,1fr)]">
+    <p class="addr pt-0.5 text-fg">{period}</p>
+    <div>
+        <h3 class="font-semibold">{title}</h3>
+        {place && <p class="text-muted">{place}</p>}
+        {Astro.slots.has("default") && <div class="mt-2 max-w-[60ch] text-muted"><slot /></div>}
+    </div>
+</li>

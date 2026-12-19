@@ -1,0 +1,111 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Section from "../components/Section.astro";
+import NewTab from "../components/NewTab.astro";
+import { site } from "../data/site";
+import { breadcrumbs } from "../lib/seo";
+
+// Describe lo que hacen de verdad la web (server/db/schema.ts), el LoginServer y nginx.
+// Si cambia algo de lo que se guarda o un proveedor, se cambia aquí y se actualiza la fecha.
+const providers = [
+    ["Discord", "Inicio de sesión. Tu navegador también carga de Discord tu avatar."],
+    ["Google Fonts", "Tipografía de la web. Google recibe la IP de tu navegador al cargarla."],
+    ["Cloudflare", "Dominio y tráfico de algunas direcciones, como la de inicio de sesión."],
+    ["Alojamiento", "El servidor alquilado donde están la web y la base de datos."],
+    ["Stripe", "Pago de los TBC, cuando la compra esté activa."],
+];
+const stack = "grid max-w-[68ch] gap-4";
+const list = "grid list-disc gap-2 pl-5";
+---
+
+<Base
+    title="Política de privacidad: The Indie Brand"
+    description="Qué datos guarda theindiebrand.es, para qué, cuánto tiempo, con quién se comparten y cómo pedir que se borren."
+    schema={[breadcrumbs("Política de privacidad", "/privacidad/")]}
+>
+    <PageHeader
+        title="Política de privacidad"
+        size="md"
+        lede="Puedes ver la web sin cuenta. Si inicias sesión, guardamos lo justo para mostrarte tu perfil y tus TBC."
+    />
+    <p class="mt-6 text-sm text-muted">Última actualización: 19 de diciembre de 2026</p>
+
+    <Section id="responsable" title="Quién responde de tus datos" side>
+        <div class={stack}>
+            <p>ether, desarrollador independiente que publica su software con el nombre The Indie Brand. No hay una empresa detrás.</p>
+            <p>Para cualquier duda o petición sobre tus datos, escribe a ether en el <a class="link" href={site.discord} target="_blank" rel="noopener">servidor de Discord<NewTab /></a>. No publiques datos personales en un canal abierto: pide hablar en privado.</p>
+            <p>Esta política cubre theindiebrand.es y su inicio de sesión. Los demás proyectos tratan otros datos y pueden tener su propia política.</p>
+        </div>
+    </Section>
+
+    <Section id="datos" title="Qué guardamos" side>
+        <div class={stack}>
+            <h3 class="font-semibold">Al visitar la web</h3>
+            <p>El servidor anota tu IP, la página pedida, la hora y el navegador, para detectar fallos y abusos. No hay analítica ni publicidad.</p>
+            <h3 class="mt-4 font-semibold">Al iniciar sesión con Discord</h3>
+            <ul class={list}>
+                <li>Tu id, nombre de usuario y avatar de Discord.</li>
+                <li>Las fechas de tu primer y último acceso.</li>
+                <li>Tu saldo de TBC y sus movimientos: cantidad, motivo, fecha y qué servicio lo hizo.</li>
+            </ul>
+            <p>No pedimos a Discord tu correo, tus mensajes ni tu lista de servidores, y nunca vemos tu contraseña.</p>
+            <h3 class="mt-4 font-semibold">Al comprar TBC</h3>
+            <p>La compra aún no está activa. Cuando lo esté, guardaremos el importe, los TBC, la fecha y el identificador del pago. La tarjeta la pide Stripe en su página: nosotros no la vemos.</p>
+        </div>
+    </Section>
+
+    <Section id="uso" title="Para qué los usamos" side>
+        <ul class={`${list} max-w-[68ch]`}>
+            <li>Darte el servicio que pides: iniciar sesión, ver tu perfil y usar tus TBC. La base legal es el acuerdo contigo, los <a class="link" href="/terminos/">términos del servicio</a>.</li>
+            <li>Proteger la web y evitar fraudes con los TBC. La base legal es nuestro interés legítimo en que funcione con seguridad.</li>
+            <li>Cumplir obligaciones legales, por ejemplo sobre las compras.</li>
+        </ul>
+    </Section>
+
+    <Section id="cookies" title="Cookies" side>
+        <div class={stack}>
+            <p>Solo usamos cookies necesarias para iniciar sesión, por eso no hay aviso de cookies:</p>
+            <ul class={list}>
+                <li><code class="font-mono text-[0.8125rem] font-medium">session</code> te mantiene identificado. Dura 7 días o hasta que cierras sesión.</li>
+                <li><code class="font-mono text-[0.8125rem] font-medium">oauth_state</code> y <code class="font-mono text-[0.8125rem] font-medium">oauth_redirect</code> protegen el paso por Discord. Duran 10 minutos.</li>
+            </ul>
+        </div>
+    </Section>
+
+    <Section id="terceros" title="Con quién se comparten" side>
+        <div class="max-w-[68ch]">
+            <p>No vendemos tus datos. Intervienen estos proveedores:</p>
+            <dl class="mt-4 border-t border-line">
+                {providers.map(([name, text]) => (
+                    <div class="grid gap-x-6 gap-y-1 border-b border-line py-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
+                        <dt class="font-medium">{name}</dt>
+                        <dd>{text}</dd>
+                    </div>
+                ))}
+            </dl>
+            <p class="mt-6">Los servicios de The Indie Brand que aceptan TBC pueden consultar tu saldo, cobrarte o abonarte con tu id de Discord.</p>
+            <p class="mt-4">Algunos de estos proveedores son de Estados Unidos y pueden tratar datos allí, con las garantías que recoge cada uno en su política.</p>
+        </div>
+    </Section>
+
+    <Section id="plazos" title="Cuánto tiempo" side>
+        <ul class={`${list} max-w-[68ch]`}>
+            <li>Los registros de visitas se borran a las dos semanas, más o menos.</li>
+            <li>Los datos de tu cuenta se guardan hasta que pidas borrarla.</li>
+            <li>Los datos de las compras se guardan el tiempo que exija la ley, aunque borres la cuenta.</li>
+        </ul>
+    </Section>
+
+    <Section id="derechos" title="Tus derechos" side>
+        <div class={stack}>
+            <p>Puedes pedir una copia de tus datos, corregirlos, borrarlos, llevártelos a otro sitio, limitar su uso u oponerte a él. Escríbenos por Discord y te responderemos en un mes como máximo.</p>
+            <p>Para comprobar que la cuenta es tuya, tendrás que escribir desde ella. Si la borras, pierdes los TBC que te queden.</p>
+            <p>Si crees que no hemos atendido bien tu petición, puedes reclamar ante la <a class="link" href="https://www.aepd.es" target="_blank" rel="noopener">Agencia Española de Protección de Datos<NewTab /></a>.</p>
+        </div>
+    </Section>
+
+    <Section id="cambios" title="Cambios" side>
+        <p class="max-w-[68ch]">Si cambia lo que guardamos o con quién se comparte, actualizaremos esta página y su fecha.</p>
+    </Section>
+</Base>

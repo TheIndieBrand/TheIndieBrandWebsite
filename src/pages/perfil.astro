@@ -1,0 +1,333 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Button from "../components/Button.astro";
+import Section from "../components/Section.astro";
+import Icon from "../components/Icon.astro";
+import { MAX_EUROS, MIN_EUROS, PACKS, TBC_PER_EURO } from "../../server/stripe/packs";
+
+const n = (v: number) => v.toLocaleString("es-ES", { useGrouping: "always" } as Intl.NumberFormatOptions);
+const opcion =
+    "flex min-h-14 cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 border-b border-line py-3 has-checked:text-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent";
+
+// Perfil de la cuenta de Discord. La página es estática: el script pide /api/me una vez y enseña uno de
+// cuatro estados (cargando, sin sesión, con sesión, error). La compra y los movimientos salen de /api/tbc/me. Todo lo que llega de la API va por textContent.
+---
+
+<Base title="Tu perfil: The Indie Brand" description="Tu perfil de The Indie Brand y tus TBC." noindex>
+    <PageHeader title="Tu perfil" size="md" />
+
+    <div data-perfil aria-busy="true" class="mt-10 hidden min-h-[26.5rem] sm:min-h-[22rem] lg:min-h-[20.5rem] [.js_&]:block">
+        <p data-estado="cargando" class="cargando text-muted">Cargando tu perfil…</p>
+
+        <div data-estado="anonimo" hidden>
+            <h2 tabindex="-1" class="text-lg font-semibold tracking-[-0.01em] outline-none">No has iniciado sesión</h2>
+            <p class="mt-1 max-w-[46ch] text-muted">Entra con tu cuenta de Discord para ver tu perfil y tus TBC.</p>
+            <div class="mt-6"><Button href="/entrar" variant="primary" icon="discord">Iniciar sesión con Discord</Button></div>
+        </div>
+
+        <div data-estado="error" hidden>
+            <h2 tabindex="-1" class="text-lg font-semibold tracking-[-0.01em] outline-none">No se ha podido cargar tu perfil</h2>
+            <p class="mt-1 max-w-[46ch] text-muted">Puede ser un fallo de conexión o del servicio. Vuelve a intentarlo en un momento.</p>
+            <div class="mt-6"><Button data-reintentar><span data-reintentar-texto>Reintentar</span></Button></div>
+        </div>
+
+        <div data-estado="usuario" hidden>
+            <div class="flex items-center gap-4">
+                <span aria-hidden="true" class="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface text-2xl font-semibold text-muted">
+                    <span data-inicial><Icon name="person" class="size-7" /></span>
+                    <img data-avatar alt="" width="64" height="64" loading="eager" decoding="async" referrerpolicy="no-referrer" class="absolute inset-0 size-full object-cover" hidden />
+                </span>
+                <h2 tabindex="-1" data-campo="nombre" class="min-w-0 text-2xl font-semibold tracking-[-0.015em] [overflow-wrap:anywhere] outline-none"></h2>
+            </div>
+
+            <dl class="mt-10 grid max-w-3xl gap-8 border-t border-line pt-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-12">
+                <div class="min-w-0">
+                    <dt class="text-sm text-muted">Tus TBC, las monedas de The Indie Brand</dt>
+                    <dd class="display mt-2 text-[clamp(2.25rem,8vw,4rem)] [overflow-wrap:anywhere]"><span data-campo="tbc"></span> <span class="text-[0.4em] text-muted">TBC</span></dd>
+                </div>
+                <div class="grid content-start gap-5 sm:min-w-56">
+                    <div>
+                        <dt class="text-sm text-muted">ID de Discord</dt>
+                        <dd data-campo="id" class="addr mt-1 text-fg [overflow-wrap:anywhere]"></dd>
+                    </div>
+                    <div data-alta hidden>
+                        <dt class="text-sm text-muted">Cuenta creada</dt>
+                        <dd class="mt-1"><time data-campo="alta"></time></dd>
+                    </div>
+                </div>
+            </dl>
+
+            <p data-aviso hidden role="status" tabindex="-1" class="mt-8 max-w-3xl rounded-md border border-line bg-surface px-4 py-3 outline-none"></p>
+
+            <section id="comprar" data-comprar hidden aria-labelledby="h-comprar" class="mt-12 max-w-3xl scroll-mt-20">
+                <h3 id="h-comprar" class="text-xl font-semibold tracking-[-0.015em]">Comprar TBC</h3>
+                <form data-compra class="mt-4">
+                    <fieldset>
+                        <legend class="sr-only">Cuántos TBC</legend>
+                        <div class="border-t border-line">
+                            {PACKS.map((p, i) => (
+                                <label class={opcion}>
+                                    <input type="radio" name="pack" value={p.id} data-euros={p.euros} checked={i === 0} class="size-4.5 accent-fg outline-none" />
+                                    <span class="min-w-28 font-medium tabular-nums">{n(p.tbc)} TBC</span>
+                                    <span class="flex-1 text-sm text-muted">{n(p.tbc - p.euros * TBC_PER_EURO)} de regalo</span>
+                                    <span class="tabular-nums">{p.euros} €</span>
+                                </label>
+                            ))}
+                            <div class="flex flex-wrap items-center gap-x-4 border-b border-line">
+                                <label class="flex min-h-14 flex-1 cursor-pointer items-center gap-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
+                                    <input type="radio" name="pack" value="libre" class="size-4.5 accent-fg outline-none" />
+                                    <span class="font-medium">Otra cantidad</span>
+                                </label>
+                                <label class="flex items-center gap-2 py-1.5">
+                                    <span class="sr-only">Euros, de {MIN_EUROS} a {MAX_EUROS}</span>
+                                    <input type="number" name="euros" inputmode="numeric" min={MIN_EUROS} max={MAX_EUROS} step="1" placeholder={String(MIN_EUROS)} aria-describedby="libre-ayuda" class="h-11 w-24 rounded-md border border-muted/70 bg-bg px-3 text-right tabular-nums" />
+                                    <span>€</span>
+                                </label>
+                                <p id="libre-ayuda" class="w-full pb-3 pl-8.5 text-sm text-muted">De {MIN_EUROS} a {MAX_EUROS} €, en euros enteros. Cada euro son {TBC_PER_EURO} TBC, sin regalo.</p>
+                            </div>
+                        </div>
+                    </fieldset>
+                    <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+                        <button data-pagar class="inline-flex h-11 cursor-pointer items-center rounded-md bg-fg px-4.5 text-[0.9375rem] font-medium text-bg transition-[color,background-color,scale] duration-150 ease-(--ease-out) hover:bg-accent hover:text-accent-fg aria-disabled:cursor-progress aria-disabled:opacity-60 motion-safe:active:scale-[0.97]">Pagar</button>
+                        <p class="text-sm text-muted">El pago se hace en la página de Stripe.</p>
+                    </div>
+                    <p data-compra-error role="alert" class="mt-3 text-accent"></p>
+                </form>
+            </section>
+
+            <section data-movimientos hidden aria-labelledby="h-movimientos" class="mt-12 max-w-3xl">
+                <h3 id="h-movimientos" class="text-xl font-semibold tracking-[-0.015em]">Movimientos</h3>
+                <ul data-lista class="mt-4 border-t border-line"></ul>
+                <template data-fila>
+                    <li class="flex items-baseline gap-4 border-b border-line py-3">
+                        <span class="min-w-0 flex-1 [overflow-wrap:anywhere]"><span data-motivo></span> <span data-quien class="text-sm text-muted"></span></span>
+                        <time data-fecha class="text-sm whitespace-nowrap text-muted"></time>
+                        <span data-cambio class="min-w-20 text-right font-medium whitespace-nowrap tabular-nums"></span>
+                    </li>
+                </template>
+            </section>
+
+            <div class="mt-12"><Button href="/salir">Cerrar sesión</Button></div>
+        </div>
+    </div>
+
+    <p class="sr-only" aria-live="polite" data-anuncio></p>
+
+    <noscript>
+        <div class="mt-10">
+            <p class="max-w-[46ch] text-muted">Para ver tu perfil hace falta JavaScript. Actívalo y recarga la página.</p>
+            <div class="mt-6"><Button href="/entrar" variant="primary" icon="discord">Iniciar sesión con Discord</Button></div>
+        </div>
+    </noscript>
+
+    <Section id="para-que" title="Para qué sirven los TBC" side>
+        <div class="grid max-w-[60ch] gap-4">
+            <p>Los TBC son las monedas de The Indie Brand: 1 TBC equivale a 0,01 €.</p>
+            <p>Se compran con un pago a través de Stripe y se canjean por servicios de The Indie Brand, por ejemplo una suscripción.</p>
+            <p class="text-muted">El canje todavía no está disponible.</p>
+        </div>
+    </Section>
+</Base>
+
+<style>
+    /* El aviso de carga solo aparece si tarda: así no parpadea cuando la respuesta es rápida. */
+    .cargando {
+        animation: aparecer 0s 400ms both;
+    }
+    @keyframes aparecer {
+        from {
+            visibility: hidden;
+        }
+    }
+    /* Al cambiar de estado, el nuevo entra con un fundido corto (sin desplazamiento). Con movimiento reducido no hay animación. */
+    [data-estado]:not([hidden], .cargando) {
+        animation: entrar 160ms ease-out;
+    }
+    @keyframes entrar {
+        from {
+            opacity: 0;
+        }
+    }
+</style>
+
+<script>
+    const root = document.querySelector<HTMLElement>("[data-perfil]")!;
+    const anuncio = document.querySelector<HTMLElement>("[data-anuncio]")!;
+    const reintentar = root.querySelector<HTMLButtonElement>("[data-reintentar]")!;
+    const avatar = root.querySelector<HTMLImageElement>("[data-avatar]")!;
+    const inicial = root.querySelector<HTMLElement>("[data-inicial]")!;
+    const campo = (k: string) => root.querySelector<HTMLElement>(`[data-campo="${k}"]`)!;
+    const avisos: Record<string, string> = {
+        cargando: "Cargando tu perfil",
+        anonimo: "No has iniciado sesión",
+        usuario: "Perfil cargado",
+        error: "No se ha podido cargar tu perfil",
+    };
+
+    function mostrar(estado: string, enfocar = false) {
+        for (const el of root.querySelectorAll<HTMLElement>("[data-estado]")) el.hidden = el.dataset.estado !== estado;
+        root.setAttribute("aria-busy", String(estado === "cargando"));
+        anuncio.textContent = avisos[estado];
+        // Tras "Reintentar", el foco pasa al titular del nuevo estado (si sigue en error, se queda en el botón).
+        const caja = root.querySelector<HTMLElement>(`[data-estado="${estado}"]`)!;
+        if (enfocar && !caja.contains(document.activeElement)) caja.querySelector("h2")?.focus();
+    }
+
+    avatar.addEventListener("error", () => {
+        avatar.hidden = true;
+        inicial.hidden = false;
+    });
+
+    // Al reintentar, el aviso de error se queda a la vista (y el foco en el botón) hasta que llega la respuesta.
+    async function cargar(enfocar = false) {
+        if (enfocar) {
+            root.setAttribute("aria-busy", "true");
+            anuncio.textContent = avisos.cargando;
+        } else mostrar("cargando");
+        try {
+            const r = await fetch("/api/me", { credentials: "same-origin", cache: "no-store" });
+            if (r.status === 401) return mostrar("anonimo", enfocar);
+            if (!r.ok) throw r.status;
+            const u = await r.json();
+            if (!Number.isFinite(u.tbc)) throw "tbc";
+            const nombre = String(u.name ?? "").trim();
+            campo("nombre").textContent = nombre || "Sin nombre";
+            campo("id").textContent = String(u.id ?? "");
+            campo("tbc").textContent = (u.tbc as number).toLocaleString("es-ES");
+
+            const letra = Array.from(nombre)[0];
+            if (letra) inicial.textContent = letra.toUpperCase();
+            const url = typeof u.avatarUrl === "string" && u.avatarUrl.startsWith("https://cdn.discordapp.com/") ? u.avatarUrl : "";
+            avatar.hidden = !url;
+            inicial.hidden = !!url;
+            if (url) avatar.src = url;
+
+            const alta = new Date(u.createdAt);
+            const fila = root.querySelector<HTMLElement>("[data-alta]")!;
+            fila.hidden = isNaN(alta.getTime());
+            if (!fila.hidden) {
+                campo("alta").textContent = alta.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+                campo("alta").setAttribute("datetime", alta.toISOString());
+            }
+            mostrar("usuario", enfocar);
+            void cargarTbc();
+        } catch {
+            mostrar("error", enfocar);
+        }
+    }
+
+    reintentar.addEventListener("click", async () => {
+        if (reintentar.ariaDisabled === "true") return;
+        const texto = reintentar.querySelector<HTMLElement>("[data-reintentar-texto]")!;
+        reintentar.ariaDisabled = "true";
+        texto.textContent = "Reintentando…";
+        await cargar(true);
+        reintentar.ariaDisabled = null;
+        texto.textContent = "Reintentar";
+    });
+
+    // --- Compra y movimientos. Si fallan, el resto del perfil sigue igual. ---------------------------
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const form = q<HTMLFormElement>("[data-compra]");
+    const pagar = q<HTMLButtonElement>("[data-pagar]");
+    const errorCompra = q("[data-compra-error]");
+    const aviso = q("[data-aviso]");
+    const euros = form.elements.namedItem("euros") as HTMLInputElement;
+    const num = (v: number) => v.toLocaleString("es-ES", { useGrouping: "always" } as Intl.NumberFormatOptions);
+
+    async function cargarTbc() {
+        const r = await fetch("/api/tbc/me", { credentials: "same-origin", cache: "no-store" }).catch(() => null);
+        if (!r?.ok) return;
+        const d = await r.json();
+        campo("tbc").textContent = num(d.balance);
+        q("[data-comprar]").hidden = !d.canBuy;
+        const fila = q<HTMLTemplateElement>("template[data-fila]");
+        const filas = (d.movements as { delta: number; reason: string; by: string | null; createdAt: string }[]).map((m) => {
+            const li = fila.content.cloneNode(true) as DocumentFragment;
+            li.querySelector("[data-motivo]")!.textContent = m.reason;
+            li.querySelector("[data-quien]")!.textContent = m.by && m.by !== "stripe" ? m.by : "";
+            const t = li.querySelector("time")!;
+            t.dateTime = m.createdAt;
+            t.textContent = new Date(m.createdAt).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+            li.querySelector("[data-cambio]")!.textContent = `${m.delta > 0 ? "+" : "−"}${num(Math.abs(m.delta))}`;
+            return li;
+        });
+        q("[data-lista]").replaceChildren(...filas);
+        q("[data-movimientos]").hidden = filas.length === 0;
+    }
+
+    function elegido(): { cuerpo: object; euros: number } | null {
+        const r = form.querySelector<HTMLInputElement>('input[name="pack"]:checked')!;
+        if (r.value !== "libre") return { cuerpo: { pack: r.value }, euros: Number(r.dataset.euros) };
+        return euros.value && euros.validity.valid ? { cuerpo: { euros: euros.valueAsNumber }, euros: euros.valueAsNumber } : null;
+    }
+    function pintarBoton() {
+        const e = elegido();
+        pagar.textContent = e ? `Pagar ${e.euros} €` : "Pagar";
+        errorCompra.textContent = "";
+    }
+    for (const ev of ["focus", "input"]) {
+        euros.addEventListener(ev, () => {
+            form.querySelector<HTMLInputElement>('input[value="libre"]')!.checked = true;
+            pintarBoton();
+        });
+    }
+    form.noValidate = true;
+    form.addEventListener("input", pintarBoton);
+    pintarBoton();
+
+    form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        if (pagar.ariaDisabled === "true") return;
+        const e = elegido();
+        if (!e) {
+            euros.focus();
+            errorCompra.textContent = `Escribe una cantidad entera entre ${euros.min} y ${euros.max} €.`;
+            return;
+        }
+        pagar.ariaDisabled = "true";
+        pagar.textContent = "Abriendo Stripe…";
+        try {
+            const r = await fetch("/api/stripe/checkout", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(e.cuerpo),
+            });
+            const { url } = await r.json();
+            if (!r.ok || !/^https?:\/\//.test(String(url))) throw r.status;
+            location.assign(url);
+        } catch {
+            soltar();
+            errorCompra.textContent = "No se ha podido abrir el pago. No se te ha cobrado nada. Vuelve a intentarlo en un momento.";
+        }
+    });
+    function soltar() {
+        pagar.ariaDisabled = null;
+        pintarBoton();
+    }
+    // Al volver con el botón "atrás" desde Stripe, la página puede salir de la caché con el botón ocupado.
+    window.addEventListener("pageshow", (ev) => {
+        if (ev.persisted) soltar();
+    });
+
+    /** Al volver de Stripe: espera a que el pago conste y enseña el saldo nuevo. */
+    async function volverDeStripe(id: string) {
+        history.replaceState(null, "", location.pathname);
+        aviso.hidden = false;
+        aviso.textContent = "Comprobando tu pago…";
+        for (let i = 0; i < 6; i++) {
+            if (i) await new Promise((ok) => setTimeout(ok, 2000));
+            const r = await fetch(`/api/stripe/purchases/${encodeURIComponent(id)}`, { credentials: "same-origin", cache: "no-store" }).catch(() => null);
+            const d = r?.ok ? await r.json() : null;
+            if (d?.done) {
+                aviso.textContent = `Pago recibido: ya tienes tus ${num(d.tbc)} TBC.`;
+                return cargarTbc();
+            }
+        }
+        aviso.textContent = "Tu pago aún no consta. Si lo has completado, los TBC llegarán solos: recarga la página en unos minutos.";
+    }
+    const compra = new URLSearchParams(location.search).get("compra");
+    void cargar().then(() => (compra ? volverDeStripe(compra) : undefined));
+</script>

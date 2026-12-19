@@ -1,0 +1,294 @@
+---
+import Base from "../../layouts/Base.astro";
+
+// Panel de administración. Astro pone la página (cabecera, pie y estilos) y el servidor rellena el hueco
+// en cada petición (server/tbc/index.ts), solo para los ids de ADMIN_DISCORD_IDS; a los demás les da la 404.
+// El contenido sale de server/tbc/admin.ts, así que sus estilos van aquí y no en clases de Tailwind.
+---
+
+<Base title="Administración: The Indie Brand" description="Panel de administración de The Indie Brand." noindex>
+    <div data-admin-slot></div>
+</Base>
+
+<style is:global>
+    .admin {
+        --ok: #2f6b3a;
+        --danger: #a1260f;
+        padding-top: 2rem;
+        font-size: 0.9375rem;
+        line-height: 1.5;
+
+        & a:not(.admin-nav a) {
+            text-decoration: underline;
+            text-decoration-color: var(--color-line);
+            text-underline-offset: 4px;
+        }
+        & a:hover {
+            color: var(--color-accent);
+        }
+        & .admin-nav {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--color-line);
+            color: var(--color-muted);
+            & a {
+                display: inline-flex;
+                align-items: center;
+                min-height: 2.75rem;
+            }
+        }
+        & .who {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-left: auto;
+            & img {
+                border-radius: 50%;
+            }
+        }
+
+        & h1 {
+            margin-top: 2.5rem;
+            font-size: clamp(2rem, 4vw, 2.75rem);
+            font-weight: 600;
+            letter-spacing: -0.025em;
+            line-height: 1.1;
+            overflow-wrap: anywhere;
+            & .mono {
+                font-size: 1rem;
+                letter-spacing: 0;
+            }
+        }
+        & h2 {
+            margin-bottom: 0.75rem;
+            font-size: 1.25rem;
+            font-weight: 600;
+            letter-spacing: -0.015em;
+        }
+        & section {
+            margin-top: 3rem;
+            scroll-margin-top: 5rem;
+        }
+        & section > p.muted {
+            margin-bottom: 1rem;
+        }
+        & .crumbs {
+            margin-top: 2rem;
+            color: var(--color-muted);
+            & + h1 {
+                margin-top: 0.5rem;
+            }
+        }
+        & .muted {
+            color: var(--color-muted);
+        }
+        & .mono {
+            font-family: var(--font-mono);
+            font-size: 0.8125rem;
+        }
+        & h1.mono {
+            font-size: clamp(1.25rem, 4vw, 2rem);
+            letter-spacing: 0;
+        }
+
+        & .flash,
+        & .error,
+        & .warn {
+            margin-top: 1.5rem;
+            padding: 0.625rem 0.875rem;
+            border: 1px solid var(--danger);
+            border-radius: 0.375rem;
+            color: var(--danger);
+        }
+        & .flash {
+            border-color: var(--ok);
+            color: var(--ok);
+        }
+
+        & .scroll {
+            overflow-x: auto;
+            border: 1px solid var(--color-line);
+            border-radius: 0.5rem;
+        }
+        & table {
+            width: 100%;
+        }
+        & th,
+        & td {
+            padding: 0.625rem 0.875rem;
+            border-bottom: 1px solid var(--color-line);
+            text-align: left;
+            white-space: nowrap;
+        }
+        & th {
+            background: var(--color-surface);
+            color: var(--color-muted);
+            font-size: 0.8125rem;
+            font-weight: 500;
+        }
+        & tr:last-child td {
+            border-bottom: 0;
+        }
+        & .num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+        & .pos,
+        & .tag.on {
+            color: var(--ok);
+        }
+        & .neg,
+        & .tag.off {
+            color: var(--danger);
+        }
+        & .tag {
+            font-size: 0.8125rem;
+            font-weight: 500;
+            letter-spacing: 0;
+        }
+
+        & form.stack {
+            display: grid;
+            gap: 1rem;
+            max-width: 32rem;
+        }
+        & form.stack.narrow {
+            max-width: 25rem;
+        }
+        & form.inline {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: end;
+            gap: 0.625rem 0.875rem;
+        }
+        & form:not([class]) {
+            margin-top: 1rem;
+        }
+        & label {
+            display: grid;
+            gap: 0.25rem;
+            font-weight: 500;
+            & small {
+                color: var(--color-muted);
+                font-size: 0.8125rem;
+                font-weight: 400;
+            }
+        }
+        & label.check {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            min-height: 2.75rem;
+            font-weight: 400;
+        }
+        & fieldset {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0 1.25rem;
+            padding: 0 0.875rem;
+            border: 1px solid var(--color-line);
+            border-radius: 0.375rem;
+        }
+        & legend {
+            padding: 0 0.25rem;
+            font-weight: 500;
+        }
+        & input:not([type="checkbox"]) {
+            width: 100%;
+            min-height: 2.75rem;
+            padding: 0 0.75rem;
+            border: 1px solid color-mix(in srgb, var(--color-muted) 70%, transparent);
+            border-radius: 0.375rem;
+            background: var(--color-bg);
+            font-weight: 400;
+        }
+        & input::placeholder {
+            color: var(--color-muted);
+        }
+        & input[type="checkbox"] {
+            width: 1.125rem;
+            height: 1.125rem;
+            accent-color: var(--color-fg);
+        }
+        & button {
+            min-height: 2.75rem;
+            justify-self: start;
+            padding: 0 1.125rem;
+            border: 1px solid var(--color-line);
+            border-radius: 0.375rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition:
+                color 150ms ease,
+                background-color 150ms ease,
+                border-color 150ms ease;
+            &:hover {
+                border-color: var(--color-muted);
+                background: var(--color-surface);
+            }
+            &.primary {
+                border-color: transparent;
+                background: var(--color-fg);
+                color: var(--color-bg);
+                &:hover {
+                    background: var(--color-accent);
+                    color: var(--color-accent-fg);
+                }
+            }
+            &.danger {
+                border-color: var(--danger);
+                color: var(--danger);
+            }
+        }
+
+        & details.box {
+            margin-top: 1rem;
+            padding: 0 1rem;
+            border: 1px solid var(--color-line);
+            border-radius: 0.5rem;
+            & summary {
+                padding: 0.75rem 0;
+                font-weight: 500;
+                cursor: pointer;
+            }
+            & form {
+                padding: 0.5rem 0 1rem;
+            }
+        }
+        & dl.facts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem 3rem;
+            margin-top: 1.5rem;
+            & dt {
+                color: var(--color-muted);
+                font-size: 0.8125rem;
+            }
+            & dd {
+                font-size: 1.125rem;
+            }
+        }
+        & pre {
+            margin: 1rem 0 2rem;
+            padding: 0.875rem 1rem;
+            overflow-x: auto;
+            border: 1px solid var(--color-line);
+            border-radius: 0.5rem;
+            background: var(--color-surface);
+            font-size: 0.8125rem;
+        }
+        & pre.key {
+            font-size: 1rem;
+            user-select: all;
+        }
+    }
+    @media (prefers-color-scheme: dark) {
+        .admin {
+            --ok: #7fc48b;
+            --danger: #ff8a70;
+        }
+    }
+</style>

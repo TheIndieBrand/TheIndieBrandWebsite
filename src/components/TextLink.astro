@@ -1,0 +1,28 @@
+---
+import Icon from "./Icon.astro";
+import NewTab from "./NewTab.astro";
+import type { IconName } from "../lib/icons";
+import { isExternal } from "../lib/projects";
+
+// Enlace de acción suelto: nombre que se subraya y flecha que avanza. Abre pestaña nueva si es externo.
+interface Props {
+    href: string;
+    icon?: IconName;
+    muted?: boolean;
+    class?: string;
+}
+const { href, icon, muted = false, class: className } = Astro.props;
+const external = isExternal(href);
+---
+
+<a
+    href={href}
+    target={external ? "_blank" : undefined}
+    rel={external ? "noopener" : undefined}
+    class:list={["row-link inline-flex min-h-11 items-center gap-2", muted ? "text-muted hover:text-fg" : "font-medium", className]}
+>
+    {icon && <Icon name={icon} class="size-4 text-muted" />}
+    <span class="row-title"><slot /></span>
+    <Icon name={external ? "arrow-up-right" : "arrow-right"} class="row-arrow size-3.5 text-muted" />
+    {external && <NewTab />}
+</a>

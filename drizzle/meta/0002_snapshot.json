@@ -1,0 +1,206 @@
+{
+  "id": "90bb64b6-42bf-4d54-b3da-8dd5b20eac09",
+  "prevId": "a99e50e1-0f5c-4a5b-b2d1-3ab78a941965",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.tbc_transactions": {
+      "name": "tbc_transactions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigserial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "discord_id": {
+          "name": "discord_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "delta": {
+          "name": "delta",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "balance_after": {
+          "name": "balance_after",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "tbc_tx_user_created_idx": {
+          "name": "tbc_tx_user_created_idx",
+          "columns": [
+            {
+              "expression": "discord_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "tbc_tx_user_reference_uq": {
+          "name": "tbc_tx_user_reference_uq",
+          "columns": [
+            {
+              "expression": "discord_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "reference",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"tbc_transactions\".\"reference\" is not null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "tbc_transactions_discord_id_users_discord_id_fk": {
+          "name": "tbc_transactions_discord_id_users_discord_id_fk",
+          "tableFrom": "tbc_transactions",
+          "columnsFrom": [
+            "discord_id"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "discord_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "tbc_tx_delta_nonzero": {
+          "name": "tbc_tx_delta_nonzero",
+          "value": "\"tbc_transactions\".\"delta\" <> 0"
+        },
+        "tbc_tx_balance_non_negative": {
+          "name": "tbc_tx_balance_non_negative",
+          "value": "\"tbc_transactions\".\"balance_after\" >= 0"
+        },
+        "tbc_tx_reason_len": {
+          "name": "tbc_tx_reason_len",
+          "value": "char_length(\"tbc_transactions\".\"reason\") between 1 and 64"
+        },
+        "tbc_tx_reference_len": {
+          "name": "tbc_tx_reference_len",
+          "value": "\"tbc_transactions\".\"reference\" is null or char_length(\"tbc_transactions\".\"reference\") between 1 and 128"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.users": {
+      "name": "users",
+      "schema": "",
+      "columns": {
+        "discord_id": {
+          "name": "discord_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tbc": {
+          "name": "tbc",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "last_seen_at": {
+          "name": "last_seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "users_discord_id_snowflake": {
+          "name": "users_discord_id_snowflake",
+          "value": "\"users\".\"discord_id\" ~ '^[0-9]{17,20}$'"
+        },
+        "users_tbc_non_negative": {
+          "name": "users_tbc_non_negative",
+          "value": "\"users\".\"tbc\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

@@ -1,0 +1,78 @@
+---
+import { getEntry } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import Button from "../../components/Button.astro";
+import Status from "../../components/Status.astro";
+import Section from "../../components/Section.astro";
+import Row from "../../components/Row.astro";
+import Sources from "../../components/Sources.astro";
+import { getProjects, destination, hrefOf, isPending } from "../../lib/projects";
+import { site } from "../../data/site";
+import { breadcrumbs, softwareApp } from "../../lib/seo";
+
+const entry = await getEntry("projects", "amaya");
+if (!entry) throw new Error("Falta src/content/projects/amaya.json");
+const amaya = entry.data;
+
+// Lo que se sabe de Amaya es lo que ether ha contado en público (diciembre de 2026) y el README de DisChord Code Studio.
+// Los repositorios de Amaya son privados: no se publica nada sacado de ellos.
+// Cuando exista AMAYA_DOWNLOAD_URL, añadir entre las acciones:
+// <Button href="/api/download/amaya" variant="primary" icon="download">Descargar Amaya</Button>
+const live = (await getProjects()).filter((p) => p.status === "Activo");
+const lede = isPending(amaya.description)
+    ? "Una aplicación de The Indie Brand que todavía no tiene versión pública."
+    : "Un asistente de programación con IA, al estilo de Claude Code. Todavía no tiene versión pública.";
+const sources = [
+    { label: "ether, diciembre de 2026", href: undefined },
+    { label: "README de DisChord Code Studio", href: "https://github.com/DisChord-Org/DisChord-Code-Studio#readme" },
+    { label: "dischord.theindiebrand.es (el editor)", href: "https://dischord.theindiebrand.es" },
+];
+---
+
+<Base
+    title="Amaya: asistente de programación con IA · The Indie Brand"
+    description={`Amaya es un asistente de programación con IA de The Indie Brand, al estilo de Claude Code. Estado: ${amaya.status.toLowerCase()}.`}
+    schema={[
+        softwareApp({ name: amaya.name, description: "Asistente de programación con IA, al estilo de Claude Code. Aún sin versión pública.", path: "/amaya/", type: amaya.type }),
+        breadcrumbs(amaya.name, "/amaya/"),
+    ]}
+>
+    <PageHeader title={amaya.name} lede={lede}>
+        <Status slot="before" status={amaya.status} class="mb-5" />
+        <Button href="/#proyectos" variant="primary" icon="arrow-left">Ver los demás proyectos</Button>
+        <Button href={site.discord} icon="discord" external>Preguntar en Discord</Button>
+    </PageHeader>
+
+    <Section id="que-es" title="Qué es" side>
+        <div class="grid max-w-[60ch] gap-4 text-lg leading-relaxed">
+            <p>
+                Amaya es una aplicación para programar con ayuda de una IA. Está en desarrollo y todavía no se puede descargar; cuando salga,
+                la descarga estará en esta página.
+            </p>
+        </div>
+    </Section>
+
+    <Section id="code-studio" title="Dónde se ve ya" side>
+        <div class="grid max-w-[60ch] gap-4 text-lg leading-relaxed">
+            <p>
+                DisChord Code Studio, el editor de DisChord, lleva una implementación de Amaya: un panel lateral de chat que pide iniciar sesión.
+                Según el README del editor, puede leer, listar, buscar, crear y editar archivos del proyecto abierto y ejecutar comandos de
+                terminal. Antes de editar, escribir o lanzar un comando que no sea trivial, pide permiso. La web de DisChord añade que enseña
+                cada cambio con la línea de antes y la de después, y que no toca nada hasta que pulsas «Aprobar».
+            </p>
+            <p>
+                <a href="/dischord/" class="link">Qué es DisChord y cómo instalar el editor</a>
+            </p>
+        </div>
+        <Sources sources={sources} />
+    </Section>
+
+    {live.length > 0 && (
+        <Section id="ya-disponibles" title="Ya disponibles" side>
+            <ul class="-mt-3">
+                {live.map((p) => <Row href={hrefOf(p)} title={p.name} subtitle={p.type} addr={destination(hrefOf(p))} />)}
+            </ul>
+        </Section>
+    )}
+</Base>

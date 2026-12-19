@@ -1,0 +1,51 @@
+---
+import Button from "./Button.astro";
+import Icon from "./Icon.astro";
+import { site } from "../data/site";
+---
+
+{/* Los contadores y el icono llegan de /api/discord; si falla, la tarjeta se queda sin ellos. */}
+<div data-discord class="rounded-md border border-line bg-surface p-6 sm:p-8">
+    <div class="flex items-center gap-5">
+        <div class="grid size-18 shrink-0 place-items-center overflow-hidden rounded-md border border-line bg-bg">
+            <Icon name="discord" class="size-8 text-muted" />
+            <img data-discord-icon alt="" width="72" height="72" loading="lazy" hidden class="size-full object-cover" />
+        </div>
+        <div class="min-w-0">
+            <h3 class="text-2xl font-semibold tracking-[-0.02em]">DisChord</h3>
+            <ul data-discord-counts hidden class="mt-1 flex flex-wrap gap-x-5 text-sm text-muted">
+                <li class="flex items-center gap-2"><span aria-hidden="true" class="size-2 rounded-full bg-[#3ba55d]"></span><span><span data-discord-online></span> en línea</span></li>
+                <li class="flex items-center gap-2"><span aria-hidden="true" class="size-2 rounded-full bg-muted"></span><span><span data-discord-members></span> miembros</span></li>
+            </ul>
+        </div>
+    </div>
+    <p class="mt-5 max-w-[60ch] text-muted">Enseñamos a usar DisChord, un lenguaje de programación para aprender a crear bots de forma muy simplificada.</p>
+    <div class="mt-6">
+        <Button href={site.discord} variant="primary" icon="discord" external>Unirme al servidor</Button>
+    </div>
+</div>
+
+<script>
+    const card = document.querySelector("[data-discord]");
+    const load = async () => {
+        const res = await fetch("/api/discord");
+        if (!card || !res.ok) return;
+        const d = await res.json();
+        const part = <T extends HTMLElement>(name: string) => card.querySelector<T>(`[data-discord-${name}]`)!;
+        part("online").textContent = Number(d.online).toLocaleString("es-ES");
+        part("members").textContent = Number(d.members).toLocaleString("es-ES");
+        part("counts").hidden = false;
+        if (typeof d.iconUrl === "string" && d.iconUrl.startsWith("https://cdn.discordapp.com/")) {
+            const img = part<HTMLImageElement>("icon");
+            img.addEventListener("load", () => {
+                img.previousElementSibling?.remove();
+                img.hidden = false;
+            }, { once: true });
+            img.loading = "eager";
+            // Con "reducir movimiento" activado se pide la imagen fija.
+            const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+            img.src = still ? d.iconUrl.replace(".gif?", ".png?") : d.iconUrl;
+        }
+    };
+    load().catch(() => {});
+</script>

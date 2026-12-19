@@ -1,0 +1,73 @@
+{
+    "name": "Spaceflighter",
+    "icon": "rocket-takeoff",
+    "type": "Juego para Discord",
+    "status": "Pausado",
+    "description": "Minijuego experimental para Discord ambientado en el espacio, con galaxias, sistemas solares y planetas generados de forma procedimental.",
+    "url": "https://github.com/devEthan6737/spaceflighter",
+    "order": 7,
+    "details": {
+        "lede": "Un minijuego experimental para Discord ambientado en el espacio. Genera galaxias, sistemas solares y planetas sobre un plano cartesiano y simula cómo se organizan unos dentro de otros. Está en pausa; el código sigue publicado.",
+        "stage": "Alfa",
+        "about": [
+            "Su web, spaceflighter.theindiebrand.es, no está en línea; el código del bot y el de la web siguen en GitHub.",
+            "Es un experimento técnico y de aprendizaje, hecho entero por una sola persona. No está pensado para uso masivo ni para producción, y algunas partes pueden estar incompletas.",
+            "El código es abierto para enseñar lo que puede construir una persona sola, compartir decisiones de arquitectura y servir de referencia. Solo se aceptan contribuciones pequeñas que mejoren la legibilidad, optimicen lo que ya existe o documenten el funcionamiento interno."
+        ],
+        "featuresTitle": "Comandos del juego",
+        "features": [
+            {
+                "title": "Compañías",
+                "text": "Crea una compañía, selecciónala entre las de tu perfil e invita a otros usuarios a unirse."
+            },
+            {
+                "title": "Cohetes",
+                "text": "Ensambla cohetes en la fábrica, móntalos en la plataforma de lanzamiento y muévelos por el espacio eligiendo la potencia del motor."
+            },
+            {
+                "title": "Planetas",
+                "text": "Gestiona la órbita de tu planeta y explora sus edificaciones abandonadas."
+            },
+            {
+                "title": "Recursos y fabricación",
+                "text": "Gestiona la mina, el bosque y el petróleo de tu compañía, funde o cocina en el horno, y crea o mejora zonas de fabricación en el laboratorio."
+            },
+            {
+                "title": "Misiones y tienda",
+                "text": "Completa misiones diarias, elige comerciante en la tienda local y canjea tesoros."
+            },
+            {
+                "title": "Clasificaciones y blackjack",
+                "text": "Consulta el top global y juega partidas de blackjack apostando."
+            }
+        ],
+        "license": "MIT",
+        "links": [
+            {
+                "label": "Código del bot",
+                "href": "https://github.com/devEthan6737/spaceflighter",
+                "kind": "code"
+            },
+            {
+                "label": "Código de la web y wiki",
+                "href": "https://github.com/TheIndieBrand/Spaceflighter-Web",
+                "kind": "code",
+                "note": "La wiki se edita con pull requests"
+            }
+        ],
+        "sources": [
+            {
+                "label": "README de spaceflighter",
+                "href": "https://github.com/devEthan6737/spaceflighter#readme"
+            },
+            {
+                "label": "Descripciones de los comandos (src/commands/game)",
+                "href": "https://github.com/devEthan6737/spaceflighter/tree/main/src/commands/game"
+            },
+            {
+                "label": "README de Spaceflighter-Web",
+                "href": "https://github.com/TheIndieBrand/Spaceflighter-Web#readme"
+            }
+        ]
+    }
+}

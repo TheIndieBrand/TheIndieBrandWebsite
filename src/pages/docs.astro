@@ -1,0 +1,118 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Section from "../components/Section.astro";
+import CodeBlock from "../components/CodeBlock.astro";
+import NewTab from "../components/NewTab.astro";
+import { site } from "../data/site";
+import { breadcrumbs } from "../lib/seo";
+
+// Documentación pública de la API de TBC (server/tbc/api.ts). Si cambia la API, se cambia aquí.
+const base = "https://theindiebrand.es/api/tbc";
+
+const balance = `curl ${base}/users/ID_DE_DISCORD \\
+  -H "Authorization: Bearer $TBC_KEY"
+
+# {"id":"ID_DE_DISCORD","balance":1075}`;
+
+const charge = `curl -X POST ${base}/users/ID_DE_DISCORD/charge \\
+  -H "Authorization: Bearer $TBC_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"amount": 100, "reason": "suscripción mensual", "reference": "sub-8841-2026-12"}'
+
+# {"id":"ID_DE_DISCORD","balance":975,"applied":true}`;
+
+const routes = [
+    ["GET", "/users/:id", "Leer", "Saldo del usuario. Si no existe, 0."],
+    ["POST", "/users/:id/charge", "Cobrar", "Resta TBC. Nunca deja el saldo por debajo de 0."],
+    ["POST", "/users/:id/credit", "Abonar", "Suma TBC. Da de alta al usuario si no existía."],
+];
+
+const fields = [
+    ["amount", "Entero mayor que 0, también al cobrar."],
+    ["reason", "De 1 a 64 caracteres. El usuario lo ve en su perfil."],
+    ["reference", "Obligatoria. De 1 a 80 caracteres: letras sin tilde, números y . _ : -"],
+];
+
+const errors = [
+    ["400", "Datos o id no válidos."],
+    ["401", "Falta la clave, no existe o está revocada."],
+    ["402", "Saldo insuficiente. Incluye el saldo actual en balance."],
+    ["403", "La clave no tiene ese permiso o el servicio está desactivado."],
+    ["404, 405", "Ruta o método equivocados."],
+    ["409", "Esa reference ya se usó con otra cantidad."],
+    ["422", "Supera el máximo por movimiento del servicio."],
+    ["5xx", "Fallo nuestro. Reintenta con la misma reference."],
+];
+
+const term = "font-mono text-[0.8125rem] font-medium";
+---
+
+<Base
+    title="API de TBC: The Indie Brand"
+    description="Documentación de la API de TBC: cómo leer el saldo de un usuario de Discord, cobrarle y abonarle TBC desde un bot u otro servicio."
+    schema={[breadcrumbs("API de TBC", "/docs/")]}
+>
+    <PageHeader
+        title="API de TBC"
+        size="md"
+        lede="Lee el saldo de un usuario, cóbrale o abónale TBC desde un bot u otro servicio. 1 TBC equivale a 0,01 €."
+    />
+
+    <Section id="empezar" title="Empezar" side>
+        <div class="grid max-w-[68ch] gap-4">
+            <p>Cada servicio usa su propia clave, que empieza por <code class={term}>tibk_</code>. Las da ether; si necesitas una, pídela en el <a class="link" href={site.discord} target="_blank" rel="noopener">servidor de Discord<NewTab /></a>.</p>
+            <p>Va en la cabecera <code class={term}>Authorization</code> de cada petición. Guárdala en el servidor, en una variable de entorno: nunca en el código ni en el navegador.</p>
+            <p>Los usuarios se identifican por su id de Discord, siempre como texto. En un número de JavaScript pierde las últimas cifras.</p>
+            <CodeBlock code={balance} lang="bash" label="Leer un saldo" />
+        </div>
+    </Section>
+
+    <Section id="rutas" title="Rutas" side>
+        <p class="text-muted">Todas cuelgan de <code class="font-mono text-[0.8125rem] [overflow-wrap:anywhere] text-fg">{base}</code></p>
+        <ul class="mt-4 border-t border-line">
+            {routes.map(([method, path, perm, text]) => (
+                <li class="grid gap-x-6 gap-y-1 border-b border-line py-4 md:grid-cols-[17rem_minmax(0,1fr)_auto]">
+                    <code class={`${term} [overflow-wrap:anywhere]`}><span class="text-muted">{method}</span> {path}</code>
+                    <span>{text}</span>
+                    <span class="text-sm text-muted">Permiso: {perm.toLowerCase()}</span>
+                </li>
+            ))}
+        </ul>
+    </Section>
+
+    <Section id="mover" title="Cobrar y abonar" side>
+        <div class="max-w-[68ch]">
+            <CodeBlock code={charge} lang="bash" label="Cobrar 100 TBC" />
+            <dl class="mt-8 border-t border-line">
+                {fields.map(([name, text]) => (
+                    <div class="grid gap-x-6 gap-y-1 border-b border-line py-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
+                        <dt class={term}>{name}</dt>
+                        <dd>{text}</dd>
+                    </div>
+                ))}
+            </dl>
+            <p class="mt-6">Pide confirmación al usuario antes de cobrarle, con la cantidad a la vista. La API no le pregunta.</p>
+        </div>
+    </Section>
+
+    <Section id="reintentos" title="Reintentar sin cobrar dos veces" side>
+        <div class="grid max-w-[68ch] gap-4">
+            <p>La <code class={term}>reference</code> identifica una operación: un pedido, un mes de suscripción, un premio. Créala antes de llamar y usa la misma si tienes que reintentar.</p>
+            <p>Si la operación ya estaba hecha, la respuesta es 200 con <code class={term}>"applied": false</code> y el saldo no cambia. Trátala como un éxito, sin entregar dos veces.</p>
+            <p>Si la petición se corta o devuelve un error 5xx, no sabes si se aplicó: repítela con la misma <code class={term}>reference</code>. Para devolver un cobro, abona la misma cantidad con otra distinta.</p>
+        </div>
+    </Section>
+
+    <Section id="errores" title="Errores" side>
+        <p>Siempre llegan como <code class={term}>{'{"error": "…"}'}</code>.</p>
+        <dl class="mt-4 max-w-[68ch] border-t border-line">
+            {errors.map(([code, text]) => (
+                <div class="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-6 border-b border-line py-3">
+                    <dt class={term}>{code}</dt>
+                    <dd>{text}</dd>
+                </div>
+            ))}
+        </dl>
+    </Section>
+</Base>

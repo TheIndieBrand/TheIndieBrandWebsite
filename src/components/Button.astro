@@ -1,0 +1,38 @@
+---
+import Icon from "./Icon.astro";
+import NewTab from "./NewTab.astro";
+import type { IconName } from "../lib/icons";
+
+// Botón de acción. Con `href` es un enlace; sin `href`, un <button type="button"> para acciones en la página
+// (por ejemplo "Reintentar"), con los atributos `data-*` que se le pasen.
+interface Props {
+    href?: string;
+    variant?: "primary" | "ghost";
+    icon?: IconName;
+    external?: boolean;
+    [attr: `data-${string}`]: string | boolean | undefined;
+}
+
+const { href, variant = "ghost", icon, external = false, ...rest } = Astro.props;
+const Tag = href ? "a" : "button";
+---
+
+<Tag
+    {...rest}
+    href={href}
+    type={href ? undefined : "button"}
+    target={href && external ? "_blank" : undefined}
+    rel={href && external ? "noopener" : undefined}
+    class:list={[
+        "group inline-flex h-11 items-center gap-2 rounded-md px-4.5 text-[0.9375rem] font-medium transition-[color,background-color,border-color,scale] duration-150 ease-(--ease-out) motion-safe:active:scale-[0.97]",
+        !href && "cursor-pointer aria-disabled:cursor-progress aria-disabled:opacity-60",
+        variant === "primary"
+            ? "bg-fg text-bg hover:bg-accent hover:text-accent-fg"
+            : "border border-line text-fg hover:border-fg/50 hover:bg-surface",
+    ]}
+>
+    {icon && <Icon name={icon} />}
+    <slot />
+    {external && <Icon name="arrow-up-right" class="size-3.5 opacity-60" />}
+    {external && <NewTab />}
+</Tag>

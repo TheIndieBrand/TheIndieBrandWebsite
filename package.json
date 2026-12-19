@@ -1,0 +1,29 @@
+{
+    "name": "theindiebrand-website",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "bun --bun astro dev",
+        "build": "bun --bun astro build && bun scripts/postbuild.ts",
+        "check": "bun --bun astro check && tsc --noEmit -p tsconfig.server.json",
+        "start": "bun --smol server/index.ts",
+        "serve": "bun run build && bun run start",
+        "test": "bun test",
+        "db:generate": "bun --bun drizzle-kit generate",
+        "local": "bun run build && bun scripts/local.ts",
+        "db:migrate": "bun scripts/migrate.ts"
+    },
+    "dependencies": {
+        "@tailwindcss/vite": "^4.3.5",
+        "astro": "^7.4.13",
+        "bootstrap-icons": "^1.13.2",
+        "drizzle-orm": "^0.45.4",
+        "tailwindcss": "^4.3.5"
+    },
+    "devDependencies": {
+        "@astrojs/check": "^0.9.12",
+        "@types/bun": "^1.4.5",
+        "drizzle-kit": "^0.31.11",
+        "typescript": "^6"
+    }
+}

@@ -1,0 +1,16 @@
+---
+// Símbolo de la marca: la taza con la T. Un solo trazado; el interior de la boca, el hueco del asa
+// y la T son huecos (evenodd), así que se ve el fondo. Original en src/assets/brand/.
+// Mismo dibujo que public/favicon.svg, favicon.ico, apple-touch-icon.png y og.png.
+interface Props {
+    class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<svg viewBox="0 0 260 260" class:list={["shrink-0 fill-brand", className]} aria-hidden="true">
+    <path
+        fill-rule="evenodd"
+        d="M0 22A94 22 0 0 1 188 22V40A71 71 0 0 1 188 182V237A94 22 0 0 1 0 237ZM16 26A78 13 0 0 0 172 26A78 13 0 0 0 16 26ZM188 75A36 36 0 0 1 188 147ZM52 94H136V126H112V197H76V126H52Z"
+    />
+</svg>

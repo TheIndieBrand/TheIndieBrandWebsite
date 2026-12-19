@@ -1,0 +1,100 @@
+---
+import { Code } from "astro:components";
+import Icon from "./Icon.astro";
+
+// Bloque de código resaltado en el servidor (Shiki), con tema claro y oscuro.
+// El botón Copiar solo aparece con JavaScript; sin él, el código se selecciona y copia a mano.
+interface Props {
+    code: string;
+    lang?: string;
+    label?: string;
+}
+const { code, lang = "plaintext", label } = Astro.props;
+---
+
+<figure class="code-block overflow-hidden rounded-lg border border-line bg-white/60 dark:bg-surface">
+            <figcaption class="flex min-h-10 items-center justify-between gap-4 border-b border-line pr-1.5 pl-4">
+                <span class="addr truncate">{label ?? lang}</span>
+                <button
+                    type="button"
+                    data-copy
+                    class="copy hidden min-h-9 items-center max-sm:min-h-11 pointer-coarse:min-h-11 gap-1.5 rounded-md px-2.5 text-sm text-muted transition-[color,background-color,scale] duration-150 ease-(--ease-out) hover:bg-bg hover:text-fg motion-safe:active:scale-[0.97] [.js_&]:inline-flex"
+                >
+                    <span class="copy-icons relative size-3.5">
+                        <Icon name="clipboard" class="copy-idle absolute inset-0 size-3.5" />
+                        <Icon name="check2" class="copy-done absolute inset-0 size-3.5" />
+                    </span>
+                    <span data-copy-label>Copiar</span>
+                    {label && <span class="sr-only"> el código: {label}</span>}
+                </button>
+            </figcaption>
+    <Code code={code} lang={lang as any} themes={{ light: "github-light-high-contrast", dark: "github-dark-high-contrast" }} wrap={false} />
+</figure>
+
+<style>
+    .code-block :global(pre) {
+        margin: 0;
+        padding: 1rem 1.125rem;
+        font-size: 0.8125rem;
+        line-height: 1.65;
+        background-color: transparent !important;
+        overflow-x: auto;
+    }
+    .code-block :global(pre:focus-visible) {
+        outline-offset: -2px;
+    }
+    @media (prefers-color-scheme: dark) {
+        .code-block :global(.astro-code),
+        .code-block :global(.astro-code span) {
+            color: var(--shiki-dark) !important;
+        }
+    }
+    /* Icono de copiar: el visto entra con un pequeño cambio de escala y opacidad. */
+    .copy-idle,
+    .copy-done {
+        transition:
+            opacity 150ms ease,
+            scale 200ms var(--ease-out);
+    }
+    .copy-done {
+        opacity: 0;
+        scale: 0.85;
+    }
+    .copy[data-done] .copy-idle {
+        opacity: 0;
+        scale: 0.85;
+    }
+    .copy[data-done] .copy-done {
+        opacity: 1;
+        scale: 1;
+    }
+</style>
+
+<script>
+    const live = document.createElement("p");
+    live.className = "sr-only";
+    live.setAttribute("aria-live", "polite");
+    document.body.append(live);
+
+    for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
+        let timer: number | undefined;
+        btn.addEventListener("click", async () => {
+            const code = btn.closest("figure")?.querySelector("pre")?.innerText ?? "";
+            const label = btn.querySelector<HTMLElement>("[data-copy-label]")!;
+            try {
+                await navigator.clipboard.writeText(code.replace(/\n$/, ""));
+                btn.toggleAttribute("data-done", true);
+                label.textContent = "Copiado";
+                live.textContent = "Código copiado";
+            } catch {
+                label.textContent = "No se pudo copiar";
+                live.textContent = "No se pudo copiar. Selecciona el código y cópialo a mano.";
+            }
+            clearTimeout(timer);
+            timer = window.setTimeout(() => {
+                btn.removeAttribute("data-done");
+                label.textContent = "Copiar";
+            }, 1800);
+        });
+    }
+</script>

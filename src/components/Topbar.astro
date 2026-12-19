@@ -1,0 +1,135 @@
+---
+import Logo from "./Logo.astro";
+import Icon from "./Icon.astro";
+import NewTab from "./NewTab.astro";
+import { site } from "../data/site";
+
+// La misma lista sirve para escritorio y para el menú móvil.
+const links = [
+    { href: "/#sobre", label: "Qué es", external: false },
+    { href: "/#proyectos", label: "Proyectos", external: false },
+    { href: "/ether/", label: "ether", external: false },
+    { href: site.githubOrg, label: "GitHub", external: true },
+    { href: "/perfil/", label: "Perfil", external: false },
+];
+const path = Astro.url.pathname.replace(/\/$/, "");
+---
+
+<header class="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur-md">
+    <div class="wrap flex min-h-14 flex-wrap items-center justify-between gap-x-4">
+        <Logo />
+
+        <button
+            type="button"
+            class="menu-toggle -mr-2 hidden size-11 items-center justify-center text-fg transition-transform duration-150 ease-(--ease-out) motion-safe:active:scale-95 max-sm:[.js_&]:inline-flex"
+            aria-expanded="false"
+            aria-controls="menu-principal"
+            data-menu-toggle
+        >
+            <Icon name="list" class="size-6 [[aria-expanded=true]>&]:hidden" />
+            <Icon name="x-lg" class="hidden size-5 [[aria-expanded=true]>&]:block" />
+            <span class="sr-only">Menú</span>
+        </button>
+
+        <nav
+            id="menu-principal"
+            aria-label="Principal"
+            data-menu
+            class="menu text-[0.9375rem] sm:-mr-3 max-sm:[.js_&]:absolute max-sm:[.js_&]:inset-x-0 max-sm:[.js_&]:top-full max-sm:[.js_&]:border-b max-sm:[.js_&]:border-line max-sm:[.js_&]:bg-bg max-sm:[.js_&]:shadow-[0_18px_30px_-24px_rgb(0_0_0/0.45)]"
+        >
+            <ul class="flex flex-wrap sm:items-center max-sm:[.js_&]:wrap max-sm:[.js_&]:flex-col max-sm:[.js_&]:py-2 max-sm:-ml-2.5 max-sm:[.js_&]:ml-auto">
+                {links.map((l) => (
+                    <li class="max-sm:[.js_&]:border-b max-sm:[.js_&]:border-line max-sm:[.js_&]:last:border-b-0">
+                        <a
+                            href={l.href}
+                            target={l.external ? "_blank" : undefined}
+                            rel={l.external ? "noopener" : undefined}
+                            aria-current={path === l.href.replace(/\/$/, "") ? "page" : undefined}
+                            class="group/nav flex min-h-11 items-center justify-between gap-1.5 px-3 text-muted transition-colors hover:text-fg aria-[current=page]:font-medium aria-[current=page]:text-fg max-sm:[.js_&]:px-0 max-sm:[.js_&]:py-2 max-sm:[.js_&]:text-lg max-sm:[.js_&]:text-fg"
+                        >
+                            <span class="nav-label">{l.label}</span>
+                            {l.external && <Icon name="arrow-up-right" class="size-3 opacity-70 max-sm:[.js_&]:hidden" />}
+                            {l.external && <NewTab />}
+                            <Icon name={l.external ? "arrow-up-right" : "arrow-right"} class="hidden size-4 text-muted max-sm:[.js_&]:block max-sm:[.js_&]:group-aria-[current=page]/nav:hidden" />
+                            <span aria-hidden="true" class="hidden text-sm font-normal text-muted max-sm:[.js_&]:group-aria-[current=page]/nav:inline">Estás aquí</span>
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </nav>
+    </div>
+</header>
+
+<style>
+    /* Página actual: además del color y el peso, un subrayado bermellón de 2px (no depende solo del color). */
+    [aria-current="page"] .nav-label {
+        text-decoration-line: underline;
+        text-decoration-color: var(--color-accent);
+        text-decoration-thickness: 2px;
+        text-underline-offset: 6px;
+    }
+    /* Menú móvil: se despliega desde la barra (arriba), entra un poco más lento de lo que sale. */
+    @media (width < 40rem) {
+        :global(.js) .menu {
+            transform-origin: top;
+            transition:
+                opacity 140ms ease,
+                translate 140ms var(--ease-out),
+                visibility 0s linear 140ms;
+        }
+        :global(.js) .menu:not([data-open]) {
+            opacity: 0;
+            translate: 0 -6px;
+            visibility: hidden;
+        }
+        :global(.js) .menu[data-open] {
+            transition:
+                opacity 200ms ease,
+                translate 220ms var(--ease-out),
+                visibility 0s;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        :global(.js) .menu:not([data-open]) {
+            translate: none;
+        }
+    }
+</style>
+
+<script>
+    const toggle = document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
+    const menu = document.querySelector<HTMLElement>("[data-menu]");
+    const mobile = window.matchMedia("(width < 40rem)");
+
+    function setOpen(open: boolean, { focusToggle = false } = {}) {
+        if (!toggle || !menu) return;
+        toggle.setAttribute("aria-expanded", String(open));
+        toggle.querySelector(".sr-only")!.textContent = open ? "Cerrar menú" : "Menú";
+        menu.toggleAttribute("data-open", open);
+        if (focusToggle) toggle.focus();
+    }
+
+    toggle?.addEventListener("click", () => {
+        const open = toggle.getAttribute("aria-expanded") !== "true";
+        setOpen(open);
+        if (open) menu?.querySelector("a")?.focus();
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && toggle?.getAttribute("aria-expanded") === "true") setOpen(false, { focusToggle: true });
+    });
+
+    // Cerrar al elegir un enlace, al hacer clic fuera o al pasar a escritorio.
+    menu?.addEventListener("click", (e) => {
+        if ((e.target as HTMLElement).closest("a")) setOpen(false);
+    });
+    document.addEventListener("click", (e) => {
+        const t = e.target as Node;
+        if (toggle?.getAttribute("aria-expanded") === "true" && !menu?.contains(t) && !toggle.contains(t)) setOpen(false);
+    });
+    menu?.addEventListener("focusout", (e) => {
+        const next = e.relatedTarget as Node | null;
+        if (mobile.matches && next && !menu.contains(next) && !toggle?.contains(next)) setOpen(false);
+    });
+    mobile.addEventListener("change", () => setOpen(false));
+</script>

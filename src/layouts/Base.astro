@@ -1,0 +1,87 @@
+---
+import "../styles/global.css";
+import Topbar from "../components/Topbar.astro";
+import Footer from "../components/Footer.astro";
+import { site } from "../data/site";
+import { jsonLd, metaDescription } from "../lib/seo";
+
+interface Props {
+    title: string;
+    description?: string;
+    /** Página privada o de error (/perfil, 404): no se indexa, ni lleva canonical ni Open Graph. */
+    noindex?: boolean;
+    /** Imagen para compartir (ruta o URL); sin ella, /og.png. */
+    image?: { src: string; width: number; height: number; alt: string };
+    /** "profile" para el portfolio de ether; el resto, "website". */
+    ogType?: "website" | "profile";
+    /** Nodos schema.org de la página (se publican juntos en un @graph). */
+    schema?: object[];
+}
+
+const {
+    title,
+    noindex = false,
+    description: rawDescription = "The Indie Brand: proyectos de software independientes de ether, la mayoría para Discord.",
+    image,
+    ogType = "website",
+    schema = [],
+} = Astro.props;
+const description = metaDescription(rawDescription);
+const base = Astro.site ?? new URL(site.url);
+const canonical = new URL(Astro.url.pathname, base);
+const og = image
+    ? { ...image, src: new URL(image.src, base) }
+    : {
+            src: new URL("/og.png", base),
+            width: 1200,
+            height: 630,
+            alt: "The Indie Brand: la taza con una T del logo, junto al nombre, en blanco sobre marrón.",
+        };
+---
+
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <script is:inline>document.documentElement.classList.add("js");</script>
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        {noindex ? (
+            <meta name="robots" content="noindex" />
+        ) : (
+            <>
+                <link rel="canonical" href={canonical} />
+                <meta property="og:type" content={ogType} />
+                <meta property="og:locale" content="es_ES" />
+                <meta property="og:site_name" content={site.name} />
+                <meta property="og:title" content={title} />
+                <meta property="og:description" content={description} />
+                <meta property="og:url" content={canonical} />
+                <meta property="og:image" content={og.src} />
+                <meta property="og:image:width" content={String(og.width)} />
+                <meta property="og:image:height" content={String(og.height)} />
+                <meta property="og:image:alt" content={og.alt} />
+                <meta name="twitter:card" content="summary_large_image" />
+                {schema.length > 0 && <script is:inline type="application/ld+json" set:html={jsonLd(schema)} />}
+            </>
+        )}
+        <meta name="color-scheme" content="light dark" />
+        <meta name="theme-color" content="#f7f6f2" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)" />
+        <link rel="icon" href="/favicon.ico" sizes="32x32" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet" />
+    </head>
+    <body class="flex min-h-dvh flex-col">
+        <a href="#contenido" class="sr-only z-30 rounded-md bg-fg px-4 py-2 text-bg focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Saltar al contenido</a>
+        <Topbar />
+        <main id="contenido" tabindex="-1" class="wrap flex-1 outline-none">
+            <slot />
+        </main>
+        <Footer />
+    </body>
+</html>

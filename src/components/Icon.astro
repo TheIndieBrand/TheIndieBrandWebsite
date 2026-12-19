@@ -1,0 +1,26 @@
+---
+import { icons, type IconName } from "../lib/icons";
+
+interface Props {
+    name: IconName;
+    class?: string;
+    label?: string;
+}
+
+const { name, class: className = "size-4", label } = Astro.props;
+const raw = icons[name];
+if (!raw) throw new Error(`Icono de Bootstrap desconocido: ${name}`);
+// Nos quedamos con el contenido del <svg> original y lo reenvolvemos con nuestro tamaño y accesibilidad.
+const inner = raw.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+---
+
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 16 16"
+    fill="currentColor"
+    class:list={["bi shrink-0", className]}
+    aria-hidden={label ? undefined : "true"}
+    role={label ? "img" : undefined}
+    aria-label={label}
+    set:html={inner}
+/>

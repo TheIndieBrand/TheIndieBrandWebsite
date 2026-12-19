@@ -1,0 +1,275 @@
+---
+import type { GetStaticPaths } from "astro";
+import Base from "../layouts/Base.astro";
+import Section from "../components/Section.astro";
+import Status from "../components/Status.astro";
+import Button from "../components/Button.astro";
+import Icon from "../components/Icon.astro";
+import CodeBlock from "../components/CodeBlock.astro";
+import NewTab from "../components/NewTab.astro";
+import Row from "../components/Row.astro";
+import Shot from "../components/Shot.astro";
+import Sources from "../components/Sources.astro";
+import TextLink from "../components/TextLink.astro";
+import { getProjects, hrefOf, host, isExternal, type Project } from "../lib/projects";
+import type { IconName } from "../lib/icons";
+import { getImage } from "astro:assets";
+import { breadcrumbs, metaDescription, softwareApp } from "../lib/seo";
+
+// Una página por proyecto con `details` en su JSON: theindiebrand.es/spagency, /ubfb, /dischord...
+// Las rutas con página propia en src/pages (amaya, ether, 404) tienen prioridad y se excluyen aquí.
+export const getStaticPaths = (async () => {
+    const reserved = new Set(["amaya", "ether", "404", "api", "admin", "docs", "privacidad", "terminos"]);
+    const projects = await getProjects();
+    return projects
+        .filter((p) => p.details && !reserved.has(p.id))
+        .map((p) => ({ params: { project: p.id }, props: { project: p, others: projects.filter((o) => o.id !== p.id) } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+    project: Project;
+    others: Project[];
+}
+const { project: p, others } = Astro.props;
+const d = p.details!;
+
+// Imagen para compartir y datos estructurados: la captura real, si la hay; si no, la imagen general de la marca.
+const shotImage = p.screenshot ? await getImage({ src: p.screenshot.src, width: 1200, format: "jpg", quality: 82 }) : undefined;
+const share = shotImage && p.screenshot
+    ? { src: shotImage.src, width: Number(shotImage.attributes.width), height: Number(shotImage.attributes.height), alt: p.screenshot.alt }
+    : undefined;
+const path = `/${p.id}/`;
+const schema = [
+    softwareApp({
+        name: p.name,
+        description: metaDescription(d.lede),
+        path,
+        type: p.type,
+        web: isExternal(p.url) && !p.url.startsWith("https://github.com/") ? p.url : undefined,
+        image: shotImage ? new URL(shotImage.src, Astro.site).href : undefined,
+    }),
+    breadcrumbs(p.name, path),
+];
+
+const kindIcon: Record<string, IconName> = {
+    web: "globe2",
+    code: "github",
+    docs: "book",
+    download: "download",
+    package: "box-seam",
+    discord: "discord",
+};
+// Acciones de cabecera: los dos primeros enlaces del JSON. El orden lo decide el JSON: primero lo que se ha
+// comprobado que responde (código en GitHub o la web, si está en marcha).
+const [primary, secondary] = d.links;
+
+// Filas de una tabla agrupadas por la columna `groupBy` (si la hay), conservando el orden.
+function groupRows(rows: string[][], by?: number) {
+    if (by === undefined) return [{ name: undefined as string | undefined, rows }];
+    const groups: { name: string | undefined; rows: string[][] }[] = [];
+    for (const r of rows) {
+        const last = groups.at(-1);
+        if (last && last.name === r[by]) last.rows.push(r);
+        else groups.push({ name: r[by], rows: [r] });
+    }
+    return groups;
+}
+
+const toc = [
+    d.features.length > 0 && { id: "funciones", title: d.featuresTitle },
+    ...d.blocks.map((b) => ({ id: b.id, title: b.title })),
+    { id: "enlaces", title: "Enlaces" },
+].filter(Boolean) as { id: string; title: string }[];
+---
+
+<Base title={`${p.name}: ${p.type} · The Indie Brand`} description={d.lede} image={share} schema={schema}>
+    <header class="pt-10 sm:pt-16">
+        <nav aria-label="Ruta" class="text-sm text-muted">
+            <a href="/#proyectos" class="row-link inline-flex min-h-11 items-center gap-1.5 hover:text-fg">
+                <Icon name="arrow-left" class="row-arrow size-3.5" />
+                <span class="row-title">Proyectos</span>
+            </a>
+        </nav>
+        <p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
+            <span>{p.type}</span>
+            <Status status={p.status} />
+            {d.stage && <span class="rounded-full border border-line px-2 py-0.5 text-xs">{d.stage}</span>}
+        </p>
+        <h1 class="display mt-3 text-[clamp(2.75rem,8vw,5rem)]">{p.name}</h1>
+        <p class="mt-5 max-w-[50ch] text-lg leading-snug sm:text-xl">{d.lede}</p>
+        <div class="mt-8 flex flex-wrap gap-3">
+            {primary && (
+                <Button href={primary.href} variant="primary" icon={kindIcon[primary.kind]} external={isExternal(primary.href)}>
+                    {primary.kind === "web" ? `Abrir ${host(primary.href)}` : primary.label}
+                </Button>
+            )}
+            {secondary && (
+                <Button href={secondary.href} icon={kindIcon[secondary.kind]} external={isExternal(secondary.href)}>
+                    {secondary.label}
+                </Button>
+            )}
+        </div>
+    </header>
+
+    {p.screenshot && (
+        <Shot shot={p.screenshot} widths={[640, 960, 1280]} sizes="(min-width: 72rem) 72rem, 100vw" loading="eager" class="mt-12 sm:mt-16" />
+    )}
+
+    <section aria-labelledby="resumen-titulo" class="mt-16 grid gap-12 border-t border-line pt-6 sm:mt-20 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
+        <div>
+            <h2 id="resumen-titulo" class="text-lg font-semibold tracking-[-0.01em]">Qué es</h2>
+            <div class="mt-6 grid max-w-[62ch] gap-4 text-lg leading-relaxed">
+                {d.about.map((t) => <p>{t}</p>)}
+            </div>
+            {toc.length > 1 && (
+                <nav aria-label="En esta página" class="mt-10">
+                    <h3 class="text-sm text-muted">En esta página</h3>
+                    <ul class="mt-2 flex flex-wrap gap-x-5 gap-y-0">
+                        {toc.map((t) => (
+                            <li>
+                                <a href={`#${t.id}`} class="link inline-flex min-h-11 items-center">{t.title}</a>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
+            )}
+        </div>
+        <aside aria-label="Datos del proyecto" class="lg:border-l lg:border-line lg:pl-8">
+            <dl class="grid gap-5">
+                {d.audience && (
+                    <div>
+                        <dt class="text-sm text-muted">Para quién</dt>
+                        <dd class="mt-1">{d.audience}</dd>
+                    </div>
+                )}
+                <div>
+                    <dt class="text-sm text-muted">Estado</dt>
+                    <dd class="mt-1"><Status status={p.status} />{d.stage && <span class="text-sm text-muted"> · {d.stage}</span>}</dd>
+                </div>
+                {d.license && (
+                    <div>
+                        <dt class="text-sm text-muted">Licencia</dt>
+                        <dd class="mt-1">{d.license}</dd>
+                    </div>
+                )}
+                <div>
+                    <dt class="text-sm text-muted">Dirección</dt>
+                    <dd class="addr mt-1 text-fg">{host(p.url)}</dd>
+                </div>
+            </dl>
+        </aside>
+    </section>
+
+    {d.features.length > 0 && (
+        <Section id="funciones" title={d.featuresTitle}>
+            <ul class="-mt-2 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
+                {d.features.map((f) => (
+                    <li class="border-t border-line py-5">
+                        <h3 class="font-semibold">{f.title}</h3>
+                        <p class="mt-1.5 text-muted">{f.text}</p>
+                    </li>
+                ))}
+            </ul>
+        </Section>
+    )}
+
+    {d.blocks.map((b) => (
+        <Section id={b.id} title={b.title} lede={b.lede} side>
+            {b.type === "steps" && (
+                <ol class="grid gap-0">
+                    {b.steps.map((s, i) => (
+                        <li class="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 border-b border-line py-5 first:pt-0 last:border-b-0">
+                            <span aria-hidden="true" class="addr pt-0.5 text-fg">{String(i + 1).padStart(2, "0")}</span>
+                            <div class="min-w-0">
+                                <h3 class="font-semibold">{s.title}</h3>
+                                {s.text && <p class="mt-1 max-w-[60ch] text-muted">{s.text}</p>}
+                                {s.code && <div class="mt-4"><CodeBlock code={s.code} lang="bash" label="Terminal" /></div>}
+                            </div>
+                        </li>
+                    ))}
+                </ol>
+            )}
+
+            {b.type === "table" && (
+                <div class="sm:overflow-x-auto" tabindex="0" role="region" aria-label={`Tabla: ${b.title}`}>
+                    <table class="w-full border-collapse text-left max-sm:block sm:min-w-[32rem]">
+                        <thead>
+                            <tr class="border-b border-line text-sm text-muted max-sm:sr-only">
+                                {b.columns.map((c, i) => i !== b.groupBy && <th scope="col" class="py-2 pr-6 font-medium">{c}</th>)}
+                            </tr>
+                        </thead>
+                        {groupRows(b.rows, b.groupBy).map((g) => (
+                            <tbody class="max-sm:block">
+                                {g.name && (
+                                    <tr class="max-sm:block">
+                                        <th scope="rowgroup" colspan={b.columns.length - 1} class="pt-7 pb-2 text-left text-sm font-semibold max-sm:block">{g.name}</th>
+                                    </tr>
+                                )}
+                                {g.rows.map((r) => (
+                                    <tr class="border-b border-line align-baseline max-sm:block max-sm:py-3">
+                                        {r.map((cell, i) =>
+                                            i === b.groupBy ? null : (
+                                                <td class:list={["py-3 pr-6 [overflow-wrap:anywhere] max-sm:block max-sm:w-auto! max-sm:py-0.5 max-sm:pr-0", b.mono?.includes(i) ? "addr w-[42%] text-fg" : i === r.length - 1 ? "" : "w-[42%] font-medium"]}>{b.mono?.includes(i) ? cell.replaceAll(" · ", "\u00a0· ") : cell}</td>
+                                            ),
+                                        )}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        ))}
+                    </table>
+                </div>
+            )}
+
+            {b.type === "code" && (
+                <div class="grid gap-5">
+                    {b.blocks.map((c) => <CodeBlock code={c.code} lang={c.lang} label={c.label} />)}
+                </div>
+            )}
+
+            {b.type === "list" && (
+                <ul>
+                    {b.items.map((it) => (
+                        <li class="grid gap-x-8 gap-y-2 border-b border-line py-5 first:pt-0 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline">
+                            <div>
+                                <h3 class="font-semibold">{it.title}</h3>
+                                <p class="mt-1 max-w-[60ch] text-muted">{it.text}</p>
+                            </div>
+                            {it.href && <TextLink href={it.href}>{it.linkLabel ?? "Abrir"}</TextLink>}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </Section>
+    ))}
+
+    <Section id="enlaces" title="Enlaces" side>
+        <ul>
+            {d.links.map((l) => (
+                <li class="border-b border-line first:border-t-0 last:border-b-0">
+                    <a
+                        href={l.href}
+                        target={isExternal(l.href) ? "_blank" : undefined}
+                        rel={isExternal(l.href) ? "noopener" : undefined}
+                        class="row-link grid min-h-14 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 py-3"
+                    >
+                        <Icon name={kindIcon[l.kind]} class="size-4 text-muted" />
+                        <span class="min-w-0">
+                            <span class="row-title font-medium">{l.label}</span>
+                            <span class="addr block truncate">{host(l.href)}</span>
+                            {l.note && <span class="block text-sm text-muted">{l.note}</span>}
+                        </span>
+                        <Icon name="arrow-up-right" class="row-arrow size-3.5 text-muted" />
+                        {isExternal(l.href) && <NewTab />}
+                    </a>
+                </li>
+            ))}
+        </ul>
+        <Sources sources={d.sources} />
+    </Section>
+
+    <Section id="otros" title="Otros proyectos" side>
+        <ul>
+            {others.map((o) => <Row href={hrefOf(o)} title={o.name} subtitle={o.type} status={o.status} />)}
+        </ul>
+    </Section>
+</Base>

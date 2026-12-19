@@ -1,0 +1,12 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Button from "../components/Button.astro";
+---
+
+<Base title="Página no encontrada: The Indie Brand" noindex>
+    <PageHeader title="Esta página no existe" size="md" lede="Puede que la dirección esté mal escrita o que la página se haya movido. Los proyectos están en la portada.">
+        <p slot="before" class="mb-4 text-sm text-muted">Error 404</p>
+        <Button href="/#proyectos" variant="primary" icon="arrow-left">Ver proyectos</Button>
+    </PageHeader>
+</Base>

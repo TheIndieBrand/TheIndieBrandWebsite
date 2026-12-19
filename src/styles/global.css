@@ -1,0 +1,151 @@
+@import "tailwindcss";
+
+/*
+    Tema de The Indie Brand: neutros cálidos, tinta casi negra y un único acento bermellón.
+    El bermellón solo marca lo que está en marcha, el foco y el hover de los enlaces.
+*/
+@theme {
+    --color-bg: #f7f6f2;
+    --color-surface: #efede7;
+    --color-fg: #17160f;
+    --color-muted: #5c5950;
+    --color-line: #dfdbd1;
+    --color-accent: #b3341a;
+    --color-accent-fg: #ffffff;
+    /* Marrón de la marca (logo de la taza). En oscuro, un tono claro para que la taza se distinga del fondo. */
+    --color-brand: #604638;
+
+    --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", "DejaVu Sans Mono", monospace;
+
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --color-bg: #121110;
+        --color-surface: #1b1a18;
+        --color-fg: #edebe6;
+        --color-muted: #a29f97;
+        --color-line: #2e2c29;
+        --color-accent: #ff7a52;
+        --color-accent-fg: #121110;
+        --color-brand: #c8a690;
+    }
+}
+
+@layer base {
+    html {
+        color-scheme: light dark;
+        scroll-padding-top: 5rem;
+        -webkit-text-size-adjust: 100%;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        html {
+            scroll-behavior: smooth;
+        }
+    }
+    body {
+        @apply bg-bg text-fg font-sans antialiased;
+        font-synthesis: none;
+    }
+    ::selection {
+        background: color-mix(in srgb, var(--color-accent) 24%, transparent);
+        color: var(--color-fg);
+    }
+    :focus-visible {
+        @apply outline-2 outline-offset-3 outline-accent;
+    }
+    h1,
+    h2,
+    h3 {
+        text-wrap: balance;
+    }
+    p {
+        text-wrap: pretty;
+    }
+}
+
+@utility wrap {
+    width: min(72rem, 100% - 4rem);
+    margin-inline: auto;
+    @media (width < 40rem) {
+        width: calc(100% - 2.5rem);
+    }
+}
+
+/* Titular grande de página */
+@utility display {
+    @apply font-semibold tracking-[-0.025em] leading-[1.05];
+}
+
+/* Direcciones y dominios */
+@utility addr {
+    @apply font-mono text-[0.8125rem] text-muted;
+}
+
+/* Enlace subrayado sobrio dentro de texto */
+@utility link {
+    @apply underline decoration-line decoration-1 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent;
+}
+
+/*
+    Fila enlazada (proyectos, trabajos): el nombre se subraya y la flecha avanza.
+    Solo con puntero fino; en táctil no hay hover falso.
+*/
+@utility row-link {
+    & .row-arrow {
+        transition:
+            translate 200ms var(--ease-out),
+            color 150ms ease;
+    }
+    & .row-title {
+        text-decoration-line: underline;
+        text-decoration-color: transparent;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 4px;
+        transition: text-decoration-color 150ms ease;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        &:hover .row-title {
+            text-decoration-color: currentColor;
+        }
+        &:hover .row-arrow {
+            color: var(--color-accent);
+            translate: 2px 0;
+        }
+    }
+}
+
+/* Captura de producto: marco fino. Con `shot-link` es un enlace y la imagen crece un poco al pasar el ratón. */
+@utility shot {
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 0.5rem;
+    background: #0b0e14;
+    & img {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+}
+
+@utility shot-link {
+    & img {
+        transition: scale 300ms var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+        &:hover img {
+            scale: 1.02;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-property: color, background-color, border-color, text-decoration-color, opacity !important;
+        animation: none !important;
+    }
+}

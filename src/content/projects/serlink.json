@@ -1,0 +1,110 @@
+{
+    "name": "Serlink",
+    "icon": "journal-text",
+    "type": "Segundo cerebro",
+    "status": "Activo",
+    "description": "Segundo cerebro en Markdown que compartes con tus agentes de IA: notas enlazadas, un grafo de ideas y un servidor MCP. Se entra con Discord.",
+    "url": "https://serlink.theindiebrand.es",
+    "order": 6,
+    "screenshot": {
+        "src": "../../assets/projects/serlink.png",
+        "alt": "Portada de serlink.theindiebrand.es: fondo azul noche con estrellas, el titular «Tu segundo cerebro, y el de tu IA» con la última línea en dorado, el botón Iniciar sesión y debajo una nota de ejemplo llamada Bot de música."
+    },
+    "details": {
+        "lede": "Un segundo cerebro en Markdown que compartes con tus agentes de IA. Apuntas y enlazas ideas, y tu agente busca, lee y escribe en las mismas notas por MCP, solo en tu cerebro.",
+        "audience": "Quien toma notas en Markdown y quiere que su asistente de IA (Claude Code, Codex, Gemini, Cursor…) recuerde lo que ya habéis hablado.",
+        "about": [
+            "Cada cuenta de The Indie Brand tiene su propio cerebro, separado del de las demás. Las notas son archivos .md normales en disco, sin formato propietario: si algún día te vas, tus notas ya están ahí.",
+            "Es un solo programa en Rust que sirve la web, una API HTTP y un servidor MCP. Se entra con la cuenta de Discord, a través del login de The Indie Brand."
+        ],
+        "features": [
+            {
+                "title": "Notas en Markdown",
+                "text": "Editor con vista previa y autoguardado, etiquetas, frontmatter y notas diarias a partir de una plantilla."
+            },
+            {
+                "title": "Enlaces entre notas",
+                "text": "Wikilinks [[Nota]] con autocompletado, backlinks y enlaces pendientes hacia notas que aún no existen."
+            },
+            {
+                "title": "Grafo",
+                "text": "Las notas y sus enlaces se ven como una galaxia, con un color por carpeta. Se puede ampliar, arrastrar y abrir una nota con un clic."
+            },
+            {
+                "title": "Búsqueda",
+                "text": "Búsqueda en títulos y contenido, paleta de comandos y lista de notas recientes."
+            },
+            {
+                "title": "Servidor MCP y API",
+                "text": "Herramientas para listar, buscar, leer, crear y añadir a notas, ver backlinks, abrir la nota del día o consultar el grafo."
+            },
+            {
+                "title": "Tokens por cuenta",
+                "text": "Un token activo por cuenta. Se muestra una sola vez y el servidor solo guarda su hash."
+            }
+        ],
+        "blocks": [
+            {
+                "type": "steps",
+                "id": "conectar",
+                "title": "Conectar tu IA",
+                "steps": [
+                    {
+                        "title": "Entra con Discord",
+                        "text": "En serlink.theindiebrand.es. Tu cerebro empieza vacío."
+                    },
+                    {
+                        "title": "Crea un token",
+                        "text": "Desde el botón Tokens. Cópialo: solo se ve una vez."
+                    },
+                    {
+                        "title": "Dáselo a tu agente",
+                        "text": "En Claude Code, por ejemplo. La guía completa para agentes está en serlink.theindiebrand.es/agent.txt.",
+                        "code": "claude mcp add --transport http serlink \\\n  https://serlink.theindiebrand.es/mcp \\\n  --header \"Authorization: Bearer slk_…\""
+                    }
+                ]
+            }
+        ],
+        "license": "MIT",
+        "links": [
+            {
+                "label": "Web",
+                "href": "https://serlink.theindiebrand.es",
+                "kind": "web",
+                "note": "Entrar con Discord"
+            },
+            {
+                "label": "Código fuente",
+                "href": "https://github.com/TheIndieBrand/serlink",
+                "kind": "code",
+                "note": "Servidor en Rust y web"
+            },
+            {
+                "label": "Guía para agentes",
+                "href": "https://serlink.theindiebrand.es/agent.txt",
+                "kind": "docs",
+                "note": "MCP, API y formato de las notas"
+            },
+            {
+                "label": "Servidor de Discord",
+                "href": "https://discord.gg/NWwMAnqQg9",
+                "kind": "discord",
+                "note": "Servidor general de The Indie Brand"
+            }
+        ],
+        "sources": [
+            {
+                "label": "serlink.theindiebrand.es",
+                "href": "https://serlink.theindiebrand.es"
+            },
+            {
+                "label": "Guía para agentes (llms.txt)",
+                "href": "https://serlink.theindiebrand.es/llms.txt"
+            },
+            {
+                "label": "README de Serlink",
+                "href": "https://github.com/TheIndieBrand/serlink#readme"
+            }
+        ]
+    }
+}

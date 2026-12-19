@@ -1,0 +1,91 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Section from "../components/Section.astro";
+import NewTab from "../components/NewTab.astro";
+import { site } from "../data/site";
+import { breadcrumbs } from "../lib/seo";
+
+// Las devoluciones funcionan como describe server/README.md (se retiran los TBC en proporción, regalo incluido).
+const stack = "grid max-w-[68ch] gap-4";
+const list = "grid list-disc gap-2 pl-5";
+---
+
+<Base
+    title="Términos del servicio: The Indie Brand"
+    description="Condiciones de uso de theindiebrand.es, la cuenta con Discord, los TBC, las compras y las devoluciones."
+    schema={[breadcrumbs("Términos del servicio", "/terminos/")]}
+>
+    <PageHeader
+        title="Términos del servicio"
+        size="md"
+        lede="Las condiciones para usar theindiebrand.es, tu cuenta y los TBC."
+    />
+    <p class="mt-6 text-sm text-muted">Última actualización: 19 de diciembre de 2026</p>
+
+    <Section id="servicio" title="El servicio" side>
+        <div class={stack}>
+            <p>The Indie Brand es el nombre con el que ether, desarrollador independiente, publica su software. No hay una empresa detrás.</p>
+            <p>Estos términos cubren theindiebrand.es, la cuenta, los TBC y la API. Al iniciar sesión o usar los TBC, los aceptas. Cada proyecto puede tener además sus propias condiciones, y el código abierto se rige por su licencia.</p>
+        </div>
+    </Section>
+
+    <Section id="cuenta" title="Tu cuenta" side>
+        <div class={stack}>
+            <p>Se entra con Discord, así que necesitas una cuenta suya y la edad mínima que Discord pide en tu país. Cuida el acceso a ella: quien entre en tu Discord puede entrar aquí.</p>
+            <p>Puedes dejar de usar la web cuando quieras y pedir que borremos tu cuenta.</p>
+        </div>
+    </Section>
+
+    <Section id="tbc" title="Los TBC" side>
+        <ul class={`${list} max-w-[68ch]`}>
+            <li>Son saldo para pagar servicios de The Indie Brand. 1 TBC equivale a 0,01 €.</li>
+            <li>No son dinero ni una criptomoneda. No se pueden vender, pasar a otra persona ni cambiar por dinero, salvo las devoluciones de abajo.</li>
+            <li>Hoy no caducan. Si algún día dejan de usarse, avisaremos antes para que puedas gastarlos.</li>
+            <li>Cada servicio indica su precio en TBC antes de cobrarte. Todos los movimientos se ven en tu perfil.</li>
+            <li>Podemos corregir un saldo si hay un error o un fraude. La corrección también queda en tus movimientos.</li>
+        </ul>
+    </Section>
+
+    <Section id="compras" title="Compras y devoluciones" side>
+        <div class={stack}>
+            <p>La compra de TBC aún no está activa. Cuando lo esté, se aplicará lo siguiente:</p>
+            <ul class={list}>
+                <li>Verás el precio en euros y los TBC que recibes antes de pagar. Es un pago único, sin renovaciones.</li>
+                <li>El pago se hace en la página de Stripe. Si eres menor de edad, necesitas permiso de tus padres o tutores.</li>
+                <li>Tienes 14 días desde la compra para pedir la devolución de los TBC que no hayas gastado. No hace falta dar un motivo.</li>
+                <li>Devolvemos la parte del importe que corresponde a esos TBC, al mismo medio de pago. Los TBC devueltos, incluidos los de regalo, se retiran de tu saldo.</li>
+                <li>Si un cobro es un error nuestro o no recibes los TBC, lo arreglamos o te devolvemos el dinero, sin ese plazo.</li>
+            </ul>
+            <p>Las devoluciones se piden a ether en el <a class="link" href={site.discord} target="_blank" rel="noopener">servidor de Discord<NewTab /></a>. Si algo va mal, escríbenos antes de reclamar al banco: suele ser más rápido.</p>
+        </div>
+    </Section>
+
+    <Section id="uso" title="Uso correcto" side>
+        <div class={stack}>
+            <p>No está permitido:</p>
+            <ul class={list}>
+                <li>Atacar o saturar la web, la API o el inicio de sesión.</li>
+                <li>Entrar en cuentas ajenas o usar claves de API de otros.</li>
+                <li>Conseguir TBC con errores, engaños o pagos fraudulentos.</li>
+                <li>Cobrar TBC a alguien desde un servicio sin que lo haya aceptado.</li>
+            </ul>
+            <p>Si ocurre, podemos retirar los TBC obtenidos así, revocar la clave o cerrar el acceso. Te diremos el motivo. ¿Has encontrado un fallo de seguridad? Cuéntanoslo en privado.</p>
+        </div>
+    </Section>
+
+    <Section id="disponibilidad" title="Disponibilidad y responsabilidad" side>
+        <div class={stack}>
+            <p>Esto lo mantiene una persona. Intentamos que funcione siempre, pero puede haber cortes por mantenimiento, por errores o por fallos de Discord u otros proveedores.</p>
+            <p>En lo que permita la ley, no respondemos de daños indirectos por el uso de la web. Nada de esto quita los derechos que tienes como consumidor.</p>
+        </div>
+    </Section>
+
+    <Section id="ley" title="Cambios y ley aplicable" side>
+        <div class={stack}>
+            <p>Si cambiamos estos términos, actualizaremos esta página y su fecha. Los cambios no afectan a las compras ya hechas.</p>
+            <p>Se aplica la ley española. Si eres consumidor, puedes acudir a los tribunales de donde vives.</p>
+            <p>Cómo tratamos tus datos está en la <a class="link" href="/privacidad/">política de privacidad</a>.</p>
+        </div>
+    </Section>
+</Base>

@@ -1,0 +1,29 @@
+---
+import NewTab from "./NewTab.astro";
+
+// "Fuentes de esta página": de dónde sale lo que se cuenta. Una fuente sin enlace es un testimonio (por ejemplo, ether).
+interface Props {
+    sources: { label: string; href?: string }[];
+}
+const { sources } = Astro.props;
+---
+
+{sources.length > 0 && (
+    <div class="mt-10">
+        <h3 class="text-sm font-medium">Fuentes de esta página</h3>
+        <p class="mt-1 text-sm text-muted">Todo lo que se cuenta aquí sale de estas fuentes.</p>
+        <ul class="mt-2 flex flex-wrap gap-x-5 text-sm">
+            {sources.map((s) => (
+                <li>
+                    {s.href ? (
+                        <a href={s.href} target="_blank" rel="noopener" class="link inline-flex min-h-11 items-center text-muted sm:min-h-9 pointer-coarse:min-h-11">
+                            {s.label}<NewTab />
+                        </a>
+                    ) : (
+                        <span class="inline-flex min-h-11 items-center text-muted sm:min-h-9">{s.label}</span>
+                    )}
+                </li>
+            ))}
+        </ul>
+    </div>
+)}

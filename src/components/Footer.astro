@@ -1,0 +1,84 @@
+---
+import { site } from "../data/site";
+import { getProjects, hrefOf, isExternal } from "../lib/projects";
+import Logo from "./Logo.astro";
+import NewTab from "./NewTab.astro";
+
+const year = new Date().getFullYear();
+// Mismo orden que la portada: primero lo que funciona.
+const statusOrder = ["Activo", "En desarrollo", "Pausado"];
+const projects = (await getProjects()).sort((a, b) => statusOrder.indexOf(a.status) - statusOrder.indexOf(b.status) || a.order - b.order);
+
+// Canales de contacto. Un valor `null` en src/data/site.ts no se pinta: aparecerá solo cuando exista.
+type Item = { label: string; href: string; external: boolean };
+const contact: Item[] = [
+    site.discord && { label: "Servidor de Discord", href: site.discord, external: true },
+    site.email && { label: site.email, href: `mailto:${site.email}`, external: false },
+    { label: "GitHub de ether", href: site.github, external: true },
+].filter(Boolean) as Item[];
+
+// Solo se enlazan desde aquí.
+const legal = [
+    { label: "Política de privacidad", href: "/privacidad/" },
+    { label: "Términos del servicio", href: "/terminos/" },
+];
+
+const columns: { title: string; items: Item[] }[] = [
+    { title: "Proyectos", items: projects.map((p) => ({ label: p.name, href: hrefOf(p), external: isExternal(hrefOf(p)) })) },
+    {
+        title: "Enlaces",
+        items: [
+            { label: "Qué es The Indie Brand", href: "/#sobre", external: false },
+            { label: "Portfolio de ether", href: "/ether/", external: false },
+            ...contact,
+            { label: "GitHub de la marca", href: site.githubOrg, external: true },
+            { label: "DisChord en GitHub", href: site.dischordOrg, external: true },
+            { label: "API de TBC", href: "/docs/", external: false },
+            { label: "Documentación de UBFB", href: "https://ubfb.theindiebrand.es/docs", external: true },
+        ],
+    },
+];
+---
+
+<footer id="contacto" class="mt-24 border-t border-line bg-surface sm:mt-32">
+    <div class="wrap grid gap-10 pt-12 pb-10 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-16">
+        <div>
+            <Logo />
+            <p class="mt-2 max-w-[32ch] text-sm text-muted">La marca con la que ether publica su software.</p>
+        </div>
+        <div class="grid grid-cols-2 gap-x-12 gap-y-8 sm:gap-x-16">
+            {columns.map((c) => (
+                <nav aria-label={c.title}>
+                    <h2 class="text-sm font-medium">{c.title}</h2>
+                    <ul class="mt-2 text-sm">
+                        {c.items.map((i) => (
+                            <li>
+                                <a
+                                    href={i.href}
+                                    target={i.external ? "_blank" : undefined}
+                                    rel={i.external ? "noopener" : undefined}
+                                    class="inline-flex min-h-9 items-center text-muted transition-colors hover:text-fg max-sm:min-h-11 pointer-coarse:min-h-11"
+                                >
+                                    {i.label}
+                                    {i.external && <NewTab />}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
+            ))}
+        </div>
+    </div>
+    <div class="wrap flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-line py-4 text-sm text-muted">
+        <p>© {year} {site.name}</p>
+        <nav aria-label="Legal">
+            <ul class="flex flex-wrap gap-x-6">
+                {legal.map((l) => (
+                    <li>
+                        <a href={l.href} class="inline-flex min-h-9 items-center transition-colors hover:text-fg max-sm:min-h-11 pointer-coarse:min-h-11">{l.label}</a>
+                    </li>
+                ))}
+            </ul>
+        </nav>
+    </div>
+</footer>

@@ -1,0 +1,26 @@
+---
+import type { Project } from "../lib/projects";
+
+// Estado de un proyecto: punto y texto, nunca solo color.
+// Activo: punto lleno en bermellón. En desarrollo: anillo. Pausado: guion gris.
+interface Props {
+    status: Project["status"];
+    /** Texto distinto del estado (por ejemplo "Pausados" en un encabezado de grupo). */
+    label?: string;
+    class?: string;
+}
+const { status, label, class: className } = Astro.props;
+---
+
+<span class:list={["inline-flex items-center gap-2 text-sm whitespace-nowrap", status === "Pausado" ? "text-muted" : "text-fg", className]}>
+    <span
+        aria-hidden="true"
+        class:list={[
+            "inline-block shrink-0",
+            status === "Activo" && "size-2 rounded-full bg-accent",
+            status === "En desarrollo" && "size-2 rounded-full border-[1.5px] border-current",
+            status === "Pausado" && "h-[1.5px] w-2.5 bg-current",
+        ]}
+    ></span>
+    {label ?? status}
+</span>

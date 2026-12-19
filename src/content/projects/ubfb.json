@@ -1,0 +1,269 @@
+{
+    "name": "UBFB",
+    "icon": "person-slash",
+    "type": "Blacklist",
+    "status": "Activo",
+    "description": "Universal Blacklist For Bots: blacklist pública y compartida de usuarios maliciosos de Discord, con revisión humana y apelaciones.",
+    "url": "https://ubfb.theindiebrand.es",
+    "order": 3,
+    "screenshot": {
+        "src": "../../assets/projects/ubfb.png",
+        "alt": "Portada de ubfb.theindiebrand.es en modo oscuro: el titular «Una blacklist pública y compartida contra usuarios maliciosos de Discord», los botones Ir al panel y Ver documentación, y el logotipo del ojo en azul."
+    },
+    "details": {
+        "lede": "Universal Blacklist For Bots: una lista pública y compartida de usuarios maliciosos de Discord. Cualquier bot o comunidad puede consultarla, y ninguna entrada se añade sin que la revise una persona.",
+        "audience": "Bots y comunidades de Discord que quieren bloquear a usuarios maliciosos conocidos, y cualquiera que quiera comprobar si una cuenta está en la lista o apelar.",
+        "about": [
+            "La consulta es pública: un único endpoint sin claves. Desde el panel de la web se puede comprobar cualquier ID de Discord, iniciar sesión con Discord para ver tu propio estado y apelar, reportar a un usuario y descargar la blacklist activa.",
+            "SP Agency la usa para reaccionar cuando entra en un servidor alguien que está en la lista. Para otros bots existe el paquete ubfb en npm."
+        ],
+        "featuresTitle": "Cómo funciona",
+        "features": [
+            {
+                "title": "Compartida entre servidores",
+                "text": "Cualquier bot o comunidad puede consultarla para bloquear a usuarios maliciosos conocidos antes de que causen daño."
+            },
+            {
+                "title": "Revisión humana",
+                "text": "Ningún reporte entra directo en la blacklist: lo aprueba o lo rechaza un miembro del staff. Ningún endpoint público crea, edita ni borra entradas."
+            },
+            {
+                "title": "Apelable",
+                "text": "Quien está en la lista inicia sesión con Discord y apela desde el panel. Solo puede tener una apelación pendiente a la vez."
+            },
+            {
+                "title": "Datos abiertos",
+                "text": "La blacklist activa se descarga en JSON, CSV o SQL sin iniciar sesión. Nunca incluye reportes ni apelaciones pendientes."
+            }
+        ],
+        "blocks": [
+            {
+                "type": "steps",
+                "id": "proceso",
+                "title": "Del reporte a la blacklist",
+                "steps": [
+                    {
+                        "title": "Reportar",
+                        "text": "Un bot o una comunidad envía un reporte con pruebas adjuntas (al menos una)."
+                    },
+                    {
+                        "title": "Revisión",
+                        "text": "Un miembro del staff lo aprueba o lo rechaza. Nunca es automático."
+                    },
+                    {
+                        "title": "Blacklist pública",
+                        "text": "Si se aprueba, la entrada queda visible para cualquiera que consulte."
+                    },
+                    {
+                        "title": "Apelar",
+                        "text": "El usuario inicia sesión con Discord y pide que se revise su caso."
+                    }
+                ]
+            },
+            {
+                "type": "table",
+                "id": "motivos",
+                "title": "Motivos y castigo mínimo",
+                "lede": "Cada entrada tiene un único motivo de una lista cerrada. El castigo mínimo es el tiempo que debe pasar antes de que el staff considere una apelación; no caduca solo. Si alguien reincide tras ser rehabilitado, el castigo se triplica; un reporte nuevo sobre alguien que ya está en la lista solo suma pruebas. Los motivos permanentes no admiten apelación. Los nombres se escriben igual que en la web de UBFB y en la descarga.",
+                "columns": [
+                    "Motivo",
+                    "Castigo mínimo"
+                ],
+                "rows": [
+                    [
+                        "Raider",
+                        "180 días"
+                    ],
+                    [
+                        "Miembro de una squad",
+                        "180 días"
+                    ],
+                    [
+                        "Dox",
+                        "Permanente"
+                    ],
+                    [
+                        "Bot raider",
+                        "270 días"
+                    ],
+                    [
+                        "Spam al md",
+                        "14 días"
+                    ],
+                    [
+                        "Flood",
+                        "10 días"
+                    ],
+                    [
+                        "Suplantar identidad",
+                        "180 días"
+                    ],
+                    [
+                        "Nsfw",
+                        "45 días"
+                    ],
+                    [
+                        "Toxicidad",
+                        "21 días"
+                    ],
+                    [
+                        "Amenaza",
+                        "365 días"
+                    ],
+                    [
+                        "Estafa",
+                        "365 días"
+                    ],
+                    [
+                        "Infectar usuarios",
+                        "Permanente"
+                    ],
+                    [
+                        "Multicuenta maliciosa",
+                        "120 días"
+                    ],
+                    [
+                        "Infiltración",
+                        "270 días"
+                    ],
+                    [
+                        "Plagio",
+                        "30 días"
+                    ],
+                    [
+                        "Generadores unchecked",
+                        "60 días"
+                    ],
+                    [
+                        "Uso de tools",
+                        "60 días"
+                    ],
+                    [
+                        "Incitación a lo repulsivo",
+                        "270 días"
+                    ],
+                    [
+                        "Violación del Tos",
+                        "21 días"
+                    ],
+                    [
+                        "Selfbot",
+                        "14 días"
+                    ],
+                    [
+                        "DDos",
+                        "Permanente"
+                    ]
+                ]
+            },
+            {
+                "type": "list",
+                "id": "descargas",
+                "title": "Descargar la blacklist",
+                "lede": "Solo entradas activas. Los enlaces van directos a la API pública de UBFB.",
+                "items": [
+                    {
+                        "title": "JSON",
+                        "text": "Para leerla desde código.",
+                        "href": "https://ubfb-api.theindiebrand.es/export?format=json",
+                        "linkLabel": "Descargar JSON"
+                    },
+                    {
+                        "title": "CSV",
+                        "text": "Para abrirla en una hoja de cálculo.",
+                        "href": "https://ubfb-api.theindiebrand.es/export?format=csv",
+                        "linkLabel": "Descargar CSV"
+                    },
+                    {
+                        "title": "SQL",
+                        "text": "Para importarla en una base de datos.",
+                        "href": "https://ubfb-api.theindiebrand.es/export?format=sql",
+                        "linkLabel": "Descargar SQL"
+                    }
+                ]
+            },
+            {
+                "type": "code",
+                "id": "paquete",
+                "title": "Usarla desde un bot",
+                "lede": "El cliente oficial mantiene una caché local sincronizada por WebSocket: comprobar a un usuario no hace ninguna llamada de red.",
+                "blocks": [
+                    {
+                        "label": "Instalar",
+                        "lang": "bash",
+                        "code": "npm install ubfb"
+                    },
+                    {
+                        "label": "TypeScript",
+                        "lang": "ts",
+                        "code": "import { UBFB } from \"ubfb\";\n\nconst ubfb = new UBFB({ name: \"MiBot\" });\n\nubfb.on(\"add\", (entry) => console.log(\"nuevo:\", entry.id, entry.reason));\nubfb.on(\"remove\", (userId) => console.log(\"rehabilitado:\", userId));\nubfb.connect();\n\n// en cualquier parte, sin llamada de red:\nif (ubfb.isBlacklisted(userId)) {\n    // ...\n}"
+                    }
+                ]
+            }
+        ],
+        "license": "Paquete ubfb: ISC. El servidor y la web tienen el código público, sin licencia declarada.",
+        "links": [
+            {
+                "label": "Web y panel",
+                "href": "https://ubfb.theindiebrand.es",
+                "kind": "web",
+                "note": "Comprobar un ID, apelar, reportar y descargar"
+            },
+            {
+                "label": "Documentación",
+                "href": "https://ubfb.theindiebrand.es/docs",
+                "kind": "docs",
+                "note": "General, API y paquete"
+            },
+            {
+                "label": "Paquete ubfb",
+                "href": "https://www.npmjs.com/package/ubfb",
+                "kind": "package",
+                "note": "npm"
+            },
+            {
+                "label": "Servidor y API",
+                "href": "https://github.com/TheIndieBrand/UBFB-Server",
+                "kind": "code"
+            },
+            {
+                "label": "Cliente (paquete)",
+                "href": "https://github.com/TheIndieBrand/ubfb",
+                "kind": "code"
+            },
+            {
+                "label": "Web",
+                "href": "https://github.com/TheIndieBrand/UBFB-Website",
+                "kind": "code"
+            },
+            {
+                "label": "Servidor de Discord",
+                "href": "https://discord.gg/NWwMAnqQg9",
+                "kind": "discord",
+                "note": "Servidor general de The Indie Brand"
+            }
+        ],
+        "sources": [
+            {
+                "label": "ubfb.theindiebrand.es",
+                "href": "https://ubfb.theindiebrand.es"
+            },
+            {
+                "label": "ubfb.theindiebrand.es/docs",
+                "href": "https://ubfb.theindiebrand.es/docs"
+            },
+            {
+                "label": "ubfb.theindiebrand.es/panel",
+                "href": "https://ubfb.theindiebrand.es/panel"
+            },
+            {
+                "label": "README del paquete ubfb",
+                "href": "https://github.com/TheIndieBrand/ubfb#readme"
+            },
+            {
+                "label": "README de UBFB-Server",
+                "href": "https://github.com/TheIndieBrand/UBFB-Server#readme"
+            }
+        ]
+    }
+}
