@@ -27,3 +27,7 @@ Abre `http://localhost:3000`. Funciona entera con base de datos, inicio de sesi√
 | `bun run start` | Sirve `dist/` y la API |
 
 Las variables est√°n explicadas en [`.env.example`](.env.example). Despliegue, permisos de la base de datos y Stripe: [`server/README.md`](server/README.md). API de TBC para servicios: [theindiebrand.es/docs](https://theindiebrand.es/docs/).
+
+## Licencia
+
+[MIT](LICENSE).

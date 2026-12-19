@@ -1,6 +1,7 @@
 {
     "name": "theindiebrand-website",
     "private": true,
+    "license": "MIT",
     "type": "module",
     "scripts": {
         "dev": "bun --bun astro dev",
