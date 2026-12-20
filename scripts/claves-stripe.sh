@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Guarda en .env las claves de Stripe. No se ven al pegarlas ni quedan en el historial.
-# Deja una vacía para no tocarla. Uso: bash scripts/claves-stripe.sh
+# saves the stripe keys into .env without showing them or leaving them in the history
+# leave one empty to keep it. usage: bash scripts/claves-stripe.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 077
@@ -31,7 +31,7 @@ guardar() {
 
 guardar STRIPE_SECRET_KEY '^(sk|rk)_(test|live)_[A-Za-z0-9]+$' 'en local, la de prueba: sk_test_…'
 guardar STRIPE_WEBHOOK_SECRET '^whsec_[A-Za-z0-9+/=]+$' 'whsec_…; en local puedes dejarla vacía'
-# La web no usa estos dos (los precios están en server/stripe/packs.ts); se guardan por si hacen falta más adelante.
+# the site doesn't use these two (prices live in server/stripe/packs.ts), kept just in case
 guardar STRIPE_PRICE_ID '^price_[A-Za-z0-9]+$' 'price_…, opcional'
 guardar STRIPE_TOKENS_PRICE_ID '^price_[A-Za-z0-9]+$' 'price_…, opcional'
-# STRIPE_ACCOUNT_RECOVERY_CODE no se pide a propósito: da acceso a la cuenta de Stripe y va en el gestor de contraseñas.
+# STRIPE_ACCOUNT_RECOVERY_CODE is not asked on purpose: it gives access to the account, keep it in a password manager

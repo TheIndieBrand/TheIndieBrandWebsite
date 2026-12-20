@@ -1,7 +1,4 @@
-/**
- * Precios de los TBC. Los usan la página /perfil y el servidor: este es el único sitio donde cambiarlos.
- * La cantidad libre va a 1 TBC = 0,01 €; los packs cuestan lo mismo y traen TBC de regalo.
- */
+// the only place to change TBC prices, used by /perfil and the server
 export interface Pack {
     id: string;
     euros: number;
@@ -16,7 +13,7 @@ export const PACKS: readonly Pack[] = [
     { id: "20", euros: 20, tbc: 2200 },
 ];
 
-/** Cantidad libre, en euros enteros. Por debajo, la comisión de Stripe se come demasiado. */
+// below this the stripe fee eats too much
 export const MIN_EUROS = 2;
 export const MAX_EUROS = 100;
 
@@ -25,7 +22,7 @@ export interface Quote {
     tbc: number;
 }
 
-/** Lo que cuesta y lo que da una petición `{pack}` o `{euros}`; null si no es válida. El precio nunca viene del navegador. */
+// the price never comes from the browser
 export function quote(input: unknown): Quote | null {
     if (typeof input !== "object" || input === null) return null;
     const { pack, euros } = input as Record<string, unknown>;

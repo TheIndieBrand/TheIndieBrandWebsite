@@ -1,8 +1,7 @@
-/** Lo justo de la API de Stripe, con fetch: no hace falta su SDK. Nunca se registra la clave. */
+// just enough of the stripe api with fetch. the key is never logged
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 const TIMEOUT_MS = 10_000;
-/** Antigüedad máxima de un aviso firmado, como el SDK oficial. */
 const TOLERANCE_S = 300;
 
 export class StripeError extends Error {
@@ -28,7 +27,7 @@ export function createStripeClient(secretKey: string, apiUrl = "https://api.stri
             signal: AbortSignal.timeout(TIMEOUT_MS),
         });
         const body: any = await res.json().catch(() => null);
-        // El mensaje de Stripe puede citar parte de la clave: solo se guarda el tipo de error.
+        // stripe's message can quote part of the key, keep only the error type
         if (!res.ok) throw new StripeError(res.status, `Stripe ${res.status} ${body?.error?.code ?? body?.error?.type ?? ""}`.trim());
         return body;
     }
@@ -38,7 +37,6 @@ export function createStripeClient(secretKey: string, apiUrl = "https://api.stri
     };
 }
 
-/** Comprueba la cabecera `Stripe-Signature` sobre el cuerpo tal como llegó. */
 export function validSignature(body: string, header: string | null, secret: string, now = Date.now()): boolean {
     let t = "";
     const v1: string[] = [];

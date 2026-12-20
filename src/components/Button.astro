@@ -3,8 +3,6 @@ import Icon from "./Icon.astro";
 import NewTab from "./NewTab.astro";
 import type { IconName } from "../lib/icons";
 
-// Botón de acción. Con `href` es un enlace; sin `href`, un <button type="button"> para acciones en la página
-// (por ejemplo "Reintentar"), con los atributos `data-*` que se le pasen.
 interface Props {
     href?: string;
     variant?: "primary" | "ghost";

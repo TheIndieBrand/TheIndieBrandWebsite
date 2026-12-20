@@ -1,25 +1,4 @@
-/**
- * LoginServer FALSO, solo para pruebas. Imita `GET /me`: según el token de la
- * cookie `session` responde 200, 401, 500 o tarda más que el timeout.
- * También tiene /login y /logout para `bun run local`: entra siempre como USERS.ok.
- * No forma parte del sitio.
- *
- * Tokens (todos con forma de JWT):
- *   tokenFor("ok")      -> 200 con un usuario válido
- *   tokenFor("ok2")     -> 200 con otro usuario
- *   tokenFor("noavatar")-> 200 con avatar_url null
- *   tokenFor("badid")   -> 200 con un id que no es snowflake
- *   tokenFor("badavatar") -> 200 con avatar fuera de cdn.discordapp.com
- *   tokenFor("error")   -> 500
- *   tokenFor("slow")    -> responde a los 5 s
- *   tokenFor("redirect")-> 302
- *   tokenFor("pausa")   -> 200 (como "ok") a los 200 ms
- *   tokenFor("pausa-*") -> 401 a los 200 ms
- *   tokenFor("grande")  -> 200 con un cuerpo troceado sin fin (sin Content-Length)
- *   tokenFor("avatar-*")-> 200 con avatares raros (ver AVATARS)
- *   revocado con revoke(token) -> 401 (como si se hubiera cerrado la sesión en el LoginServer)
- *   cualquier otro      -> 401
- */
+// fake LoginServer, only for tests and `bun run local`. the token in the `session` cookie picks the answer
 export const USERS = {
     ok: { id: "123456789012345678", name: "Ether", avatar_url: "https://cdn.discordapp.com/avatars/123456789012345678/abc.png" },
     ok2: { id: "876543210987654321", name: "Otra", avatar_url: "https://cdn.discordapp.com/avatars/876543210987654321/def.png" },
@@ -28,7 +7,6 @@ export const USERS = {
     badavatar: { id: "22222222222222222", name: "Raro", avatar_url: "https://evil.example/a.png" },
 } as const;
 
-/** avatar_url que no deben aceptarse aunque empiecen por https://cdn.discordapp.com */
 export const AVATARS: Record<string, string> = {
     "avatar-userinfo": "https://cdn.discordapp.com@evil.example/a.png",
     "avatar-sufijo": "https://cdn.discordapp.com.evil.example/a.png",
@@ -37,7 +15,6 @@ export const AVATARS: Record<string, string> = {
     "avatar-js": "javascript:alert(1)//https://cdn.discordapp.com/",
 };
 
-/** Avatar válido con caracteres que deben salir normalizados (codificados) en /api/me. */
 export const AVATAR_RARO = 'https://cdn.discordapp.com/avatars/1/a b"c.png';
 
 export function tokenFor(kind: string): string {
@@ -57,9 +34,7 @@ function kindOf(cookie: string | null): string | null {
 
 export interface FakeLogin {
     url: string;
-    /** Peticiones recibidas en /me (cabeceras incluidas) para comprobar qué se reenvía. */
     requests: Request[];
-    /** Invalida un token: a partir de ahí /me responde 401. */
     revoke(token: string): void;
     unrevoke(token: string): void;
     stop(): void;
@@ -74,7 +49,7 @@ export function startFakeLogin(port = 0): FakeLogin {
         async fetch(req) {
             const url = new URL(req.url);
             if (url.pathname === "/login" || url.pathname === "/logout") {
-                // La cookie no distingue puertos, así que la de localhost:3001 le llega también a localhost:3000.
+                // cookies ignore ports, so the one from localhost:3001 also reaches localhost:3000
                 const back = url.searchParams.get("redirect") ?? "";
                 if (!back.startsWith("http://localhost:")) return new Response("redirect no permitido", { status: 400 });
                 const cookie = url.pathname === "/login" ? `session=${tokenFor("ok")}` : "session=; Max-Age=0";
@@ -92,7 +67,7 @@ export function startFakeLogin(port = 0): FakeLogin {
             }
             if (kind === "grande") {
                 const chunk = new TextEncoder().encode(" ".repeat(64 * 1024));
-                // No se cierra nunca: quien lo lea entero no termina hasta su timeout.
+                // never closes: reading it all only ends on timeout
                 const body = new ReadableStream({
                     pull(c) {
                         c.enqueue(chunk);
@@ -121,7 +96,7 @@ export function startFakeLogin(port = 0): FakeLogin {
     };
 }
 
-// `bun tests/helpers/fake-login.ts` lo levanta en el 3001 para probar a mano.
+// `bun tests/helpers/fake-login.ts` runs it on 3001 to try by hand
 if (import.meta.main) {
     const f = startFakeLogin(Number(process.env.PORT ?? 3001));
     console.log(`LoginServer falso en ${f.url} (token de prueba: ${tokenFor("ok")})`);

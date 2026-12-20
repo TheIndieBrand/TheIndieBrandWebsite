@@ -1,16 +1,14 @@
-// Datos públicos del servidor de Discord (nombre, icono y contadores) a partir de la invitación.
-// Se piden desde el servidor y se cachean: el navegador del visitante no llama a la API de Discord.
+// fetched and cached here so the visitor's browser never calls the discord api
 import { site } from "../src/data/site.ts";
 
 const INVITE = site.discord.slice(site.discord.lastIndexOf("/") + 1);
 const TTL_MS = 5 * 60_000;
 const RETRY_MS = 30_000;
-// La primera conexión (DNS + TLS) a veces pasa de 3 s; la tarjeta pide esto aparte, así que esperar más no frena la página.
+// the first connection can take more than 3 s
 const TIMEOUT_MS = 8_000;
 
 export interface DiscordInfo {
     name: string;
-    /** Si el icono es animado, URL del GIF; la imagen fija es la misma acabada en .png. */
     iconUrl: string | null;
     online: number;
     members: number;
@@ -44,13 +42,12 @@ export function createDiscord(apiUrl = "https://discord.com/api/v10") {
             if (res.ok) fresh = parse(await res.json());
             else await res.body?.cancel();
         } catch {
-            // Sin red o respuesta rara: se conserva el último dato bueno.
+            // keep the last good value
         }
         if (fresh) value = fresh;
         nextTry = Date.now() + (fresh ? TTL_MS : RETRY_MS);
     }
 
-    /** Último dato conocido, o null si todavía no se ha podido obtener ninguno. */
     return async function info(): Promise<DiscordInfo | null> {
         if (Date.now() >= nextTry) {
             pending ??= refresh().finally(() => (pending = null));

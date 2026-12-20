@@ -16,7 +16,7 @@ ALTER TABLE "tbc_transactions" ADD CONSTRAINT "tbc_transactions_discord_id_users
 CREATE INDEX "tbc_tx_user_created_idx" ON "tbc_transactions" USING btree ("discord_id","created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "tbc_tx_user_reference_uq" ON "tbc_transactions" USING btree ("discord_id","reference") WHERE "tbc_transactions"."reference" is not null;
 --> statement-breakpoint
--- El libro de movimientos no se corrige ni se borra: un error se compensa con un movimiento nuevo.
+-- the ledger is never edited or deleted: a mistake is offset with a new movement
 CREATE FUNCTION "tbc_tx_immutable"() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
 	RAISE EXCEPTION 'tbc_transactions es de solo añadir: no se puede % una fila', lower(TG_OP);

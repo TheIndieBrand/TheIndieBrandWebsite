@@ -1,9 +1,4 @@
-/**
- * PostgreSQL desechable para las pruebas: initdb en un directorio temporal,
- * puerto libre en 127.0.0.1, y se para y borra al terminar. No toca ninguna
- * otra base de datos. Si TEST_DATABASE_URL está definida se usa esa en su lugar
- * (debe ser una base de datos vacía de pruebas).
- */
+// throwaway PostgreSQL, deleted when done. TEST_DATABASE_URL (an empty test database) replaces it
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -28,10 +23,7 @@ export async function run(cmd: string[]) {
     if (code !== 0) throw new Error(`${path.basename(cmd[0]!)} falló: ${await new Response(p.stderr).text()}`);
 }
 
-/**
- * Alternativa con Docker y la imagen oficial postgres (solo si ya está descargada:
- * --pull never). Datos en tmpfs y --rm: al pararlo no queda nada.
- */
+// docker fallback, only if the postgres image is already downloaded
 async function startDocker(): Promise<TestPostgres | null> {
     const image = process.env.TEST_PG_IMAGE ?? "postgres:15";
     if (!Bun.which("docker")) return null;
@@ -51,8 +43,7 @@ async function startDocker(): Promise<TestPostgres | null> {
         await Bun.spawn(["docker", "rm", "-f", name], { stdout: "ignore", stderr: "ignore" }).exited;
     };
     const url = `postgres://postgres@127.0.0.1:${port}/postgres`;
-    // La imagen arranca un servidor temporal solo por socket durante la inicialización;
-    // cuando acepta por TCP ya es el definitivo.
+    // the image first starts a temporary socket-only server, TCP means it's the final one
     const { SQL } = await import("bun");
     for (let i = 0; i < 100; i++) {
         const c = new SQL({ url, max: 1, connectionTimeout: 1 });

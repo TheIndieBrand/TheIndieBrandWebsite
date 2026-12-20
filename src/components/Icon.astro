@@ -10,7 +10,6 @@ interface Props {
 const { name, class: className = "size-4", label } = Astro.props;
 const raw = icons[name];
 if (!raw) throw new Error(`Icono de Bootstrap desconocido: ${name}`);
-// Nos quedamos con el contenido del <svg> original y lo reenvolvemos con nuestro tamaño y accesibilidad.
 const inner = raw.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
 ---
 

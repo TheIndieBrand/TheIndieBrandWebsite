@@ -1,22 +1,16 @@
-/**
- * Stripe FALSO, solo para pruebas: sesiones de Checkout, pagos y reclamaciones en memoria.
- * `bun run local` lo usa si no hay clave de prueba: su /pay/<sesión> hace de página de pago.
- */
+// fake stripe, only for tests and `bun run local` (its /pay/<session> is the payment page)
 import { createHmac } from "node:crypto";
 
 export interface FakeStripe {
     url: string;
-    /** Parámetros de cada sesión creada. */
     created: URLSearchParams[];
     sessions: Map<string, any>;
     payments: Map<string, any>;
     disputes: { payment_intent: string; status: string }[];
-    /** Marca una sesión como pagada, como si el cliente hubiera terminado en Stripe. */
     pay(sessionId: string): any;
     stop(): void;
 }
 
-/** Cabecera Stripe-Signature para un cuerpo. */
 export function sign(body: string, secret: string, t = Math.floor(Date.now() / 1000)): string {
     return `t=${t},v1=${createHmac("sha256", secret).update(`${t}.${body}`).digest("hex")}`;
 }
@@ -58,7 +52,7 @@ export function startFakeStripe(secretKey: string): FakeStripe {
             if (req.method === "POST" && url.pathname === "/v1/checkout/sessions") {
                 const p = new URLSearchParams(await req.text());
                 created.push(p);
-                const n = crypto.randomUUID().replaceAll("-", ""); // al azar: en local las compras sobreviven a un reinicio
+                const n = crypto.randomUUID().replaceAll("-", ""); // random so local purchases survive a restart
                 const amount = Number(p.get("line_items[0][price_data][unit_amount]"));
                 const s = {
                     id: `cs_test_${n}`,

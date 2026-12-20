@@ -4,10 +4,9 @@ import { cspManifest, htmlCsp } from "./headers.ts";
 
 const IMMUTABLE = "public, max-age=31536000, immutable";
 const SHORT = "public, max-age=300";
-/** Páginas: se revalidan siempre (304 por ETag), para que un despliegue se vea al momento. */
+// pages are always revalidated so a deploy shows up at once
 const PAGE = "no-cache";
 
-/** Extensiones que scripts/postbuild.ts precomprime (.br / .gz). */
 const COMPRESSIBLE = new Set([".html", ".css", ".js", ".mjs", ".svg", ".json", ".txt", ".xml", ".webmanifest", ".ico"]);
 
 interface Found {
@@ -37,7 +36,6 @@ function notModified(req: Request, etag: string, mtimeMs: number): boolean {
     return false;
 }
 
-/** ¿Acepta el cliente esta codificación? (respeta q=0) */
 function accepts(header: string, encoding: string): boolean {
     for (const part of header.split(",")) {
         const [name, ...params] = part.trim().toLowerCase().split(";");
@@ -54,11 +52,7 @@ export function createStatic(distDir: string) {
     const root = path.resolve(distDir);
     const csp = cspManifest(root);
 
-    /**
-     * ¿Está `file` dentro de dist/ una vez resueltos los enlaces simbólicos? Un enlace
-     * que apunte fuera (p. ej. copiado desde public/) no se sigue. El realpath de la
-     * raíz no se guarda: dist/ puede ser un enlace que se cambia en cada despliegue.
-     */
+    // don't follow symlinks out of dist/. the root is not cached: dist/ may be a link swapped on each deploy
     async function inside(file: string): Promise<boolean> {
         try {
             const [realRoot, realFile] = await Promise.all([realpath(root), realpath(file)]);
@@ -84,11 +78,6 @@ export function createStatic(distDir: string) {
         return f !== null && f !== "dir";
     }
 
-    /**
-     * Traduce la ruta de la URL a un fichero dentro de dist/. Devuelve null si la
-     * ruta es inválida o intenta salir de la carpeta (path traversal), o si toca
-     * ficheros ocultos o variantes precomprimidas.
-     */
     function resolve(pathname: string): string | null {
         let decoded: string;
         try {
@@ -97,8 +86,7 @@ export function createStatic(distDir: string) {
             return null;
         }
         if (decoded.includes("\0") || decoded.includes("\\")) return null;
-        // Segmentos vacíos (`//x`): el parser de URL convierte `/\x` en `//x`, y un
-        // `Location: //x/` en la redirección a la carpeta sería un salto a otro host.
+        // `//x`: the url parser turns `/\\x` into `//x`, and redirecting to `//x/` would jump to another host
         if (decoded.includes("//")) return null;
         const segments = decoded.split("/");
         if (segments.some((s) => s === ".." || s.startsWith("."))) return null;
@@ -120,7 +108,6 @@ export function createStatic(distDir: string) {
         headers.set("Content-Type", type);
         if (ext === ".html") headers.set("Content-Security-Policy", htmlCsp(csp(rel.split(path.sep).join("/"))));
 
-        // Variante precomprimida, si existe y el cliente la acepta.
         let body = f;
         let encoding = "";
         if (COMPRESSIBLE.has(ext)) {
@@ -129,7 +116,7 @@ export function createStatic(distDir: string) {
             for (const [enc, suffix] of [["br", ".br"], ["gzip", ".gz"]] as const) {
                 if (!accepts(accept, enc)) continue;
                 const variant = await findFile(f.file + suffix);
-                // Una variante más antigua que el original está desfasada (build sin postbuild): se ignora.
+                // a variant older than the original is stale
                 if (variant && variant !== "dir" && variant.mtimeMs >= f.mtimeMs) {
                     body = variant;
                     encoding = enc;
@@ -146,11 +133,9 @@ export function createStatic(distDir: string) {
             return new Response(null, { status: 304, headers });
         }
         headers.set("Content-Length", String(body.size));
-        // Bun.file() se envía en streaming (sendfile cuando puede), sin cargarlo en memoria.
         return new Response(req.method === "HEAD" ? null : Bun.file(body.file), { status, headers });
     }
 
-    /** Sirve un fichero de dist/ o devuelve null si no existe. */
     async function serve(req: Request, url: URL): Promise<StaticResult> {
         const full = resolve(url.pathname);
         if (!full) return null;
@@ -162,7 +147,6 @@ export function createStatic(distDir: string) {
 
         const found = await findFile(full);
         if (found === "dir") {
-            // Igual que express.static: /ether -> /ether/ (conserva la query).
             if (!(await exists(path.join(full, "index.html")))) return null;
             return new Response(null, {
                 status: 301,
@@ -171,7 +155,6 @@ export function createStatic(distDir: string) {
         }
         if (found) return respond(req, found);
 
-        // Extensión .html implícita: /pagina -> pagina.html
         if (!path.extname(full)) {
             const html = await findFile(`${full}.html`);
             if (html && html !== "dir") return respond(req, html);

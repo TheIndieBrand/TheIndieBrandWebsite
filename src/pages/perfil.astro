@@ -10,8 +10,7 @@ const n = (v: number) => v.toLocaleString("es-ES", { useGrouping: "always" } as 
 const opcion =
     "flex min-h-14 cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 border-b border-line py-3 has-checked:text-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent";
 
-// Perfil de la cuenta de Discord. La página es estática: el script pide /api/me una vez y enseña uno de
-// cuatro estados (cargando, sin sesión, con sesión, error). La compra y los movimientos salen de /api/tbc/me. Todo lo que llega de la API va por textContent.
+// static page, everything from the api is written with textContent
 ---
 
 <Base title="Tu perfil: The Indie Brand" description="Tu perfil de The Indie Brand y tus TBC." noindex>
@@ -131,7 +130,7 @@ const opcion =
 </Base>
 
 <style>
-    /* El aviso de carga solo aparece si tarda: así no parpadea cuando la respuesta es rápida. */
+    /* the loading notice only shows if it takes a while, so it doesn't flash */
     .cargando {
         animation: aparecer 0s 400ms both;
     }
@@ -140,7 +139,6 @@ const opcion =
             visibility: hidden;
         }
     }
-    /* Al cambiar de estado, el nuevo entra con un fundido corto (sin desplazamiento). Con movimiento reducido no hay animación. */
     [data-estado]:not([hidden], .cargando) {
         animation: entrar 160ms ease-out;
     }
@@ -169,7 +167,7 @@ const opcion =
         for (const el of root.querySelectorAll<HTMLElement>("[data-estado]")) el.hidden = el.dataset.estado !== estado;
         root.setAttribute("aria-busy", String(estado === "cargando"));
         anuncio.textContent = avisos[estado];
-        // Tras "Reintentar", el foco pasa al titular del nuevo estado (si sigue en error, se queda en el botón).
+        // after retrying, focus moves to the new state's heading
         const caja = root.querySelector<HTMLElement>(`[data-estado="${estado}"]`)!;
         if (enfocar && !caja.contains(document.activeElement)) caja.querySelector("h2")?.focus();
     }
@@ -179,7 +177,6 @@ const opcion =
         inicial.hidden = false;
     });
 
-    // Al reintentar, el aviso de error se queda a la vista (y el foco en el botón) hasta que llega la respuesta.
     async function cargar(enfocar = false) {
         if (enfocar) {
             root.setAttribute("aria-busy", "true");
@@ -227,7 +224,6 @@ const opcion =
         texto.textContent = "Reintentar";
     });
 
-    // --- Compra y movimientos. Si fallan, el resto del perfil sigue igual. ---------------------------
     const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
     const form = q<HTMLFormElement>("[data-compra]");
     const pagar = q<HTMLButtonElement>("[data-pagar]");
@@ -307,12 +303,12 @@ const opcion =
         pagar.ariaDisabled = null;
         pintarBoton();
     }
-    // Al volver con el botón "atrás" desde Stripe, la página puede salir de la caché con el botón ocupado.
+    // coming back from stripe, the page may be restored with the button still busy
     window.addEventListener("pageshow", (ev) => {
         if (ev.persisted) soltar();
     });
 
-    /** Al volver de Stripe: espera a que el pago conste y enseña el saldo nuevo. */
+    // back from stripe: wait for the payment and show the new balance
     async function volverDeStripe(id: string) {
         history.replaceState(null, "", location.pathname);
         aviso.hidden = false;

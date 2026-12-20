@@ -1,12 +1,5 @@
-/**
- * Se ejecuta tras `astro build` (script `build`):
- * 1. Calcula el hash SHA-256 de cada <script> en línea de cada página y lo guarda
- *    en dist/.csp.json, para que el servidor permita esos scripts por hash en la
- *    Content-Security-Policy sin recurrir a 'unsafe-inline'.
- * 2. Precomprime con brotli y gzip los ficheros de texto (.br / .gz al lado del
- *    original). El servidor los sirve según Accept-Encoding sin comprimir en
- *    caliente (ni CPU ni memoria por petición).
- */
+// runs after `astro build`: stores the hash of every inline script in dist/.csp.json
+// and precompresses text files so the server never compresses on the fly
 import { readdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
@@ -14,7 +7,7 @@ import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 const dist = path.resolve(import.meta.dir, "..", "dist");
 const COMPRESSIBLE = new Set([".html", ".css", ".js", ".mjs", ".svg", ".json", ".txt", ".xml", ".webmanifest", ".ico"]);
 const MIN_SIZE = 512;
-/** Solo se guarda la variante si ahorra al menos un 10 %. */
+// only keep a variant if it saves at least 10%
 const MIN_SAVING = 0.9;
 
 async function walk(dir: string): Promise<string[]> {
@@ -28,14 +21,14 @@ async function walk(dir: string): Promise<string[]> {
 }
 
 const INLINE_SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
-/** Atributo `src` propio (no `data-src`, que también tiene un límite de palabra antes de `src`). */
+// a real `src` attribute, not `data-src`
 const SRC_ATTR = /(?:^|\s)src\s*=/i;
 
 export function scriptHashes(html: string): string[] {
     const hashes = new Set<string>();
     for (const [, attrs, body] of html.matchAll(INLINE_SCRIPT)) {
         if (SRC_ATTR.test(attrs ?? "")) continue;
-        // El parser HTML convierte CRLF y CR en LF antes de que el navegador calcule el hash.
+        // the html parser turns CRLF into LF before the browser hashes the script
         const text = (body ?? "").replace(/\r\n?/g, "\n");
         const digest = new Bun.CryptoHasher("sha256").update(text).digest("base64");
         hashes.add(`'sha256-${digest}'`);
@@ -74,7 +67,7 @@ async function main() {
         } else afterGz += data.length;
     }
 
-    // Escritura atómica: el servidor puede estar leyendo el manifiesto mientras tanto.
+    // atomic write, the server may be reading the manifest
     const manifest = path.join(dist, ".csp.json");
     await writeFile(`${manifest}.tmp`, JSON.stringify(csp));
     await rename(`${manifest}.tmp`, manifest);
@@ -86,5 +79,4 @@ async function main() {
     );
 }
 
-// Importado desde las pruebas solo se usa scriptHashes.
 if (import.meta.main) await main();

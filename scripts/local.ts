@@ -1,13 +1,5 @@
-/**
- * `bun run local`: la web completa en tu ordenador, con sesión, base de datos y panel /admin.
- *
- * - PostgreSQL en Docker, con los datos en el volumen tib-local-pg. Para empezar de cero: docker volume rm tib-local-pg
- * - Un LoginServer falso en el 3001: «Iniciar sesión» entra con un usuario de prueba, que es administrador.
- * - Compras: con una clave sk_test_… en .env, el modo de prueba de Stripe; si no, un pago simulado. Nunca la clave real.
- * - La web en http://localhost:3000.
- *
- * Solo para desarrollo: en producción se usa `bun run start`.
- */
+// `bun run local`: the whole site on your machine with fake login and postgres in docker (volume tib-local-pg)
+// payments use stripe test mode if .env has an sk_test_ key, otherwise they are simulated. never the live key
 import { SQL } from "bun";
 import path from "node:path";
 import { startFakeLogin, USERS } from "../tests/helpers/fake-login.ts";
@@ -34,7 +26,7 @@ async function ready(): Promise<boolean> {
 
 async function startPg() {
     if (!Bun.which("docker")) throw new Error("Hace falta Docker para la base de datos local.");
-    // Puede seguir en marcha si la vez anterior se cerró a la fuerza.
+    // it may still be running if the last run was killed
     if (await ready()) return;
     await run([
         "docker", "run", "--rm", "-d", "--name", PG,

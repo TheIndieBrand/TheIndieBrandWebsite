@@ -5,7 +5,7 @@ dist
 .env.*
 !.env.example
 
-# Herramientas y notas internas
+# internal tools and notes
 .claude
 .impeccable
 .playwright-mcp

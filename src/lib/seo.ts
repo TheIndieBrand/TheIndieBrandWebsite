@@ -1,18 +1,13 @@
 import { site } from "../data/site";
 
-// SEO: descripciones con la longitud que muestran los buscadores y datos estructurados (schema.org, JSON-LD).
-// Solo datos que ya están publicados en la web: nada de valoraciones, precios ni cifras inventadas.
+// only data already published on the site: no made up ratings, prices or numbers
 
-/** Largo máximo de una meta description antes de que Google la recorte (unos 155-160 caracteres). */
+// longest meta description before google cuts it
 export const DESCRIPTION_MAX = 158;
 
-/** Por debajo de esto, una descripción hecha solo de frases enteras se queda corta y se prefiere cortar por palabra. */
 const DESCRIPTION_MIN = 110;
 
-/**
- * Meta description a partir de un texto largo: frases enteras mientras quepan; si así queda demasiado corta
- * (o ni la primera cabe), se corta en la última palabra completa y se añaden puntos suspensivos.
- */
+// whole sentences while they fit, otherwise cut at the last word with an ellipsis
 export function metaDescription(text: string, max = DESCRIPTION_MAX): string {
     const clean = text.replace(/\s+/g, " ").trim();
     if (clean.length <= max) return clean;
@@ -71,7 +66,6 @@ export function ether() {
     };
 }
 
-/** Migas de pan: Inicio > página. */
 export function breadcrumbs(name: string, path: string) {
     return {
         "@type": "BreadcrumbList",
@@ -85,17 +79,12 @@ export function breadcrumbs(name: string, path: string) {
 interface AppInput {
     name: string;
     description: string;
-    /** Ruta de la ficha en esta web ("/ubfb/"). */
     path: string;
-    /** Tipo del proyecto en su JSON ("Bot de Discord", "Lenguaje", "Juego para Discord"...). */
     type: string;
-    /** Web propia del proyecto (subdominio), si la tiene. */
     web?: string;
-    /** Captura absoluta, si la hay. */
     image?: string;
 }
 
-/** Categoría de schema.org según el tipo que ya usa la web. */
 function category(type: string): string {
     if (/juego/i.test(type)) return "GameApplication";
     if (/lenguaje|aplicaci[oó]n/i.test(type)) return "DeveloperApplication";
@@ -116,7 +105,7 @@ export function softwareApp(a: AppInput) {
     };
 }
 
-/** Bloque JSON-LD listo para un <script type="application/ld+json">: sin "<" que pueda cerrar la etiqueta. */
+// no "<" so it can't close the script tag
 export function jsonLd(nodes: object[]): string {
     return JSON.stringify({ "@context": "https://schema.org", "@graph": nodes }).replace(/</g, "\\u003c");
 }

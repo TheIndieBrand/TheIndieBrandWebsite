@@ -1,9 +1,6 @@
 @import "tailwindcss";
 
-/*
-    Tema de The Indie Brand: neutros cálidos, tinta casi negra y un único acento bermellón.
-    El bermellón solo marca lo que está en marcha, el foco y el hover de los enlaces.
-*/
+/* the accent only marks what is running, focus and link hover */
 @theme {
     --color-bg: #f7f6f2;
     --color-surface: #efede7;
@@ -12,7 +9,7 @@
     --color-line: #dfdbd1;
     --color-accent: #b3341a;
     --color-accent-fg: #ffffff;
-    /* Marrón de la marca (logo de la taza). En oscuro, un tono claro para que la taza se distinga del fondo. */
+    /* lighter in dark mode so the mug stands out */
     --color-brand: #604638;
 
     --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -74,25 +71,19 @@
     }
 }
 
-/* Titular grande de página */
 @utility display {
     @apply font-semibold tracking-[-0.025em] leading-[1.05];
 }
 
-/* Direcciones y dominios */
 @utility addr {
     @apply font-mono text-[0.8125rem] text-muted;
 }
 
-/* Enlace subrayado sobrio dentro de texto */
 @utility link {
     @apply underline decoration-line decoration-1 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent;
 }
 
-/*
-    Fila enlazada (proyectos, trabajos): el nombre se subraya y la flecha avanza.
-    Solo con puntero fino; en táctil no hay hover falso.
-*/
+/* hover only with a fine pointer */
 @utility row-link {
     & .row-arrow {
         transition:
@@ -117,7 +108,6 @@
     }
 }
 
-/* Captura de producto: marco fino. Con `shot-link` es un enlace y la imagen crece un poco al pasar el ratón. */
 @utility shot {
     overflow: hidden;
     border: 1px solid var(--color-line);

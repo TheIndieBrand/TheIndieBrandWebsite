@@ -8,13 +8,10 @@ import { jsonLd, metaDescription } from "../lib/seo";
 interface Props {
     title: string;
     description?: string;
-    /** Página privada o de error (/perfil, 404): no se indexa, ni lleva canonical ni Open Graph. */
+    // private or error page: not indexed, no canonical nor open graph
     noindex?: boolean;
-    /** Imagen para compartir (ruta o URL); sin ella, /og.png. */
     image?: { src: string; width: number; height: number; alt: string };
-    /** "profile" para el portfolio de ether; el resto, "website". */
     ogType?: "website" | "profile";
-    /** Nodos schema.org de la página (se publican juntos en un @graph). */
     schema?: object[];
 }
 

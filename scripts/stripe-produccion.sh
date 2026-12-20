@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Activa o apaga la compra de TBC en el servidor. Las claves no se ven al pegarlas ni quedan en el historial.
-# Uso: sudo bash scripts/stripe-produccion.sh [--apagar]
-# STRIPE_ENV_FILE cambia el archivo (para pruebas); en ese caso no reinicia nada.
+# turns TBC purchases on or off on the server. usage: sudo bash scripts/stripe-produccion.sh [--apagar]
+# STRIPE_ENV_FILE changes the file (for tests), then nothing gets restarted
 set -euo pipefail
 real=/etc/theindiebrand/web.env
 archivo=${STRIPE_ENV_FILE:-$real}

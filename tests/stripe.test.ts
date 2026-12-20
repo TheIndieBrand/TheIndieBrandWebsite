@@ -1,4 +1,3 @@
-/** Compra de TBC (server/stripe) contra un Stripe falso, el LoginServer falso y un PostgreSQL desechable. */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { SQL } from "bun";
 import { createApp } from "../server/app.ts";
@@ -50,7 +49,6 @@ afterAll(async () => {
 }, 30_000);
 
 beforeEach(async () => {
-    // Cada prueba parte de un saldo conocido: se descuenta lo que quede de la anterior.
     if (!pg) return;
     await sql`insert into users (discord_id) values (${USER}) on conflict do nothing`;
     await sql`update users set tbc = 0 where discord_id = ${USER}`;
@@ -74,7 +72,6 @@ function webhook(type: string, object: unknown, signature?: string) {
 }
 const balance = async () => Number((await sql`select tbc from users where discord_id = ${USER}`)[0].tbc);
 
-/** Crea y paga una sesión; devuelve la sesión pagada, todavía sin abonar. */
 async function paid(body: unknown) {
     const { url } = await (await checkout(body)).json();
     return stripe.pay(url.split("/").pop());

@@ -1,8 +1,4 @@
-/**
- * Consultas de TBC: servicios, claves, saldos y libro. Los cambios de saldo van
- * siempre por applyTbc (server/db/index.ts). Nada aquí borra filas: los servicios se
- * desactivan y las claves se revocan.
- */
+// balance changes always go through applyTbc (server/db/index.ts). nothing here deletes rows
 import { sql } from "drizzle-orm";
 import type { Db } from "../db/index.ts";
 
@@ -105,14 +101,12 @@ function tx(r: Raw): TxRow {
 const SERVICE_COLS = sql`id, name, can_read, can_charge, can_credit, max_charge, max_credit, created_at, disabled_at`;
 const TX_COLS = sql`id, discord_id, delta, balance_after, reason, reference, actor, created_at`;
 
-/** Cada cuánto se refresca last_used_at de una clave como mucho. */
 const KEY_TOUCH = sql`interval '5 minutes'`;
 
 export function createStore(d: Db) {
     const q = <T extends Raw>(query: ReturnType<typeof sql>) => d.db.execute<T>(query) as Promise<T[]>;
 
     return {
-        /** Clave activa con su servicio, o null si no existe o está revocada. */
         async findKey(hash: string): Promise<{ keyId: number; service: ServiceRow } | null> {
             const [r] = await q(sql`
                 select k.id as key_id, s.id, s.name, s.can_read, s.can_charge, s.can_credit, s.max_charge, s.max_credit,
@@ -127,7 +121,6 @@ export function createStore(d: Db) {
                 where id = ${keyId} and (last_used_at is null or last_used_at < now() - ${KEY_TOUCH})`);
         },
 
-        /** Saldo, o null si el usuario nunca entró en la web ni recibió TBC. */
         async balance(discordId: string): Promise<number | null> {
             const [r] = await q(sql`select tbc from users where discord_id = ${discordId}`);
             return r ? num(r.tbc) : null;
@@ -138,7 +131,6 @@ export function createStore(d: Db) {
             return r ? { discordId: r.discord_id, tbc: num(r.tbc), createdAt: date(r.created_at), lastSeenAt: date(r.last_seen_at) } : null;
         },
 
-        /** Últimos movimientos, filtrados por usuario y/o por quién los hizo (`svc:<id>`, `admin:<id>`). */
         async transactions(filter: { discordId?: string; actor?: string; limit: number }): Promise<TxRow[]> {
             const where = [
                 filter.discordId ? sql`discord_id = ${filter.discordId}` : null,
@@ -149,7 +141,6 @@ export function createStore(d: Db) {
             return rows.map(tx);
         },
 
-        /** Últimas compras con Stripe, de un usuario o de todos. */
         async purchases(filter: { discordId?: string; limit: number }): Promise<PurchaseRow[]> {
             const where = filter.discordId ? sql`where discord_id = ${filter.discordId}` : sql``;
             const rows = await q(sql`select payment_intent, discord_id, cents, tbc, to_recover, recovered, created_at
@@ -178,7 +169,6 @@ export function createStore(d: Db) {
             return r ? service(r) : null;
         },
 
-        /** false si ya existe un servicio con ese id. */
         async createService(s: Omit<ServiceRow, "createdAt" | "disabledAt">, by: string): Promise<boolean> {
             const rows = await q(sql`
                 insert into services (id, name, can_read, can_charge, can_credit, max_charge, max_credit, created_by)
@@ -207,7 +197,6 @@ export function createStore(d: Db) {
             await q(sql`insert into service_keys (service_id, key_hash, hint, created_by) values (${serviceId}, ${hash}, ${hint}, ${by})`);
         },
 
-        /** Servicio de la clave revocada, o null si no existía o ya estaba revocada. */
         async revokeKey(keyId: number, by: string): Promise<string | null> {
             const [r] = await q(sql`update service_keys set revoked_at = now(), revoked_by = ${by}
                 where id = ${keyId} and revoked_at is null returning service_id`);

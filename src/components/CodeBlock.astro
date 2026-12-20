@@ -2,8 +2,7 @@
 import { Code } from "astro:components";
 import Icon from "./Icon.astro";
 
-// Bloque de código resaltado en el servidor (Shiki), con tema claro y oscuro.
-// El botón Copiar solo aparece con JavaScript; sin él, el código se selecciona y copia a mano.
+// the copy button only shows up with javascript
 interface Props {
     code: string;
     lang?: string;
@@ -49,7 +48,6 @@ const { code, lang = "plaintext", label } = Astro.props;
             color: var(--shiki-dark) !important;
         }
     }
-    /* Icono de copiar: el visto entra con un pequeño cambio de escala y opacidad. */
     .copy-idle,
     .copy-done {
         transition:

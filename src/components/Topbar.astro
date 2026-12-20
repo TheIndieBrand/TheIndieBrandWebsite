@@ -4,7 +4,6 @@ import Icon from "./Icon.astro";
 import NewTab from "./NewTab.astro";
 import { site } from "../data/site";
 
-// La misma lista sirve para escritorio y para el menú móvil.
 const links = [
     { href: "/#sobre", label: "Qué es", external: false },
     { href: "/#proyectos", label: "Proyectos", external: false },
@@ -61,14 +60,12 @@ const path = Astro.url.pathname.replace(/\/$/, "");
 </header>
 
 <style>
-    /* Página actual: además del color y el peso, un subrayado bermellón de 2px (no depende solo del color). */
     [aria-current="page"] .nav-label {
         text-decoration-line: underline;
         text-decoration-color: var(--color-accent);
         text-decoration-thickness: 2px;
         text-underline-offset: 6px;
     }
-    /* Menú móvil: se despliega desde la barra (arriba), entra un poco más lento de lo que sale. */
     @media (width < 40rem) {
         :global(.js) .menu {
             transform-origin: top;
@@ -119,7 +116,6 @@ const path = Astro.url.pathname.replace(/\/$/, "");
         if (e.key === "Escape" && toggle?.getAttribute("aria-expanded") === "true") setOpen(false, { focusToggle: true });
     });
 
-    // Cerrar al elegir un enlace, al hacer clic fuera o al pasar a escritorio.
     menu?.addEventListener("click", (e) => {
         if ((e.target as HTMLElement).closest("a")) setOpen(false);
     });

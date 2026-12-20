@@ -1,8 +1,5 @@
--- El trigger de 0001 es por fila, así que TRUNCATE (también `TRUNCATE users CASCADE`) vaciaba el
--- libro sin dispararlo, y con `session_replication_role = replica` los triggers normales no se ejecutan.
--- Aquí se añade un trigger de sentencia para TRUNCATE y ambos se marcan ENABLE ALWAYS.
--- Lo que queda: el dueño de la tabla o un superusuario pueden desactivar o borrar el trigger;
--- contra eso solo protegen los permisos (ver server/README.md, «Permisos de PostgreSQL»).
+-- the 0001 trigger is per row, so TRUNCATE (and `session_replication_role = replica`) skipped it
+-- the table owner or a superuser can still drop it, only permissions protect from that (see server/README.md)
 CREATE OR REPLACE FUNCTION "tbc_tx_immutable"() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
 	IF TG_OP = 'TRUNCATE' THEN

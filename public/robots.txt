@@ -1,4 +1,4 @@
-# /perfil no se bloquea aquí: lleva noindex, y para que los buscadores lo lean tienen que poder entrar.
+# /perfil is not blocked: it has noindex, and crawlers must be able to fetch it to read that
 User-agent: *
 Disallow: /api/
 Disallow: /login

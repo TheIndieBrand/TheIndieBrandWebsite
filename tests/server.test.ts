@@ -8,7 +8,6 @@ import { loadConfig, type Config } from "../server/config.ts";
 import { cspManifest } from "../server/headers.ts";
 import { scriptHashes } from "../scripts/postbuild.ts";
 
-/** dist/ de mentira para no depender del build de Astro. */
 function fixtureDist(): { root: string; dist: string } {
     const root = mkdtempSync(path.join(tmpdir(), "tib-dist-"));
     const dist = path.join(root, "dist");
@@ -29,11 +28,9 @@ function fixtureDist(): { root: string; dist: string } {
     }
     writeFileSync(path.join(dist, "_astro/app.abc123.css.gz"), gzipSync(files["_astro/app.abc123.css"]!));
     writeFileSync(path.join(dist, ".csp.json"), JSON.stringify({ "index.html": ["'sha256-prueba'"] }));
-    // Fuera de dist: no debe poder leerse.
     writeFileSync(path.join(root, "secreto.txt"), "NO-DEBE-SALIR");
     mkdirSync(path.join(root, "fuera"));
     writeFileSync(path.join(root, "fuera/index.html"), "NO-DEBE-SALIR");
-    // Enlaces simbólicos: hacia fuera de dist no se siguen; dentro de dist sí.
     symlinkSync(path.join(root, "secreto.txt"), path.join(dist, "enlace-fuera.txt"));
     symlinkSync(path.join(root, "fuera"), path.join(dist, "carpeta-fuera"));
     symlinkSync(path.join(dist, "about.html"), path.join(dist, "enlace-dentro.html"));
@@ -61,7 +58,7 @@ afterAll(() => {
 
 const get = (p: string, init: RequestInit = {}) => fetch(base + p, { redirect: "manual", ...init });
 
-/** Petición HTTP en crudo, para rutas que fetch normalizaría (../, %2e%2e). */
+// raw request, for paths that fetch would normalize
 async function raw(target: string): Promise<{ status: number; body: string }> {
     const chunks: string[] = [];
     const { promise, resolve } = Promise.withResolvers<void>();
@@ -157,7 +154,7 @@ describe("web estática", () => {
         const gz = await fetch(base + "/_astro/app.abc123.css", { headers: { "accept-encoding": "gzip" } });
         expect(gz.headers.get("content-encoding")).toBe("gzip");
         expect(gz.headers.get("vary")).toBe("Accept-Encoding");
-        expect(await gz.text()).toBe("body{color:red}".repeat(100)); // fetch descomprime
+        expect(await gz.text()).toBe("body{color:red}".repeat(100));
         const plain = await fetch(base + "/_astro/app.abc123.css", { headers: { "accept-encoding": "identity" } });
         expect(plain.headers.get("content-encoding")).toBeNull();
         expect(plain.headers.get("etag")).not.toBe(gz.headers.get("etag"));
@@ -277,8 +274,7 @@ describe("cabeceras y CSP", () => {
         try {
             const warnings: string[] = [];
             const csp = cspManifest(dir, (m) => warnings.push(m));
-            // Como scripts/postbuild.ts: fichero temporal y rename (inodo nuevo), así el cambio se ve
-            // aunque dos escrituras caigan en el mismo tic del reloj del sistema de ficheros.
+            // temp file and rename, so the change shows even within the same clock tick
             const write = (body: string) => {
                 writeFileSync(path.join(dir, ".csp.json.tmp"), body);
                 renameSync(path.join(dir, ".csp.json.tmp"), path.join(dir, ".csp.json"));
@@ -292,7 +288,6 @@ describe("cabeceras y CSP", () => {
             expect(csp("index.html")).toBeNull();
             expect(warnings.length).toBe(2);
 
-            // Forma inesperada (un hash que no lo es): se trata como inválido, no se mete en la CSP.
             write(JSON.stringify({ "index.html": ["'unsafe-eval'"] }));
             expect(csp("index.html")).toBeNull();
 

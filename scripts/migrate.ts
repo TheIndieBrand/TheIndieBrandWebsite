@@ -1,8 +1,4 @@
-/**
- * Aplica las migraciones de drizzle/ a la base de datos de DATABASE_URL.
- * Se ejecuta a mano (`bun run db:migrate`), nunca al arrancar el servidor.
- * Usa el cliente Postgres nativo de Bun, sin dependencias extra.
- */
+// applies drizzle/ to DATABASE_URL. run by hand (`bun run db:migrate`), never on server start
 import { SQL } from "bun";
 import path from "node:path";
 import { drizzle } from "drizzle-orm/bun-sql";

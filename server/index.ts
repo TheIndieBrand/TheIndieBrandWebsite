@@ -18,7 +18,7 @@ const server = Bun.serve({
     port: config.port,
     hostname: config.host,
     development: false,
-    // Solo hay cuerpos pequeños (API de TBC y formularios del panel): se corta cualquier subida grande.
+    // only small bodies are expected, cut any big upload
     maxRequestBodySize: 64 * 1024,
     idleTimeout: 30,
     fetch: app.fetch,
