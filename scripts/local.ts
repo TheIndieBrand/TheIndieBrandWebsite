@@ -69,7 +69,7 @@ const web = Bun.spawn([process.execPath, "--smol", path.join(root, "server", "in
     },
 });
 console.log(stripe ? "Compras: pago simulado (no se cobra nada)." : "Compras: modo de prueba de Stripe.");
-console.log("Entra en http://localhost:3000/entrar y luego abre http://localhost:3000/admin");
+console.log("Entra en http://localhost:3000/login y luego abre http://localhost:3000/admin");
 
 let stopping = false;
 async function stop(code = 0) {

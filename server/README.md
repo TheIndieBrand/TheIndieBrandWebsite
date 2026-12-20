@@ -5,7 +5,7 @@
 | Módulo | Qué hace |
 | --- | --- |
 | `config.ts` | Lee las variables de entorno. |
-| `app.ts` | Rutas: `/api/*`, `/entrar`, `/salir` y estáticos. Cabeceras de seguridad. |
+| `app.ts` | Rutas: `/api/*`, `/login`, `/logout` y estáticos. Cabeceras de seguridad. |
 | `static.ts` | Ficheros de `dist/` en streaming, `.html` implícito, `/x` → `/x/`, ETag/304, Range (lo resuelve Bun), `.br`/`.gz` precomprimidos. Rechaza path traversal, ficheros ocultos, segmentos vacíos (`//x`, que darían una redirección a otro host) y enlaces simbólicos que salgan de `dist/`. |
 | `headers.ts` | Cabeceras de seguridad y CSP (hashes de los scripts en línea, de `dist/.csp.json`). Si el manifiesto falta, no es válido o no incluye una página, cae a `'unsafe-inline'` y lo avisa en el registro. |
 | `auth.ts` | `/api/me`: valida la cookie `session`, la reenvía a `${LOGIN_URL}/me` y da de alta al usuario. Caché de identidades (60 s), caché de rechazos (10 s), una consulta por token a la vez y 32 como mucho en total. |
@@ -18,8 +18,8 @@
 - `GET /api/health` → `{"ok":true}`
 - `GET /api/me` → `{"id","name","avatarUrl","tbc","createdAt"}` · 401 sin sesión · 502 LoginServer caído o lento (3 s) · 503 base de datos no disponible, o más de 32 consultas al LoginServer en curso (con `Retry-After: 2`)
 - `GET /api/download/amaya` → 302 a `AMAYA_DOWNLOAD_URL` o 404
-- `GET /entrar` → 302 a `${LOGIN_URL}/login?redirect=${SITE_URL}/perfil`
-- `GET /salir` → olvida la identidad cacheada de esa cookie y 302 a `${LOGIN_URL}/logout?redirect=${SITE_URL}/`
+- `GET /login` → 302 a `${LOGIN_URL}/login?redirect=${SITE_URL}/perfil`
+- `GET /logout` → olvida la identidad cacheada de esa cookie y 302 a `${LOGIN_URL}/logout?redirect=${SITE_URL}/`
 - `/admin` y `/api/tbc/*`: ver «TBC: API para servicios y panel».
 - El resto: ficheros de `dist/`, o `dist/404.html` con estado 404.
 
@@ -161,7 +161,7 @@ Cuerpo de `charge` y `credit` (JSON, 8 KB como mucho): `{"amount": 100, "reason"
 
 ### Panel `/admin`
 
-- Solo entran los ids de `ADMIN_DISCORD_IDS`, con la misma sesión de Discord de la web (hay que haber entrado antes en `/entrar`). A cualquier otro, con o sin sesión, se le da la 404 normal de la web, y lo mismo si el LoginServer está caído: no se delata que el panel existe. Tampoco aparece en `robots.txt` ni en el sitemap.
+- Solo entran los ids de `ADMIN_DISCORD_IDS`, con la misma sesión de Discord de la web (hay que haber entrado antes en `/login`). A cualquier otro, con o sin sesión, se le da la 404 normal de la web, y lo mismo si el LoginServer está caído: no se delata que el panel existe. Tampoco aparece en `robots.txt` ni en el sitemap.
 - Crear una clave dos veces (doble clic, reenviar el formulario) deja dos claves activas; las dos salen en la lista y se pueden revocar.
 - El motivo de un ajuste lo ve el usuario en `/api/tbc/me`.
 - Permite crear servicios, cambiar permisos y topes, desactivarlos y activarlos, crear y revocar claves, buscar usuarios, ver su saldo y movimientos, ajustar saldos con motivo y ver los últimos movimientos.

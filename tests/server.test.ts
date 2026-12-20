@@ -340,14 +340,14 @@ describe("API", () => {
         expect(await r.json()).toEqual({ error: "La descarga todavía no está disponible." });
     });
 
-    test("/entrar y /salir", async () => {
+    test("/login y /logout", async () => {
         const app = createApp(config({ siteUrl: "https://theindiebrand.es", loginUrl: "https://login.theindiebrand.es" }));
-        const a = await app.fetch(new Request("http://x/entrar"));
+        const a = await app.fetch(new Request("http://x/login"));
         expect(a.status).toBe(302);
         expect(a.headers.get("location")).toBe(
             "https://login.theindiebrand.es/login?redirect=https%3A%2F%2Ftheindiebrand.es%2Fperfil",
         );
-        const b = await app.fetch(new Request("http://x/salir"));
+        const b = await app.fetch(new Request("http://x/logout"));
         expect(b.status).toBe(302);
         expect(b.headers.get("location")).toBe("https://login.theindiebrand.es/logout?redirect=https%3A%2F%2Ftheindiebrand.es%2F");
     });

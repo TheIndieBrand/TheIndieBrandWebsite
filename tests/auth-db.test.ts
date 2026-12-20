@@ -208,13 +208,13 @@ describe("/api/me sin base de datos", () => {
         expect(a.cacheSize()).toBe(0);
     });
 
-    test("/salir olvida la identidad cacheada de esa cookie", async () => {
+    test("/logout olvida la identidad cacheada de esa cookie", async () => {
         const a = app({ databaseUrl: undefined });
         const cookie = `session=${tokenFor("ok")}`;
         expect((await me(a, cookie)).status).toBe(503); // sesión válida (sin base de datos)
         fake.revoke(tokenFor("ok"));
         try {
-            const salir = await a.fetch(new Request("http://localhost/salir", { headers: { cookie } }));
+            const salir = await a.fetch(new Request("http://localhost/logout", { headers: { cookie } }));
             expect(salir.status).toBe(302);
             expect(salir.headers.get("cache-control")).toBe("no-store");
             expect((await me(a, cookie)).status).toBe(401);

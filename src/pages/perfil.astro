@@ -23,7 +23,7 @@ const opcion =
         <div data-estado="anonimo" hidden>
             <h2 tabindex="-1" class="text-lg font-semibold tracking-[-0.01em] outline-none">No has iniciado sesión</h2>
             <p class="mt-1 max-w-[46ch] text-muted">Entra con tu cuenta de Discord para ver tu perfil y tus TBC.</p>
-            <div class="mt-6"><Button href="/entrar" variant="primary" icon="discord">Iniciar sesión con Discord</Button></div>
+            <div class="mt-6"><Button href="/login" variant="primary" icon="discord">Iniciar sesión con Discord</Button></div>
         </div>
 
         <div data-estado="error" hidden>
@@ -108,7 +108,7 @@ const opcion =
                 </template>
             </section>
 
-            <div class="mt-12"><Button href="/salir">Cerrar sesión</Button></div>
+            <div class="mt-12"><Button href="/logout">Cerrar sesión</Button></div>
         </div>
     </div>
 
@@ -117,7 +117,7 @@ const opcion =
     <noscript>
         <div class="mt-10">
             <p class="max-w-[46ch] text-muted">Para ver tu perfil hace falta JavaScript. Actívalo y recarga la página.</p>
-            <div class="mt-6"><Button href="/entrar" variant="primary" icon="discord">Iniciar sesión con Discord</Button></div>
+            <div class="mt-6"><Button href="/login" variant="primary" icon="discord">Iniciar sesión con Discord</Button></div>
         </div>
     </noscript>
 
