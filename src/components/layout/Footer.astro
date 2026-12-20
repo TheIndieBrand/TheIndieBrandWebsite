@@ -1,8 +1,8 @@
 ---
-import { site } from "../data/site";
-import { STATUSES, pageOf, projects } from "../lib/projects";
 import Logo from "./Logo.astro";
 import FooterLink from "./FooterLink.astro";
+import { site } from "../../data/site";
+import { STATUSES, pageOf, projects } from "../../lib/projects";
 
 const year = new Date().getFullYear();
 const sorted = [...projects].sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status));

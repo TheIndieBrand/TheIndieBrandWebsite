@@ -1,14 +1,14 @@
 ---
 import Base from "../../layouts/Base.astro";
-import PageHeader from "../../components/PageHeader.astro";
-import Section from "../../components/Section.astro";
-import Button from "../../components/Button.astro";
-import Row from "../../components/Row.astro";
-import TimelineItem from "../../components/TimelineItem.astro";
+import PageHeader from "../../components/layout/PageHeader.astro";
+import Section from "../../components/layout/Section.astro";
+import Button from "../../components/ui/Button.astro";
+import Row from "../../components/ui/Row.astro";
+import TimelineItem from "../../components/ether/TimelineItem.astro";
+import FeaturedWork from "../../components/ether/FeaturedWork.astro";
+import Fact from "../../components/ether/Fact.astro";
 import { site } from "../../data/site";
 import { breadcrumbs, ether } from "../../lib/seo";
-import FeaturedWork from "../../components/FeaturedWork.astro";
-import Fact from "../../components/Fact.astro";
 ---
 
 <Base title="ether: portfolio de desarrollador · The Indie Brand" description="Portfolio de ether, desarrollador y fundador de The Indie Brand: bots de Discord, herramientas de terminal y juegos." ogType="profile" schema={[ether(), breadcrumbs("ether", "/ether/")]}>

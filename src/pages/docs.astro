@@ -1,13 +1,13 @@
 ---
 import Base from "../layouts/Base.astro";
-import PageHeader from "../components/PageHeader.astro";
-import Section from "../components/Section.astro";
-import CodeBlock from "../components/CodeBlock.astro";
-import NewTab from "../components/NewTab.astro";
+import PageHeader from "../components/layout/PageHeader.astro";
+import Section from "../components/layout/Section.astro";
+import CodeBlock from "../components/ui/CodeBlock.astro";
+import NewTab from "../components/ui/NewTab.astro";
+import ApiRoute from "../components/content/ApiRoute.astro";
+import Definition from "../components/content/Definition.astro";
 import { site } from "../data/site";
 import { breadcrumbs } from "../lib/seo";
-import ApiRoute from "../components/ApiRoute.astro";
-import Definition from "../components/Definition.astro";
 
 // public docs of the TBC api (src/server/tbc/api.ts), keep them in sync
 

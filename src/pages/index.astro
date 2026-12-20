@@ -1,17 +1,17 @@
 ---
 import Base from "../layouts/Base.astro";
-import Button from "../components/Button.astro";
-import Icon from "../components/Icon.astro";
-import Section from "../components/Section.astro";
-import DiscordCard from "../components/DiscordCard.astro";
-import Status from "../components/Status.astro";
+import Section from "../components/layout/Section.astro";
+import Button from "../components/ui/Button.astro";
+import Icon from "../components/ui/Icon.astro";
+import Status from "../components/ui/Status.astro";
+import DiscordCard from "../components/home/DiscordCard.astro";
+import ProjectGroup from "../components/home/ProjectGroup.astro";
+import ProjectItem from "../components/home/ProjectItem.astro";
+import Relation from "../components/home/Relation.astro";
+import CodeHome from "../components/home/CodeHome.astro";
 import { site } from "../data/site";
 import { STATUSES, pageOf, projects, type Project } from "../lib/projects";
 import { ether, organization, website } from "../lib/seo";
-import ProjectGroup from "../components/ProjectGroup.astro";
-import ProjectItem from "../components/ProjectItem.astro";
-import Relation from "../components/Relation.astro";
-import CodeHome from "../components/CodeHome.astro";
 
 // within each status, projects with a screenshot go first
 const rank = (p: Project) => (p.screenshot ? 0 : 1);

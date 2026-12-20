@@ -1,13 +1,13 @@
 ---
 import { getImage } from "astro:assets";
 import Base from "./Base.astro";
-import Icon from "../components/Icon.astro";
-import Row from "../components/Row.astro";
-import Section from "../components/Section.astro";
-import Shot from "../components/Shot.astro";
-import Sources from "../components/Sources.astro";
-import Status from "../components/Status.astro";
-import TocLink from "../components/TocLink.astro";
+import Section from "../components/layout/Section.astro";
+import Icon from "../components/ui/Icon.astro";
+import Row from "../components/ui/Row.astro";
+import Shot from "../components/ui/Shot.astro";
+import Status from "../components/ui/Status.astro";
+import Sources from "../components/project/Sources.astro";
+import TocLink from "../components/project/TocLink.astro";
 import { getProject, host, pageOf, projects, type ProjectId } from "../lib/projects";
 import { breadcrumbs, metaDescription, softwareApp } from "../lib/seo";
 

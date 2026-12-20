@@ -30,6 +30,12 @@ Claro y oscuro siguen a `prefers-color-scheme`; no hay selector manual.
 
 ## Componentes (src/components)
 
+- `layout/`: menú, pie, logo, cabecera de página y secciones.
+- `ui/`: piezas básicas (botones, iconos, enlaces, estado, capturas, código, filas).
+- `content/`: funciones, pasos, listas y tablas.
+- `project/`: lo propio de las fichas (enlaces, índice, fuentes).
+- `home/` y `ether/`: lo que solo usa esa página. Si otra lo necesita, pasa a una carpeta común.
+
 - `PageHeader`: titular (`lg` o `md`), entradilla opcional, acciones en el slot por defecto y slot `before` (por ejemplo, el estado de Amaya o "Error 404").
 - `Section`: filete fino y título `h2`; con `side`, título en columna lateral desde `lg`; `size="lg"` pone el título grande (`display`), para la portada, y con `side` reparte 2/5 para el título y 3/5 para el contenido. `lede` opcional.
 - `Button`: con `href` pinta un `<a>`; sin `href`, un `<button type="button">` para acciones en la página (Reintentar) que acepta atributos `data-*` y muestra `aria-disabled` como cursor de espera y opacidad. Variantes `primary` (tinta, bermellón al pasar) y `ghost` (borde). Alto 44px. `external` añade la flecha y el aviso de pestaña nueva.
