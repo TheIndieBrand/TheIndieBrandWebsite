@@ -5,6 +5,7 @@
 | Módulo | Qué hace |
 | --- | --- |
 | `config.ts` | Lee las variables de entorno. |
+| `http.ts` | Respuestas JSON y comprobaciones comunes. |
 | `app.ts` | Rutas: `/api/*`, `/login`, `/logout` y estáticos. Cabeceras de seguridad. |
 | `static.ts` | Ficheros de `dist/` en streaming, `.html` implícito, `/x` → `/x/`, ETag/304, Range (lo resuelve Bun), `.br`/`.gz` precomprimidos. Rechaza path traversal, ficheros ocultos, segmentos vacíos (`//x`, que darían una redirección a otro host) y enlaces simbólicos que salgan de `dist/`. |
 | `headers.ts` | Cabeceras de seguridad y CSP (hashes de los scripts en línea, de `dist/.csp.json`). Si el manifiesto falta, no es válido o no incluye una página, cae a `'unsafe-inline'` y lo avisa en el registro. |
@@ -135,7 +136,8 @@ Forma parte de la web: mismo servidor, misma base de datos y misma sesión.
 | --- | --- |
 | `tbc/index.ts` | Une la API y el panel a `app.ts`. Comprueba que quien pide `/admin` es administrador y mete el contenido en la página de Astro. |
 | `tbc/api.ts` | `/api/tbc/*`. |
-| `tbc/admin.ts` | Contenido y formularios del panel. |
+| `tbc/admin.ts` | Rutas y acciones del panel. |
+| `tbc/views.ts` | HTML de tablas, formularios y cabecera del panel. |
 | `tbc/store.ts` | Consultas de servicios, claves, saldos y movimientos. |
 | `tbc/keys.ts` | Claves: se guarda solo su SHA-256. |
 | `src/pages/admin/index.astro` | La página del panel: cabecera, pie y estilos, con un hueco `data-admin-slot` para el contenido. |

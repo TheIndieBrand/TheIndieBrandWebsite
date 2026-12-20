@@ -3,31 +3,14 @@ import type { Config } from "./config.ts";
 import type { Db } from "./db/index.ts";
 import { createDiscord } from "./discord.ts";
 import { securityHeaders } from "./headers.ts";
+import { json } from "./http.ts";
 import { createStatic } from "./static.ts";
 import { createStripe } from "./stripe/index.ts";
 import { createTbc } from "./tbc/index.ts";
 
-const API_HEADERS = {
-    "Content-Type": "application/json",
-    "X-Robots-Tag": "noindex"
-};
-
-function apiJson(status: number, body: unknown, extra: Record<string, string> = {}): Response {
-    return new Response(JSON.stringify(body), { status, headers: { ...API_HEADERS, ...extra } });
-}
-
-function noindex(pathname: string): boolean {
-    return (
-        pathname === "/perfil" ||
-        pathname.startsWith("/perfil/") ||
-        pathname === "/api" ||
-        pathname.startsWith("/api/") ||
-        pathname === "/admin" ||
-        pathname.startsWith("/admin/")
-    );
-}
-
 const isAdminPath = (path: string) => path === "/admin" || path.startsWith("/admin/");
+const isApiPath = (path: string) => path === "/api" || path.startsWith("/api/");
+const noindex = (path: string) => path === "/perfil" || path.startsWith("/perfil/") || isApiPath(path) || isAdminPath(path);
 
 function decoded(pathname: string): string {
     try {
@@ -57,47 +40,46 @@ export function createApp(config: Config) {
     const stripe = createStripe({ config, auth, getDb });
     const discord = createDiscord(config.discordApiUrl);
 
+    async function publicApi(req: Request, pathname: string): Promise<Response> {
+        switch (pathname) {
+            case "/api/health":
+                return json(200, { ok: true }, { "Cache-Control": "no-store" });
+            case "/api/me":
+                return auth.me(req);
+            case "/api/discord": {
+                const info = await discord();
+                return info
+                    ? json(200, info, { "Cache-Control": "public, max-age=60" })
+                    : json(503, { error: "Discord no responde" }, { "Cache-Control": "no-store" });
+            }
+            case "/api/download/amaya":
+                return config.amayaDownloadUrl
+                    ? new Response(null, { status: 302, headers: { Location: config.amayaDownloadUrl } })
+                    : json(404, { error: "La descarga todavía no está disponible." });
+            default:
+                return json(404, { error: "No encontrado" });
+        }
+    }
+
     async function route(req: Request, url: URL): Promise<Response> {
         const { pathname } = url;
-        const read = req.method === "GET" || req.method === "HEAD";
+        const isRead = req.method === "GET" || req.method === "HEAD";
 
-        // /admin does not exists for normal users
+        // /admin does not exist for normal users
         if (isAdminPath(decoded(pathname))) return (await tbc.admin(req, url)) ?? files.notFound(req);
 
         // TBC api
         if (pathname.startsWith("/api/tbc/")) return tbc.api(req, pathname);
-
         // TBC shop
         if (stripe && pathname.startsWith("/api/stripe/")) return stripe(req, pathname);
-
         // api
-        if (pathname === "/api" || pathname.startsWith("/api/")) {
-            if (read) {
-                if (pathname === "/api/health") return apiJson(200, { ok: true }, { "Cache-Control": "no-store" });
-                if (pathname === "/api/me") return auth.me(req);
-                if (pathname === "/api/discord") {
-                    const info = await discord();
-                    return info
-                        ? apiJson(200, info, { "Cache-Control": "public, max-age=60" })
-                        : apiJson(503, { error: "Discord no responde" }, { "Cache-Control": "no-store" });
-                }
-                if (pathname === "/api/download/amaya") {
-                    if (!config.amayaDownloadUrl) {
-                        return apiJson(404, { error: "La descarga todavía no está disponible." });
-                    }
-                    return new Response(null, { status: 302, headers: { Location: config.amayaDownloadUrl } });
-                }
-            }
-            return apiJson(404, { error: "No encontrado" });
-        }
+        if (isApiPath(pathname)) return isRead ? publicApi(req, pathname) : json(404, { error: "No encontrado" });
 
-        if (!read) return files.notFound(req);
-
+        if (!isRead) return files.notFound(req);
         // session
         if (pathname === "/login") return auth.login();
         if (pathname === "/logout") return auth.logout(req);
 
-        // --- Web estática (Astro) ---------------------------------------------
         return (await files.serve(req, url)) ?? files.notFound(req);
     }
 

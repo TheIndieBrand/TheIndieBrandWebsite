@@ -1,21 +1,11 @@
-/**
- * Panel de administración en /admin: servicios, claves, usuarios y libro de TBC.
- *
- * - La página (cabecera, pie, estilos) es src/pages/admin/index.astro; aquí se genera el contenido,
- *   que server/app.ts mete en ella. Funciona con formularios normales, sin JavaScript propio.
- * - Solo entran los ids de ADMIN_DISCORD_IDS; para cualquier otro, /admin no existe (404).
- *   Quien no es administrador ni siquiera sabe que el panel está ahí.
- * - Cada POST exige que `Origin` sea exactamente el de la web: un formulario de otro sitio no puede
- *   usar la sesión del administrador. No se depende del SameSite de la cookie, que pone el LoginServer.
- * - Nada se borra: los servicios se desactivan, las claves se revocan y los saldos se corrigen con
- *   un movimiento nuevo (con motivo y quién lo hizo).
- */
+// /admin panel. it only exists for ADMIN_DISCORD_IDS, and nothing is ever deleted
 import type { Identity } from "../auth.ts";
 import { TbcError, type Db } from "../db/index.ts";
+import { hasContentType, SNOWFLAKE } from "../http.ts";
 import { hashKey, keyHint, newKey } from "./keys.ts";
-import type { KeyRow, PurchaseRow, ServiceRow, Store, TxRow } from "./store.ts";
+import type { KeyRow, ServiceRow, Store } from "./store.ts";
+import { esc, euros, nf, page, perms, purchaseTable, serviceFields, tbc, txTable, when, type AdminPage } from "./views.ts";
 
-const SNOWFLAKE = /^[0-9]{17,20}$/;
 const SERVICE_ID = /^[a-z0-9][a-z0-9-]{1,31}$/;
 const NONCE = /^[0-9a-f-]{36}$/;
 const MAX_ADJUST = 100_000_000;
@@ -30,122 +20,8 @@ const FLASH: Record<string, string> = {
     repetido: "Ese ajuste ya estaba aplicado: no se ha repetido.",
 };
 
-// --- Utilidades de HTML ------------------------------------------------------
-
-export function esc(v: unknown): string {
-    return String(v ?? "")
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#39;");
-}
-
-const nf = new Intl.NumberFormat("es-ES");
-const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
-const df = new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Madrid" });
-
-const tbc = (n: number) => `${nf.format(n)} TBC`;
-const signed = (n: number) => (n > 0 ? `+${nf.format(n)}` : nf.format(n));
-/** 1 TBC = 0,01 €. */
-const euros = (n: number) => eur.format(n / 100);
-const when = (d: Date | null) => (d ? df.format(d) : "—");
-
-/** Contenido de una página del panel, sin la cabecera ni el pie de la web. */
-export interface AdminPage {
-    title: string;
-    content: string;
-}
-
-function page(title: string, admin: Identity, body: string, opts: { flash?: string; error?: string } = {}): AdminPage {
-    return {
-        title: esc(`${title} · Administración: The Indie Brand`),
-        content: `<nav class="admin-nav" aria-label="Administración">
-    <a href="/admin">Resumen</a>
-    <a href="/admin#usuarios">Usuarios</a>
-    <a href="/admin#servicios">Servicios</a>
-    <a href="/admin#compras">Compras</a>
-    <a href="/admin#movimientos">Movimientos</a>
-    <span class="who">${admin.avatarUrl ? `<img src="${esc(admin.avatarUrl)}" alt="" width="24" height="24">` : ""}${esc(admin.name)}</span>
-</nav>
-${opts.flash ? `<p class="flash" role="status">${esc(opts.flash)}</p>` : ""}
-${opts.error ? `<p class="error" role="alert">${esc(opts.error)}</p>` : ""}
-${body}`,
-    };
-}
-
 function redirect(location: string): Response {
     return new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
-}
-
-function actorCell(actor: string | null): string {
-    if (!actor) return `<span class="muted">—</span>`;
-    if (actor.startsWith("svc:")) {
-        const id = actor.slice(4);
-        return `<a href="/admin/servicios/${esc(id)}">${esc(id)}</a>`;
-    }
-    if (actor.startsWith("admin:")) return `ajuste <span class="muted mono">${esc(actor.slice(6))}</span>`;
-    return esc(actor);
-}
-
-function txTable(rows: TxRow[], opts: { showUser: boolean }): string {
-    if (rows.length === 0) return `<p class="muted">Sin movimientos.</p>`;
-    return `<div class="scroll"><table>
-<thead><tr><th>Fecha</th>${opts.showUser ? "<th>Usuario</th>" : ""}<th class="num">Cambio</th><th class="num">Saldo</th><th>Motivo</th><th>Quién</th><th>Referencia</th></tr></thead>
-<tbody>${rows
-        .map(
-            (t) => `<tr>
-<td>${when(t.createdAt)}</td>
-${opts.showUser ? `<td><a class="mono" href="/admin/usuarios/${esc(t.discordId)}">${esc(t.discordId)}</a></td>` : ""}
-<td class="num ${t.delta < 0 ? "neg" : "pos"}">${signed(t.delta)}</td>
-<td class="num">${nf.format(t.balanceAfter)}</td>
-<td>${esc(t.reason)}</td>
-<td>${actorCell(t.actor)}</td>
-<td class="mono muted">${esc(t.reference ?? "")}</td>
-</tr>`,
-        )
-        .join("")}</tbody></table></div>`;
-}
-
-function purchaseTable(rows: PurchaseRow[], opts: { showUser: boolean }): string {
-    if (rows.length === 0) return `<p class="muted">Sin compras.</p>`;
-    const state = (p: PurchaseRow) => {
-        if (p.toRecover === 0) return `<span class="tag on">Pagada</span>`;
-        const owed = p.toRecover - p.recovered;
-        return `<span class="tag off">Devuelta</span> ${nf.format(p.recovered)} TBC retirados${owed > 0 ? `, <strong class="neg">faltan ${nf.format(owed)}</strong>` : ""}`;
-    };
-    return `<div class="scroll"><table>
-<thead><tr><th>Fecha</th>${opts.showUser ? "<th>Usuario</th>" : ""}<th class="num">Pagado</th><th class="num">TBC</th><th>Estado</th><th>Pago en Stripe</th></tr></thead>
-<tbody>${rows
-        .map(
-            (p) => `<tr>
-<td>${when(p.createdAt)}</td>
-${opts.showUser ? `<td><a class="mono" href="/admin/usuarios/${esc(p.discordId)}">${esc(p.discordId)}</a></td>` : ""}
-<td class="num">${euros(p.cents)}</td>
-<td class="num">${nf.format(p.tbc)}</td>
-<td>${state(p)}</td>
-<td class="mono muted">${esc(p.paymentIntent)}</td>
-</tr>`,
-        )
-        .join("")}</tbody></table></div>`;
-}
-
-function perms(s: ServiceRow): string {
-    const p = [s.canRead && "leer", s.canCharge && "cobrar", s.canCredit && "abonar"].filter(Boolean);
-    return p.length ? p.join(", ") : `<span class="muted">ninguno</span>`;
-}
-
-function serviceFields(s: Partial<ServiceRow>, isNew: boolean): string {
-    return `
-${isNew ? `<label>Id <input name="id" required pattern="[a-z0-9][a-z0-9\\-]{1,31}" maxlength="32" value="${esc(s.id)}" placeholder="nagatoro" autocomplete="off"><small>Minúsculas, números y guiones. No se puede cambiar.</small></label>` : ""}
-<label>Nombre <input name="name" required maxlength="64" value="${esc(s.name)}" placeholder="Nagatoro"></label>
-<fieldset><legend>Permisos</legend>
-    <label class="check"><input type="checkbox" name="can_read" value="1"${s.canRead ? " checked" : ""}> Leer saldos</label>
-    <label class="check"><input type="checkbox" name="can_charge" value="1"${s.canCharge ? " checked" : ""}> Cobrar</label>
-    <label class="check"><input type="checkbox" name="can_credit" value="1"${s.canCredit ? " checked" : ""}> Abonar</label>
-</fieldset>
-<label>Máximo por cobro <input name="max_charge" inputmode="numeric" pattern="[0-9]*" value="${s.maxCharge ?? ""}" placeholder="sin tope"><small>En TBC. Vacío: sin tope.</small></label>
-<label>Máximo por abono <input name="max_credit" inputmode="numeric" pattern="[0-9]*" required value="${s.maxCredit ?? 0}"><small>En TBC. Con 0 no puede abonar nada aunque tenga el permiso.</small></label>`;
 }
 
 type ServiceInput = Omit<ServiceRow, "createdAt" | "disabledAt">;
@@ -173,13 +49,10 @@ function parseService(f: FormData, id: string): ServiceInput | string {
     };
 }
 
-// --- Páginas -----------------------------------------------------------------
-
 export function createAdmin(deps: {
     db: Db;
     store: Store;
     siteUrl: string;
-    /** Mete el contenido en la página /admin de Astro. */
     render: (status: number, page: AdminPage) => Promise<Response>;
 }) {
     const { db, store, siteUrl, render: html } = deps;
@@ -342,7 +215,7 @@ curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
         return html(opts.error ? 400 : 200, page(id, admin, body, opts));
     }
 
-    /** POST desde otra web (o sin Origin): fuera. */
+    // reject posts from other sites, without relying on the cookie's SameSite
     function sameOrigin(req: Request): boolean {
         if (req.headers.get("origin") !== siteUrl) return false;
         const site = req.headers.get("sec-fetch-site");
@@ -350,7 +223,7 @@ curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
     }
 
     async function form(req: Request): Promise<FormData | null> {
-        if (!/^application\/x-www-form-urlencoded(;|$)/i.test(req.headers.get("content-type") ?? "")) return null;
+        if (!hasContentType(req, "application/x-www-form-urlencoded")) return null;
         try {
             return await req.formData();
         } catch {
@@ -390,7 +263,6 @@ curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
                 await store.setServiceDisabled(id, disable);
                 return redirect(`/admin/servicios/${id}?ok=${disable ? "desactivado" : "activado"}`);
             }
-            // sub === "claves"
             const key = newKey();
             await store.createKey(id, hashKey(key), keyHint(key), by);
             return keyCreated(admin, s, key);
@@ -417,7 +289,7 @@ curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
             if (!NONCE.test(nonce)) return userPage(admin, id, { error: "Formulario caducado: vuelve a intentarlo." });
             const delta = Number(rawDelta);
             try {
-                // La referencia sale del formulario: enviarlo dos veces (doble clic, recargar) no ajusta dos veces.
+                // the reference comes from the form, so a double submit doesn't adjust twice
                 const r = await db.applyTbc(id, delta, reason, `admin:${nonce}`, { actor: `admin:${by}`, createUser: delta > 0 });
                 return redirect(`/admin/usuarios/${id}?ok=${r.applied ? "ajustado" : "repetido"}`);
             } catch (e) {
@@ -451,7 +323,6 @@ curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
     }
 
     return {
-        /** null = ruta que no existe (el llamante responde 404). */
         async handle(req: Request, url: URL, admin: Identity): Promise<Response | null> {
             if (req.method === "GET" || req.method === "HEAD") return get(url, admin);
             if (req.method === "POST") {

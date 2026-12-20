@@ -1,7 +1,3 @@
-/**
- * TBC en la web (server/tbc): API para servicios, saldo del usuario y panel /admin,
- * contra el LoginServer falso y un PostgreSQL desechable. Sin PostgreSQL se saltan con aviso.
- */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { SQL } from "bun";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -11,7 +7,7 @@ import { createApp } from "../server/app.ts";
 import { loadConfig, parseAdmins, type Config } from "../server/config.ts";
 import { ADMIN_SLOT } from "../server/tbc/index.ts";
 import { bearerKey, hashKey, keyHint, newKey } from "../server/tbc/keys.ts";
-import { esc } from "../server/tbc/admin.ts";
+import { esc } from "../server/tbc/views.ts";
 import { runMigrations } from "../scripts/migrate.ts";
 import { startFakeLogin, tokenFor, USERS, type FakeLogin } from "./helpers/fake-login.ts";
 import { startPostgres, type TestPostgres } from "./helpers/postgres.ts";
@@ -29,7 +25,7 @@ mkdirSync(path.join(dist, "admin"));
 writeFileSync(path.join(dist, "admin", "index.html"), `<!doctype html><title>Panel</title><header>cabecera-web</header>${ADMIN_SLOT}`);
 
 const apps: { close(): Promise<void> | void }[] = [];
-/** Una app por rol: cada una abre su propio pool y el PostgreSQL de pruebas admite pocas conexiones. */
+// the test PostgreSQL accepts few connections
 const byUrl = new Map<string, ReturnType<typeof createApp>>();
 function tbcApp(databaseUrl = pg!.url) {
     const cached = byUrl.get(databaseUrl);
@@ -77,7 +73,6 @@ function api(a: App, p: string, opts: { key?: string; body?: unknown; method?: s
     );
 }
 
-/** Crea un servicio desde el panel y devuelve una clave suya. */
 async function serviceWithKey(a: App, id: string, perms: { read?: boolean; charge?: boolean; credit?: boolean; maxCharge?: string; maxCredit?: string }) {
     const form: Record<string, string> = { id, name: `Servicio ${id}`, max_credit: perms.maxCredit ?? "0", max_charge: perms.maxCharge ?? "" };
     if (perms.read) form.can_read = "1";
@@ -150,7 +145,6 @@ describe("panel /admin: acceso", () => {
             expect(await r.text()).toContain("pagina-404");
             expect(r.headers.get("x-robots-tag")).toContain("noindex");
         }
-        // La página vacía de Astro tampoco se sirve como fichero, ni escribiendo la ruta de otra forma.
         for (const p of ["/admin/", "/admin/index.html", "/%61dmin/", "/admin%2Findex.html", "//admin/", "/x/%2e%2e/admin/", "/./admin/index.html"]) {
             const r = await adminGet(a, p, "ok2");
             expect([p, r.status]).toEqual([p, 404]);
@@ -219,7 +213,6 @@ describe("panel /admin: servicios y claves", () => {
         const [edited] = await sql`select * from services where id = 'panel-a'`;
         expect([edited.name, edited.can_read, edited.can_charge, Number(edited.max_charge), Number(edited.max_credit)]).toEqual(["Panel A2", false, true, 500, 10]);
 
-        // La clave se muestra una vez; en la base de datos solo queda su hash.
         const r = await adminPost(a, "/admin/servicios/panel-a/claves", {});
         const key = /tibk_[A-Za-z0-9_-]{43}/.exec(await r.text())![0];
         const [k] = await sql`select * from service_keys where service_id = 'panel-a'`;
@@ -229,12 +222,10 @@ describe("panel /admin: servicios y claves", () => {
         expect(page).not.toContain(key);
         expect(page).toContain(keyHint(key));
 
-        // Desactivar exige confirmación.
         expect((await adminPost(a, "/admin/servicios/panel-a/estado", { disabled: "1" })).status).toBe(400);
         expect((await adminPost(a, "/admin/servicios/panel-a/estado", { disabled: "1", confirm: "1" })).status).toBe(303);
         expect((await sql`select disabled_at from services where id = 'panel-a'`)[0].disabled_at).not.toBeNull();
 
-        // Revocar exige confirmación y deja constancia de quién lo hizo.
         expect((await adminPost(a, `/admin/claves/${k.id}/revocar`, {})).status).toBe(400);
         expect((await adminPost(a, `/admin/claves/${k.id}/revocar`, { confirm: "1" })).status).toBe(303);
         const [rev] = await sql`select revoked_at, revoked_by from service_keys where id = ${k.id}`;
@@ -270,13 +261,11 @@ describe("API para servicios", () => {
         const key = await serviceWithKey(a, "tienda", { read: true, charge: true, credit: true, maxCredit: "1000" });
         const u = uid(2);
 
-        // Usuario que nunca entró en la web: saldo 0 y cobrar no se puede.
         expect(await (await api(a, `/api/tbc/users/${u}`, { key })).json()).toEqual({ id: u, balance: 0 });
         const poor = await api(a, `/api/tbc/users/${u}/charge`, { key, body: { amount: 5, reason: "compra", reference: "p-0" } });
         expect(poor.status).toBe(402);
         expect(await poor.json()).toEqual({ error: "saldo insuficiente", balance: 0 });
 
-        // Abonar lo da de alta.
         const c = await api(a, `/api/tbc/users/${u}/credit`, { key, body: { amount: 300, reason: "regalo", reference: "r-1" } });
         expect(c.status).toBe(200);
         expect(await c.json()).toEqual({ id: u, balance: 300, applied: true });
@@ -284,11 +273,9 @@ describe("API para servicios", () => {
         const ch = await api(a, `/api/tbc/users/${u}/charge`, { key, body: { amount: 120, reason: "suscripción", reference: "p-1" } });
         expect(await ch.json()).toEqual({ id: u, balance: 180, applied: true });
 
-        // Reintento idéntico: no cobra dos veces.
         const again = await api(a, `/api/tbc/users/${u}/charge`, { key, body: { amount: 120, reason: "suscripción", reference: "p-1" } });
         expect(await again.json()).toEqual({ id: u, balance: 180, applied: false });
 
-        // Misma referencia con otra cantidad: conflicto.
         const conflict = await api(a, `/api/tbc/users/${u}/charge`, { key, body: { amount: 1, reason: "suscripción", reference: "p-1" } });
         expect(conflict.status).toBe(409);
 
@@ -386,7 +373,7 @@ describe("ajustes desde el panel", () => {
         expect(page.status).toBe(200);
         expect(await page.text()).toContain("Aún no existe");
 
-        expect((await adminPost(a, `/admin/usuarios/${u}/ajuste`, { delta: "500", reason: "bienvenida", nonce })).status).toBe(400); // sin confirmar
+        expect((await adminPost(a, `/admin/usuarios/${u}/ajuste`, { delta: "500", reason: "bienvenida", nonce })).status).toBe(400);
         const r1 = await adminPost(a, `/admin/usuarios/${u}/ajuste`, { delta: "500", reason: "bienvenida", nonce, confirm: "1" });
         expect(r1.headers.get("location")).toBe(`/admin/usuarios/${u}?ok=ajustado`);
         const r2 = await adminPost(a, `/admin/usuarios/${u}/ajuste`, { delta: "500", reason: "bienvenida", nonce, confirm: "1" });
@@ -431,7 +418,6 @@ describe("/api/tbc/me", () => {
             [2, "compensación", "ajuste"],
             [40, "premio", "propio"],
         ]);
-        // Ni referencias ni el id del administrador.
         expect(JSON.stringify(body)).not.toContain(ADMIN);
         expect(JSON.stringify(body)).not.toContain("me-1");
     });
@@ -451,10 +437,7 @@ describe("sin configurar", () => {
     });
 });
 
-/**
- * Los GRANT de server/README.md para tib_web, probados de verdad: con ellos funciona todo el flujo,
- * pero no se puede borrar nada ni cambiar una clave ya creada.
- */
+// the GRANTs from server/README.md, tested for real
 describe("permisos de PostgreSQL para la API y el panel", () => {
     const suffix = `${process.pid}`;
     const webRole = `tib_web_p${suffix}`;
@@ -469,7 +452,6 @@ describe("permisos de PostgreSQL para la API y el panel", () => {
 
     beforeAll(async () => {
         if (!pg) return;
-        // Mismos GRANT que server/README.md («Permisos de PostgreSQL»). Los nombres salen de constantes de la prueba.
         await sql.unsafe(`
             create role ${webRole} login password '${password}';
             grant usage on schema public to ${webRole};

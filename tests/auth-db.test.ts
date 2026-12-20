@@ -1,9 +1,4 @@
-/**
- * /api/me contra el LoginServer falso y un PostgreSQL desechable.
- * Si no hay forma de levantar PostgreSQL (ni initdb ni docker con la imagen
- * postgres ya descargada, ni TEST_DATABASE_URL), las pruebas de base de datos
- * se saltan con aviso.
- */
+// database tests are skipped with a warning if there is no way to start PostgreSQL
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { SQL } from "bun";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -31,7 +26,7 @@ function app(overrides: Partial<Config> = {}) {
         distDir: distRoot,
         loginUrl: fake.url,
         databaseUrl: pg?.url,
-        loginTimeoutMs: 500, // en producción son 3 s; aquí se acorta para no alargar las pruebas
+        loginTimeoutMs: 500,
         ...overrides,
     });
     apps.push(a);
@@ -175,13 +170,13 @@ describe("/api/me sin base de datos", () => {
         const t0 = performance.now();
         const r = await me(app({ databaseUrl: undefined }), `session=${tokenFor("grande")}`);
         expect(r.status).toBe(502);
-        expect(performance.now() - t0).toBeLessThan(250); // loginTimeoutMs es 500
+        expect(performance.now() - t0).toBeLessThan(250);
     });
 
     test("peticiones simultáneas con la misma cookie comparten una consulta al LoginServer", async () => {
         const a = app({ databaseUrl: undefined });
         const rs = await Promise.all(Array.from({ length: 8 }, () => me(a, `session=${tokenFor("pausa")}`)));
-        expect(rs.every((r) => r.status === 503)).toBe(true); // identidad válida, sin base de datos
+        expect(rs.every((r) => r.status === 503)).toBe(true);
         expect(fake.requests.length).toBe(1);
     });
 
@@ -196,7 +191,6 @@ describe("/api/me sin base de datos", () => {
         expect(busy.headers.get("retry-after")).toBe("2");
         expectApiHeaders(busy);
         expect(performance.now() - t0).toBeLessThan(1500);
-        // Terminadas las anteriores, vuelve a aceptar.
         expect((await me(a, `session=${tokenFor("pausa-nueva")}`)).status).toBe(401);
     });
 
@@ -211,15 +205,15 @@ describe("/api/me sin base de datos", () => {
     test("/logout olvida la identidad cacheada de esa cookie", async () => {
         const a = app({ databaseUrl: undefined });
         const cookie = `session=${tokenFor("ok")}`;
-        expect((await me(a, cookie)).status).toBe(503); // sesión válida (sin base de datos)
+        expect((await me(a, cookie)).status).toBe(503);
         fake.revoke(tokenFor("ok"));
         try {
-            const salir = await a.fetch(new Request("http://localhost/logout", { headers: { cookie } }));
-            expect(salir.status).toBe(302);
-            expect(salir.headers.get("cache-control")).toBe("no-store");
+            const out = await a.fetch(new Request("http://localhost/logout", { headers: { cookie } }));
+            expect(out.status).toBe(302);
+            expect(out.headers.get("cache-control")).toBe("no-store");
             expect((await me(a, cookie)).status).toBe(401);
         } finally {
-            // El LoginServer falso es compartido: el resto de pruebas usa este token.
+            // the fake LoginServer is shared, other tests use this token
             fake.unrevoke(tokenFor("ok"));
         }
     });
@@ -230,7 +224,6 @@ describe("/api/me sin base de datos", () => {
         await me(a, `session=${tokenFor("ok")}`);
         expect(fake.requests.length).toBe(1);
         expect(a.cacheSize()).toBe(1);
-        // Un 401 no se cachea.
         await me(a, `session=${tokenFor("otro")}`);
         expect(a.cacheSize()).toBe(1);
     });
@@ -279,11 +272,10 @@ describe("/api/me con PostgreSQL", () => {
             expect(b.createdAt.toISOString()).toBe(a.createdAt.toISOString());
             expect(b.tbc).toBe(a.tbc);
             expect(after.last_seen_at.toISOString()).toBe(before.last_seen_at.toISOString());
-            expect(after.xmin).toBe(before.xmin); // no hubo escritura
+            expect(after.xmin).toBe(before.xmin);
             const [{ n }] = await sql`select count(*)::int as n from users where discord_id = ${id}`;
             expect(n).toBe(1);
 
-            // Pasada la hora, sí se actualiza last_seen_at (y nada más).
             await sql`update users set last_seen_at = now() - interval '2 hours', tbc = 7 where discord_id = ${id}`;
             const c = await db.upsertUser(id);
             const [later] = await sql`select last_seen_at, updated_at from users where discord_id = ${id}`;
@@ -308,7 +300,7 @@ describe("/api/me con PostgreSQL", () => {
 
     test("el saldo de TBC sale de la base de datos", async () => {
         if (skip()) return;
-        await sql`update users set tbc = 1500 where discord_id = ${USERS.ok2.id}`; // aún no existe: no hace nada
+        await sql`update users set tbc = 1500 where discord_id = ${USERS.ok2.id}`;
         const a = app();
         await me(a, `session=${tokenFor("ok2")}`);
         await sql`update users set tbc = 1500 where discord_id = ${USERS.ok2.id}`;
@@ -458,10 +450,7 @@ describe("libro de movimientos de TBC", () => {
     });
 });
 
-/**
- * Los GRANT recomendados en server/README.md («Permisos de PostgreSQL»), probados de verdad:
- * tib_web puede dar de alta usuarios y mover TBC, pero no borrar ni reescribir el libro.
- */
+// the GRANTs from server/README.md, tested for real
 describe("permisos mínimos de PostgreSQL", () => {
     const skipIt = () => !pg;
     const suffix = `${process.pid}`;
@@ -478,7 +467,6 @@ describe("permisos mínimos de PostgreSQL", () => {
 
     beforeAll(async () => {
         if (!pg) return;
-        // Los nombres de rol salen de constantes de la prueba, no de entrada externa.
         await sql.unsafe(`
             create role ${web} login password '${password}';
             grant usage on schema public to ${web};
@@ -506,7 +494,7 @@ describe("permisos mínimos de PostgreSQL", () => {
         const a = await webDb.upsertUser(u);
         expect(a.tbc).toBe(0);
         await sql`update users set last_seen_at = now() - interval '2 hours' where discord_id = ${u}`;
-        await webDb.upsertUser(u); // rama ON CONFLICT DO UPDATE
+        await webDb.upsertUser(u);
         const [row] = await sql`select last_seen_at from users where discord_id = ${u}`;
         expect(Date.now() - row.last_seen_at.getTime()).toBeLessThan(60_000);
 

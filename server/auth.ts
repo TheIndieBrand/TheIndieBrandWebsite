@@ -1,12 +1,10 @@
-/**
- * session with loginserver
- */
+// session with loginserver
 import type { Config } from "./config.ts";
 import type { Db } from "./db/index.ts";
+import { privateJson, SNOWFLAKE } from "./http.ts";
 
 const JWT_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const MAX_TOKEN_LENGTH = 4096;
-const SNOWFLAKE = /^[0-9]{17,20}$/;
 const AVATAR_HOST = "cdn.discordapp.com";
 const MAX_ME_BODY = 16 * 1024;
 
@@ -17,7 +15,7 @@ const CACHE_TTL_MS = 60_000;
 const NEGATIVE_MAX = 1024;
 const NEGATIVE_TTL_MS = 10_000;
 
-/** Consultas simultáneas al LoginServer como mucho; por encima, 503 inmediato. */
+// max simultaneous requests to loginserver, above that it's an immediate 503
 export const LOGIN_MAX_IN_FLIGHT = 32;
 const DB_TIMEOUT_MS = 5_000;
 
@@ -27,17 +25,6 @@ export interface Identity {
     avatarUrl: string | null;
 }
 
-const NO_STORE = {
-    "Content-Type": "application/json",
-    "Cache-Control": "private, no-store",
-    "X-Robots-Tag": "noindex",
-};
-
-function json(status: number, body: unknown): Response {
-    return new Response(JSON.stringify(body), { status, headers: NO_STORE });
-}
-
-/** Valor de la cookie `session` si tiene forma de JWT; si no, null. */
 export function sessionToken(cookieHeader: string | null): string | null {
     if (!cookieHeader) return null;
     for (const part of cookieHeader.split(";")) {
@@ -51,16 +38,13 @@ export function sessionToken(cookieHeader: string | null): string | null {
     return null;
 }
 
-/** El LoginServer falló, tardó demasiado o respondió algo raro. */
 export class UpstreamError extends Error {}
-/** Demasiadas consultas simultáneas al LoginServer. */
 export class BusyError extends Error {}
 
 function tokenKey(token: string): string {
     return new Bun.CryptoHasher("sha256").update(token).digest("hex");
 }
 
-/** Caché acotada por número de entradas y tiempo; la clave es el SHA-256 del token. */
 class TtlCache<T> {
     private map = new Map<string, { value: T; expires: number }>();
 
@@ -84,7 +68,7 @@ class TtlCache<T> {
         if (this.map.size >= this.max) {
             const now = Date.now();
             for (const [k, v] of this.map) if (v.expires <= now) this.map.delete(k);
-            // Sigue lleno: fuera la más antigua (los Map conservan el orden de inserción).
+            // still full: drop the oldest one, maps keep insertion order
             while (this.map.size >= this.max) this.map.delete(this.map.keys().next().value!);
         }
         this.map.set(key, { value, expires: Date.now() + this.ttlMs });
@@ -99,7 +83,6 @@ class TtlCache<T> {
     }
 }
 
-/** Solo https://cdn.discordapp.com/…, sin usuario, contraseña ni puerto. Devuelve la URL normalizada. */
 function avatarUrl(value: string): string | null {
     if (value.length > 512) return null;
     let url: URL;
@@ -122,7 +105,6 @@ function parseIdentity(body: unknown): Identity | null {
     return avatar ? { id, name, avatarUrl: avatar } : null;
 }
 
-/** Lee el cuerpo como texto sin pasar de `max` bytes (aunque venga troceado y sin Content-Length). */
 async function readLimited(res: Response, max: number): Promise<string> {
     if (Number(res.headers.get("content-length") ?? 0) > max) {
         await res.body?.cancel();
@@ -158,16 +140,11 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 export function createAuth(config: Config, getDb: () => Promise<Db>) {
     const cache = new TtlCache<Identity>(CACHE_MAX, CACHE_TTL_MS);
     const rejected = new TtlCache<true>(NEGATIVE_MAX, NEGATIVE_TTL_MS);
-    /** Consultas al LoginServer en curso, por token: las peticiones iguales simultáneas comparten una. */
+    // identical requests in flight share one call
     const pending = new Map<string, Promise<Identity | null>>();
     const maxInFlight = config.loginMaxInFlight ?? LOGIN_MAX_IN_FLIGHT;
 
-    /**
-     * Pregunta al LoginServer quién es. null = sesión no válida (401).
-     * Cada cookie distinta con forma de JWT cuesta una consulta, así que se acotan: caché de
-     * aciertos (60 s), caché corta de rechazos (10 s), una sola consulta por token a la vez y
-     * como mucho `maxInFlight` en total. El límite por IP corresponde al proxy inverso.
-     */
+    // every different jwt-shaped cookie costs a request, so they are cached and capped
     function fetchIdentity(token: string): Promise<Identity | null> {
         const key = tokenKey(token);
         const cached = cache.get(key);
@@ -212,7 +189,7 @@ export function createAuth(config: Config, getDb: () => Promise<Db>) {
             const text = await withTimeout(readLimited(res, MAX_ME_BODY), config.loginTimeoutMs);
             identity = parseIdentity(JSON.parse(text));
         } catch (e) {
-            // Solo el tipo de error: el mensaje de JSON.parse puede citar trozos del cuerpo.
+            // only the error type: a JSON.parse message can quote the body
             const err = e as Error;
             throw new UpstreamError(err?.message === "respuesta demasiado grande" ? err.message : `respuesta inválida (${err?.name ?? "error"})`);
         }
@@ -220,39 +197,40 @@ export function createAuth(config: Config, getDb: () => Promise<Db>) {
         return identity;
     }
 
-    /**
-     * Quién ha iniciado sesión, o null si no hay sesión válida. Lanza BusyError o UpstreamError
-     * si no se puede saber (el LoginServer está ocupado o no responde).
-     */
     async function identify(req: Request): Promise<Identity | null> {
         const token = sessionToken(req.headers.get("cookie"));
         return token ? fetchIdentity(token) : null;
     }
 
-    async function me(req: Request): Promise<Response> {
-        const token = sessionToken(req.headers.get("cookie"));
-        if (!token) return json(401, { error: "no autenticado" });
+    function loginError(e: unknown): Response {
+        if (e instanceof BusyError) return privateJson(503, { error: "servicio de inicio de sesión ocupado" }, { "Retry-After": "2" });
+        return privateJson(502, { error: "servicio de inicio de sesión no disponible" });
+    }
 
+    // identity of the request, or the error response to send back
+    async function requireIdentity(req: Request): Promise<Identity | Response> {
+        try {
+            return (await identify(req)) ?? privateJson(401, { error: "no autenticado" });
+        } catch (e) {
+            return loginError(e);
+        }
+    }
+
+    async function me(req: Request): Promise<Response> {
         let identity: Identity | null;
         try {
-            identity = await fetchIdentity(token);
+            identity = await identify(req);
         } catch (e) {
-            if (e instanceof BusyError) {
-                return new Response(JSON.stringify({ error: "servicio de inicio de sesión ocupado" }), {
-                    status: 503,
-                    headers: { ...NO_STORE, "Retry-After": "2" },
-                });
-            }
-            // Nunca se registra el token ni la cookie.
-            console.error(`[auth] LoginServer no disponible: ${(e as Error).message}`);
-            return json(502, { error: "servicio de inicio de sesión no disponible" });
+            // never log the token or the cookie
+            if (!(e instanceof BusyError)) console.error(`[auth] LoginServer no disponible: ${(e as Error).message}`);
+            return loginError(e);
         }
-        if (!identity) return json(401, { error: "no autenticado" });
+        if (!identity) return privateJson(401, { error: "no autenticado" });
 
         try {
             const db = await getDb();
             const user = await withTimeout(db.upsertUser(identity.id), DB_TIMEOUT_MS);
-            return json(200, {
+            return privateJson(200, {
                 id: identity.id,
                 name: identity.name,
                 avatarUrl: identity.avatarUrl,
@@ -260,8 +238,7 @@ export function createAuth(config: Config, getDb: () => Promise<Db>) {
                 createdAt: user.createdAt.toISOString(),
             });
         } catch (e) {
-            // Drizzle envuelve el error real en `cause`; su mensaje incluye la consulta y los
-            // parámetros (el id de Discord), así que solo se registra el error de PostgreSQL.
+            // drizzle's message includes the query and its parameters, only log the postgres error
             type DbError = { code?: string; errno?: string; name?: string; message?: string; cause?: unknown };
             const outer = e as DbError;
             const err = (outer.cause ?? outer) as DbError;
@@ -269,7 +246,7 @@ export function createAuth(config: Config, getDb: () => Promise<Db>) {
                 ? "sin DATABASE_URL"
                 : String(err.message ?? "").split("\n")[0]!.replace(/\/\/[^@\s/]*@/g, "//***@").slice(0, 200);
             console.error(`[db] ${err.code ?? err.errno ?? err.name ?? "error"}: ${detail}`);
-            return json(503, { error: "base de datos no disponible" });
+            return privateJson(503, { error: "base de datos no disponible" });
         }
     }
 
@@ -280,7 +257,7 @@ export function createAuth(config: Config, getDb: () => Promise<Db>) {
         });
     }
 
-    /** Al cerrar sesión se olvida la identidad cacheada de esa cookie, para que /api/me no siga dando 200. */
+    // forget the cached identity, or /api/me would keep answering 200
     function logout(req: Request): Response {
         const token = sessionToken(req.headers.get("cookie"));
         if (token) cache.delete(tokenKey(token));
@@ -290,6 +267,7 @@ export function createAuth(config: Config, getDb: () => Promise<Db>) {
     return {
         me,
         identify,
+        requireIdentity,
         login: () => redirect(`${config.loginUrl}/login?redirect=${encodeURIComponent(`${config.siteUrl}/perfil`)}`),
         logout,
         cacheSize: () => cache.size,

@@ -1,37 +1,14 @@
-/**
- * API de TBC.
- *
- * Para los servicios, con `Authorization: Bearer tibk_…`:
- *   GET  /api/tbc/users/:id          saldo (permiso "leer")
- *   POST /api/tbc/users/:id/charge   cobrar {amount, reason, reference} (permiso "cobrar")
- *   POST /api/tbc/users/:id/credit   abonar {amount, reason, reference} (permiso "abonar", con tope)
- *
- * Para el usuario, con su sesión:
- *   GET  /api/tbc/me                 saldo y últimos movimientos
- *
- * `reference` es obligatoria al mover saldo: repetir una petición con la misma referencia no
- * cobra dos veces. Se guarda como `svc:<servicio>:<referencia>`, así que dos servicios no chocan.
- */
-import { BusyError, type createAuth } from "../auth.ts";
+// `reference` is required to move balance, repeating a request with the same one doesn't charge twice
+// it's stored as `svc:<service>:<reference>` so two services never collide
+import type { createAuth } from "../auth.ts";
 import { TbcError, type Db } from "../db/index.ts";
+import { hasContentType, privateJson as json, SNOWFLAKE } from "../http.ts";
 import { bearerKey, hashKey } from "./keys.ts";
 import type { Store, TxRow } from "./store.ts";
 
-const SNOWFLAKE = /^[0-9]{17,20}$/;
 const REFERENCE = /^[A-Za-z0-9._:-]{1,80}$/;
 const MAX_BODY = 8 * 1024;
 
-const HEADERS = {
-    "Content-Type": "application/json",
-    "Cache-Control": "private, no-store",
-    "X-Robots-Tag": "noindex",
-};
-
-function json(status: number, body: unknown, extra: Record<string, string> = {}): Response {
-    return new Response(JSON.stringify(body), { status, headers: { ...HEADERS, ...extra } });
-}
-
-/** Cómo se ve quién hizo un movimiento desde fuera: el servicio, "ajuste" (administración), "stripe" (compras) o null. */
 export function publicActor(actor: string | null): string | null {
     if (!actor) return null;
     if (actor.startsWith("svc:")) return actor.slice(4);
@@ -53,7 +30,7 @@ function publicTx(t: TxRow) {
 type Movement = { amount: number; reason: string; reference: string };
 
 async function readMovement(req: Request): Promise<Movement | string> {
-    if (!/^application\/json(;|$)/i.test(req.headers.get("content-type") ?? "")) return "Content-Type debe ser application/json";
+    if (!hasContentType(req, "application/json")) return "Content-Type debe ser application/json";
     if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY) return "cuerpo demasiado grande";
     let body: unknown;
     try {
@@ -75,14 +52,8 @@ export function createTbcApi(deps: { db: Db; store: Store; auth: ReturnType<type
     const { db, store, auth, canBuy } = deps;
 
     async function me(req: Request): Promise<Response> {
-        let identity;
-        try {
-            identity = await auth.identify(req);
-        } catch (e) {
-            if (e instanceof BusyError) return json(503, { error: "servicio de inicio de sesión ocupado" }, { "Retry-After": "2" });
-            return json(502, { error: "servicio de inicio de sesión no disponible" });
-        }
-        if (!identity) return json(401, { error: "no autenticado" });
+        const identity = await auth.requireIdentity(req);
+        if (identity instanceof Response) return identity;
         const balance = (await store.balance(identity.id)) ?? 0;
         const movements = await store.transactions({ discordId: identity.id, limit: 50 });
         return json(200, { balance, canBuy, movements: movements.map(publicTx) });
@@ -93,7 +64,7 @@ export function createTbcApi(deps: { db: Db; store: Store; auth: ReturnType<type
         if (!m) return json(404, { error: "No encontrado" });
         const [, userId, action] = m as unknown as [string, string, "charge" | "credit" | undefined];
 
-        // La clave se comprueba antes que nada más, para no dar pistas sin ella.
+        // check the key before anything else, to give no hints without it
         const key = bearerKey(req.headers.get("authorization"));
         const found = key ? await store.findKey(hashKey(key)) : null;
         if (!found) return json(401, { error: "clave no válida" }, { "WWW-Authenticate": 'Bearer realm="tbc"' });
