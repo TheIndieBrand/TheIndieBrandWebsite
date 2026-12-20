@@ -3,11 +3,11 @@ import { SQL } from "bun";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createApp } from "../server/app.ts";
-import { loadConfig, parseAdmins, type Config } from "../server/config.ts";
-import { ADMIN_SLOT } from "../server/tbc/index.ts";
-import { bearerKey, hashKey, keyHint, newKey } from "../server/tbc/keys.ts";
-import { esc } from "../server/tbc/views.ts";
+import { createApp } from "../src/server/app.ts";
+import { loadConfig, parseAdmins, type Config } from "../src/server/config.ts";
+import { ADMIN_SLOT } from "../src/server/tbc/index.ts";
+import { bearerKey, hashKey, keyHint, newKey } from "../src/server/tbc/keys.ts";
+import { esc } from "../src/server/tbc/views.ts";
 import { runMigrations } from "../scripts/migrate.ts";
 import { startFakeLogin, tokenFor, USERS, type FakeLogin } from "./helpers/fake-login.ts";
 import { startPostgres, type TestPostgres } from "./helpers/postgres.ts";
@@ -437,7 +437,7 @@ describe("sin configurar", () => {
     });
 });
 
-// the GRANTs from server/README.md, tested for real
+// the GRANTs from src/server/README.md, tested for real
 describe("permisos de PostgreSQL para la API y el panel", () => {
     const suffix = `${process.pid}`;
     const webRole = `tib_web_p${suffix}`;

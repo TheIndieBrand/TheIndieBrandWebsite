@@ -1,6 +1,6 @@
 # Servidor web (Bun)
 
-`server/index.ts` sirve la web estática de Astro (`dist/`) y una API pequeña con `Bun.serve`, sin Express ni otras dependencias en tiempo de ejecución salvo Drizzle, que solo se carga en la primera petición que usa la base de datos.
+`src/server/index.ts` sirve la web estática de Astro (`dist/`) y una API pequeña con `Bun.serve`, sin Express ni otras dependencias en tiempo de ejecución salvo Drizzle, que solo se carga en la primera petición que usa la base de datos.
 
 | Módulo | Qué hace |
 | --- | --- |
@@ -47,7 +47,7 @@ bun install
 bun run build              # astro build + scripts/postbuild.ts (CSP por hash y .br/.gz)
 # a mano, cuando haya migraciones nuevas (nunca al arrancar), con el usuario dueño de las tablas:
 DATABASE_URL=postgres://tib_owner:…@127.0.0.1:5432/theindiebrand bun run db:migrate
-bun run start              # bun --smol server/index.ts
+bun run start              # bun --smol src/server/index.ts
 ```
 
 Unidad de systemd de ejemplo:
@@ -55,7 +55,7 @@ Unidad de systemd de ejemplo:
 ```ini
 [Service]
 WorkingDirectory=/srv/theindiebrand
-ExecStart=/usr/local/bin/bun --smol server/index.ts
+ExecStart=/usr/local/bin/bun --smol src/server/index.ts
 EnvironmentFile=/srv/theindiebrand/.env
 Restart=on-failure
 User=theindiebrand
@@ -71,7 +71,7 @@ Delante va un proxy inverso (Caddy o nginx) con HTTPS y HSTS. Debe pasar la cabe
 
 ### Actualizar
 
-`bun run build`, subir `dist server drizzle scripts src/data/site.ts package.json bun.lock`, `bun install --production --frozen-lockfile`, migrar si hay migraciones nuevas y reiniciar el servicio. `src/data/site.ts` hace falta: lo importa `discord.ts`.
+`bun run build`, subir `dist src/server src/data/site.ts drizzle scripts package.json bun.lock`, `bun install --production --frozen-lockfile`, migrar si hay migraciones nuevas y reiniciar el servicio. `src/data/site.ts` hace falta: lo importa `discord.ts`.
 
 ### Proxy inverso
 
@@ -124,7 +124,7 @@ Con `MemoryMax=128M` queda margen de sobra; si se ve presión, `MemoryHigh` hace
 
 `tbc_transactions` es el libro de movimientos: una fila por cada cambio de saldo, con `delta`, `balance_after`, `reason` y una `reference` opcional (única por usuario, para no aplicar dos veces lo mismo). Un trigger impide modificar o borrar filas; un error se corrige con un movimiento nuevo de signo contrario.
 
-Los TBC solo se cambian con `applyTbc(discordId, delta, reason, reference?)` (`server/db/index.ts`): una transacción que bloquea la fila del usuario, rechaza dejar el saldo por debajo de 0, actualiza `users.tbc` y `users.updated_at` y añade el movimiento. Solo la llaman la API para servicios y el panel. Aplica las migraciones con `bun run db:migrate`.
+Los TBC solo se cambian con `applyTbc(discordId, delta, reason, reference?)` (`src/server/db/index.ts`): una transacción que bloquea la fila del usuario, rechaza dejar el saldo por debajo de 0, actualiza `users.tbc` y `users.updated_at` y añade el movimiento. Solo la llaman la API para servicios y el panel. Aplica las migraciones con `bun run db:migrate`.
 
 Desde la migración 0003 cada movimiento guarda `actor`: `svc:<servicio>` o `admin:<id de Discord>`. Los anteriores quedan con `actor` vacío (el libro no admite `UPDATE`). Si llega una `reference` ya usada con otra cantidad, `applyTbc` lanza `conflict` en vez de tratarla como repetición.
 

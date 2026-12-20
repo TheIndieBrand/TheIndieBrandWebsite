@@ -4,10 +4,10 @@ import { SQL } from "bun";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createApp } from "../server/app.ts";
-import { sessionToken } from "../server/auth.ts";
-import { loadConfig, type Config } from "../server/config.ts";
-import { createDb } from "../server/db/index.ts";
+import { createApp } from "../src/server/app.ts";
+import { sessionToken } from "../src/server/auth.ts";
+import { loadConfig, type Config } from "../src/server/config.ts";
+import { createDb } from "../src/server/db/index.ts";
 import { runMigrations } from "../scripts/migrate.ts";
 import { AVATARS, startFakeLogin, tokenFor, USERS, type FakeLogin } from "./helpers/fake-login.ts";
 import { startPostgres, type TestPostgres } from "./helpers/postgres.ts";
@@ -450,7 +450,7 @@ describe("libro de movimientos de TBC", () => {
     });
 });
 
-// the GRANTs from server/README.md, tested for real
+// the GRANTs from src/server/README.md, tested for real
 describe("permisos mínimos de PostgreSQL", () => {
     const skipIt = () => !pg;
     const suffix = `${process.pid}`;

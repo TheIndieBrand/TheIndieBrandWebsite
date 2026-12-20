@@ -47,7 +47,7 @@ const login = startFakeLogin(3001);
 const testKey = /^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY?.trim() ?? "");
 const stripe = testKey ? null : startFakeStripe("sk_test_simulada");
 
-const web = Bun.spawn([process.execPath, "--smol", path.join(root, "server", "index.ts")], {
+const web = Bun.spawn([process.execPath, "--smol", path.join(root, "src", "server", "index.ts")], {
     cwd: root,
     stdio: ["ignore", "inherit", "inherit"],
     env: {

@@ -1,7 +1,7 @@
 {
     "extends": "astro/tsconfigs/strict",
     "include": [
-        "server/**/*",
+        "src/server/**/*",
         "scripts/**/*",
         "tests/**/*",
         "drizzle.config.ts"

@@ -77,7 +77,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     return {
         port: port(env.PORT),
         host: env.HOST?.trim() || undefined,
-        distDir: path.resolve(import.meta.dir, "..", "dist"),
+        distDir: path.resolve(import.meta.dir, "..", "..", "dist"),
         siteUrl,
         loginUrl: origin(env.LOGIN_URL, "https://login.theindiebrand.es", "LOGIN_URL"),
         databaseUrl: env.DATABASE_URL?.trim() || undefined,

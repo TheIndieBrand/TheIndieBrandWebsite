@@ -31,7 +31,7 @@ guardar() {
 
 guardar STRIPE_SECRET_KEY '^(sk|rk)_(test|live)_[A-Za-z0-9]+$' 'en local, la de prueba: sk_test_…'
 guardar STRIPE_WEBHOOK_SECRET '^whsec_[A-Za-z0-9+/=]+$' 'whsec_…; en local puedes dejarla vacía'
-# the site doesn't use these two (prices live in server/stripe/packs.ts), kept just in case
+# the site doesn't use these two (prices live in src/server/stripe/packs.ts), kept just in case
 guardar STRIPE_PRICE_ID '^price_[A-Za-z0-9]+$' 'price_…, opcional'
 guardar STRIPE_TOKENS_PRICE_ID '^price_[A-Za-z0-9]+$' 'price_…, opcional'
 # STRIPE_ACCOUNT_RECOVERY_CODE is not asked on purpose: it gives access to the account, keep it in a password manager

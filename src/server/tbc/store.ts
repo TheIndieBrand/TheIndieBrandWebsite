@@ -1,4 +1,4 @@
-// balance changes always go through applyTbc (server/db/index.ts). nothing here deletes rows
+// balance changes always go through applyTbc (src/server/db/index.ts). nothing here deletes rows
 import { sql } from "drizzle-orm";
 import type { Db } from "../db/index.ts";
 

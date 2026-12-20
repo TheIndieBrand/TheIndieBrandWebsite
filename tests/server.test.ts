@@ -3,9 +3,9 @@ import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, utimesSync, wr
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
-import { createApp } from "../server/app.ts";
-import { loadConfig, type Config } from "../server/config.ts";
-import { cspManifest } from "../server/headers.ts";
+import { createApp } from "../src/server/app.ts";
+import { loadConfig, type Config } from "../src/server/config.ts";
+import { cspManifest } from "../src/server/headers.ts";
 import { scriptHashes } from "../scripts/postbuild.ts";
 
 function fixtureDist(): { root: string; dist: string } {

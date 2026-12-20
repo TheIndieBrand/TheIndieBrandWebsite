@@ -1,5 +1,5 @@
 // fetched and cached here so the visitor's browser never calls the discord api
-import { site } from "../src/data/site.ts";
+import { site } from "../data/site.ts";
 
 const INVITE = site.discord.slice(site.discord.lastIndexOf("/") + 1);
 const TTL_MS = 5 * 60_000;

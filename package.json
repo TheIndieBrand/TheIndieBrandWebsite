@@ -7,7 +7,7 @@
         "dev": "bun --bun astro dev",
         "build": "bun --bun astro build && bun scripts/postbuild.ts",
         "check": "bun --bun astro check && tsc --noEmit -p tsconfig.server.json",
-        "start": "bun --smol server/index.ts",
+        "start": "bun --smol src/server/index.ts",
         "serve": "bun run build && bun run start",
         "test": "bun test",
         "db:generate": "bun --bun drizzle-kit generate",

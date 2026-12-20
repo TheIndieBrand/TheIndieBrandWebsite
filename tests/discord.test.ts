@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createDiscord } from "../server/discord.ts";
+import { createDiscord } from "../src/server/discord.ts";
 
 const body = {
     guild: { id: "1031230207606149191", name: "DisChord", icon: "a_335f14b323cf45590bc7348764229d80" },

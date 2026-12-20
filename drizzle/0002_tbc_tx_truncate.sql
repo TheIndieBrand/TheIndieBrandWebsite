@@ -1,5 +1,5 @@
 -- the 0001 trigger is per row, so TRUNCATE (and `session_replication_role = replica`) skipped it
--- the table owner or a superuser can still drop it, only permissions protect from that (see server/README.md)
+-- the table owner or a superuser can still drop it, only permissions protect from that (see src/server/README.md)
 CREATE OR REPLACE FUNCTION "tbc_tx_immutable"() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
 	IF TG_OP = 'TRUNCATE' THEN

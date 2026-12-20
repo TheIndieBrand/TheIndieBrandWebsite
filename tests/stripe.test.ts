@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { SQL } from "bun";
-import { createApp } from "../server/app.ts";
-import { loadConfig, parseStripe } from "../server/config.ts";
-import { MAX_EUROS, MIN_EUROS, PACKS, quote, TBC_PER_EURO } from "../server/stripe/packs.ts";
-import { validSignature } from "../server/stripe/client.ts";
+import { createApp } from "../src/server/app.ts";
+import { loadConfig, parseStripe } from "../src/server/config.ts";
+import { MAX_EUROS, MIN_EUROS, PACKS, quote, TBC_PER_EURO } from "../src/server/stripe/packs.ts";
+import { validSignature } from "../src/server/stripe/client.ts";
 import { runMigrations } from "../scripts/migrate.ts";
 import { startFakeLogin, tokenFor, USERS, type FakeLogin } from "./helpers/fake-login.ts";
 import { sign, startFakeStripe, type FakeStripe } from "./helpers/fake-stripe.ts";
