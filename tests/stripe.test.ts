@@ -162,6 +162,17 @@ describe("pagar", () => {
         expect([me.canBuy, me.movements[0].by]).toEqual([true, "stripe"]);
     });
 
+    test("muchas confirmaciones a la vez de la misma compra: ninguna falla y se abona una vez", async () => {
+        if (skip()) return;
+        for (let i = 0; i < 25; i++) {
+            const before = await balance();
+            const s = await paid({ pack: "5" });
+            const rs = await Promise.all(Array.from({ length: 8 }, (_, j) => (j % 2 ? status(s.id) : webhook("checkout.session.completed", s))));
+            expect(rs.map((r) => r.status)).toEqual(Array(8).fill(200));
+            expect(await balance()).toBe(before + 525);
+        }
+    });
+
     test("sin pagar no se abona; una compra ajena no se puede consultar", async () => {
         if (skip()) return;
         const { url } = await (await checkout({ euros: 3 })).json();

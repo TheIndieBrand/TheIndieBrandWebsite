@@ -144,6 +144,8 @@ export function createDb(url: string) {
     async function recordPurchase(p: { sessionId: string; paymentIntent: string; discordId: string; cents: number; tbc: number }): Promise<void> {
         await db.transaction(async (tx) => {
             await tx.execute(sql`insert into ${users} (discord_id) values (${p.discordId}) on conflict (discord_id) do nothing`);
+            // Un turno por usuario: dos confirmaciones a la vez de la misma compra chocarían en el índice de payment_intent.
+            await tx.execute(sql`select 1 from ${users} where discord_id = ${p.discordId} for update`);
             const rows = await tx.execute(sql`
                 insert into purchases (session_id, payment_intent, discord_id, cents, tbc)
                 values (${p.sessionId}, ${p.paymentIntent}, ${p.discordId}, ${p.cents}, ${p.tbc})
