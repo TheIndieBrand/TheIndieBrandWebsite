@@ -1,6 +1,6 @@
 # theindiebrand.es
 
-Web de [The Indie Brand](https://theindiebrand.es): los proyectos de la marca, el perfil con TBC (las monedas de la marca), su API y el panel de administración.
+Web de [The Indie Brand](https://theindiebrand.es): los proyectos de la marca, el perfil con TBC (las monedas de la marca), las compras y suscripciones, su API y el panel de administración.
 
 Astro estático y Tailwind, servidos por un servidor propio en Bun, con PostgreSQL y Drizzle. El inicio de sesión usa [LoginServer](https://github.com/TheIndieBrand/LoginServer).
 

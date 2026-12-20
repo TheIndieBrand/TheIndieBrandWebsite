@@ -19,7 +19,7 @@
 - `GET /api/health` → `{"ok":true}`
 - `GET /api/me` → `{"id","name","avatarUrl","tbc","createdAt"}` · 401 sin sesión · 502 LoginServer caído o lento (3 s) · 503 base de datos no disponible, o más de 32 consultas al LoginServer en curso (con `Retry-After: 2`)
 - `GET /api/download/amaya` → 302 a `AMAYA_DOWNLOAD_URL` o 404
-- `GET /login` → 302 a `${LOGIN_URL}/login?redirect=${SITE_URL}/perfil`
+- `GET /login` → 302 a `${LOGIN_URL}/login?redirect=${SITE_URL}/perfil`, o a `/suscribirse/?plan=<id>` con `/login?plan=<id>`
 - `GET /logout` → olvida la identidad cacheada de esa cookie y 302 a `${LOGIN_URL}/logout?redirect=${SITE_URL}/`
 - `/admin` y `/api/tbc/*`: ver «TBC: API para servicios y panel».
 - El resto: ficheros de `dist/`, o `dist/404.html` con estado 404.
@@ -151,9 +151,9 @@ Cada servicio (Nagatoro, SP Agency…) se crea en el panel con sus permisos (lee
 | `GET /api/tbc/users/:id` | leer | `{"id","balance"}`. Un usuario que no existe tiene saldo 0. |
 | `POST /api/tbc/users/:id/charge` | cobrar | `{"id","balance","applied"}` |
 | `POST /api/tbc/users/:id/credit` | abonar | `{"id","balance","applied"}`. Da de alta al usuario si no existía. |
-| `GET /api/tbc/me` | sesión del usuario | `{"balance","canBuy","movements":[{"delta","balanceAfter","reason","by","createdAt"}]}` (50 últimos; `by` es el servicio, `"ajuste"` o `"stripe"`; `canBuy` dice si la compra está activa) |
+| `GET /api/tbc/me` | sesión del usuario | `{"balance","canBuy","movements":[{"delta","balanceAfter","reason","by","createdAt"}],"subscriptions":[…]}` (50 últimos; `by` es el servicio, `"ajuste"` o `"stripe"`; `canBuy` dice si la compra está activa) |
 
-Cuerpo de `charge` y `credit` (JSON, 8 KB como mucho): `{"amount": 100, "reason": "suscripción", "reference": "pedido-123"}`.
+Cuerpo de `charge` y `credit` (JSON, 8 KB como mucho): `{"amount": 100, "reason": "pack de iconos", "reference": "pedido-123"}`.
 
 - `amount`: entero mayor que 0. `reason`: de 1 a 64 caracteres. `reference`: obligatoria, de 1 a 80 caracteres (`A-Z a-z 0-9 . _ : -`).
 - Repetir la misma `reference` con la misma cantidad no vuelve a cobrar: responde 200 con `"applied": false`. Con otra cantidad: **409**.
@@ -185,6 +185,26 @@ limit_req_zone $binary_remote_addr zone=tbc_admin:10m rate=5r/s;
 location ^~ /api/tbc/ { limit_req zone=tbc_api burst=40 nodelay; client_max_body_size 16k; proxy_pass http://127.0.0.1:PUERTO; }
 location ^~ /admin    { limit_req zone=tbc_admin burst=20 nodelay; client_max_body_size 16k; proxy_pass http://127.0.0.1:PUERTO; }
 ```
+
+## Suscripciones
+
+Mensuales y pagadas con TBC. Los planes se crean en `/admin`, dentro de cada servicio. El código está en `db/subscriptions.ts`.
+
+| Ruta | Quién | Qué hace |
+| --- | --- | --- |
+| `GET /api/tbc/plans/:id` | cualquiera | Datos de un plan a la venta. |
+| `POST /api/tbc/me/subscriptions` | sesión | `{"plan","price"}`. Cobra el primer mes. `price` es el que vio el usuario: si ha cambiado, 409 y no cobra. |
+| `POST /api/tbc/me/subscriptions/:id/cancel` y `/resume` | sesión | Cancelar y reanudar. |
+| `GET /api/tbc/users/:id/subscription` | clave del servicio | `{"id","active","plan","status","until","cancelled"}`, solo de su propia suscripción. No pide ningún permiso. |
+
+- El usuario se suscribe en `/suscribirse/?plan=<id>` y las ve en `/perfil`. `/login?plan=<id>` vuelve a esa página.
+- Una suscripción viva por usuario y servicio. Para cambiar de plan hay que cancelar y esperar al final del mes.
+- `index.ts` renueva al arrancar y cada 10 minutos. Cada mes se anota en el libro como `sub:<id>:<mes>`, así que no se cobra dos veces aunque haya dos servidores a la vez.
+- Los meses se cuentan desde el primer día, en hora de Madrid: 31 de enero, 28 de febrero, 31 de marzo.
+- Sin saldo: `past_due` 3 días (`GRACE_DAYS`), con servicio. Si entra saldo, se cobra y sigue desde el día original. Después, `paused`: sin servicio ni deuda, y solo la reanuda el usuario.
+- Servidor caído más de 3 días tras una renovación: se pausa sin cobrar.
+- Cambiar el precio de un plan o retirarlo no afecta a quien ya lo tiene. Con el servicio desactivado no se renueva.
+- Terminar una suscripción desde el panel es inmediato y no devuelve TBC.
 
 ## Compra de TBC con Stripe
 
@@ -227,6 +247,10 @@ GRANT UPDATE (last_used_at, revoked_at, revoked_by) ON service_keys TO tib_web;
 GRANT USAGE ON SEQUENCE service_keys_id_seq TO tib_web;
 -- Compras (migración 0004): añadir y anotar lo devuelto; nunca borrar ni cambiar lo pagado.
 GRANT SELECT, INSERT, UPDATE (to_recover, recovered) ON purchases TO tib_web;
+-- Planes y suscripciones (migración 0005): nunca borrar, ni cambiar el precio que aceptó el usuario.
+GRANT SELECT, INSERT, UPDATE (name, description, price, disabled_at) ON plans TO tib_web;
+GRANT SELECT, INSERT, UPDATE (status, periods, period_end, cancelled_at, ended_at) ON subscriptions TO tib_web;
+GRANT USAGE ON SEQUENCE subscriptions_id_seq TO tib_web;
 ```
 
 Si una migración nueva crea tablas, hay que repetir sus `GRANT`. Ninguno de los dos debe ser superusuario ni tener `BYPASSRLS`; solo `tib_owner` puede `ALTER TABLE … DISABLE TRIGGER`.

@@ -41,6 +41,7 @@ const term = "font-mono text-[0.8125rem] font-medium";
         <p class="text-muted">Todas cuelgan de <code class="font-mono text-[0.8125rem] [overflow-wrap:anywhere] text-fg">https://theindiebrand.es/api/tbc</code></p>
         <ul class="mt-4 border-t border-line">
             <ApiRoute method="GET" path="/users/:id" permission="leer">Saldo del usuario. Si no existe, 0.</ApiRoute>
+            <ApiRoute method="GET" path="/users/:id/subscription" permission="ninguno">Suscripción del usuario a tu servicio.</ApiRoute>
             <ApiRoute method="POST" path="/users/:id/charge" permission="cobrar">Resta TBC. Nunca deja el saldo por debajo de 0.</ApiRoute>
             <ApiRoute method="POST" path="/users/:id/credit" permission="abonar">Suma TBC. Da de alta al usuario si no existía.</ApiRoute>
         </ul>
@@ -51,7 +52,7 @@ const term = "font-mono text-[0.8125rem] font-medium";
             <CodeBlock code={`curl -X POST https://theindiebrand.es/api/tbc/users/ID_DE_DISCORD/charge \\
   -H "Authorization: Bearer $TBC_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"amount": 100, "reason": "suscripción mensual", "reference": "sub-8841-2026-12"}'
+  -d '{"amount": 100, "reason": "pack de iconos", "reference": "pedido-8841"}'
 
 # {"id":"ID_DE_DISCORD","balance":975,"applied":true}`} lang="bash" label="Cobrar 100 TBC" />
             <dl class="mt-8 border-t border-line">
@@ -63,9 +64,39 @@ const term = "font-mono text-[0.8125rem] font-medium";
         </div>
     </Section>
 
+    <Section id="suscripciones" title="Suscripciones" side>
+        <div class="grid max-w-[68ch] gap-4">
+            <p>Para cobrar cada mes no uses <code class={term}>charge</code>. ether crea el plan y tú enlazas a su página: el usuario ve el precio, lo acepta y The Indie Brand se encarga de renovar, avisar y cancelar.</p>
+            <CodeBlock code="https://theindiebrand.es/suscribirse/?plan=ID_DEL_PLAN" lang="text" label="Enlace para el botón" />
+            <p>Tu servicio solo pregunta si ese usuario está suscrito:</p>
+            <CodeBlock code={`curl https://theindiebrand.es/api/tbc/users/ID_DE_DISCORD/subscription \\
+  -H "Authorization: Bearer $TBC_KEY"
+
+# {"id":"ID_DE_DISCORD","active":true,"plan":"ID_DEL_PLAN","status":"active",
+#  "until":"2027-01-20T10:00:00.000Z","cancelled":false}`} lang="bash" label="Comprobar una suscripción" />
+            <dl class="mt-4 border-t border-line">
+                <Definition term="active" mono>Si es true, dale el servicio. Es lo único que necesitas mirar.</Definition>
+                <Definition term="plan" mono>El plan contratado, o null si no hay ninguno.</Definition>
+                <Definition term="status" mono>active, past_due (no se pudo renovar y está en los 3 días de margen) o paused. Con past_due puedes avisar al usuario de que recargue.</Definition>
+                <Definition term="until" mono>Hasta cuándo está asegurado ahora mismo. null si no está activa.</Definition>
+                <Definition term="cancelled" mono>true si el usuario la canceló y no se va a renovar.</Definition>
+            </dl>
+            <p>No hay avisos automáticos: pregunta cuando el usuario use algo de pago y guarda la respuesta unos minutos. Un usuario tiene como mucho una suscripción por servicio.</p>
+            <CodeBlock code={`async function estaSuscrito(userId) {
+    const r = await fetch(\`https://theindiebrand.es/api/tbc/users/\${userId}/subscription\`, {
+        headers: { Authorization: \`Bearer \${process.env.TBC_KEY}\` },
+        signal: AbortSignal.timeout(5000),
+    });
+    if (!r.ok) throw new Error(\`TBC \${r.status}\`);
+    return (await r.json()).active;
+}`} lang="js" label="Desde un bot" />
+            <p>Si da error, no sabes si está suscrito: usa la última respuesta que tengas en vez de quitarle el servicio.</p>
+        </div>
+    </Section>
+
     <Section id="reintentos" title="Reintentar sin cobrar dos veces" side>
         <div class="grid max-w-[68ch] gap-4">
-            <p>La <code class={term}>reference</code> identifica una operación: un pedido, un mes de suscripción, un premio. Créala antes de llamar y usa la misma si tienes que reintentar.</p>
+            <p>La <code class={term}>reference</code> identifica una operación: un pedido, una compra, un premio. Créala antes de llamar y usa la misma si tienes que reintentar.</p>
             <p>Si la operación ya estaba hecha, la respuesta es 200 con <code class={term}>"applied": false</code> y el saldo no cambia. Trátala como un éxito, sin entregar dos veces.</p>
             <p>Si la petición se corta o devuelve un error 5xx, no sabes si se aplicó: repítela con la misma <code class={term}>reference</code>. Para devolver un cobro, abona la misma cantidad con otra distinta.</p>
         </div>

@@ -13,7 +13,7 @@ const list = "grid list-disc gap-2 pl-5";
 
 <Base
     title="Términos del servicio: The Indie Brand"
-    description="Condiciones de uso de theindiebrand.es, la cuenta con Discord, los TBC, las compras y las devoluciones."
+    description="Condiciones de uso de theindiebrand.es, la cuenta con Discord, los TBC, las compras, las suscripciones y las devoluciones."
     schema={[breadcrumbs("Términos del servicio", "/terminos/")]}
 >
     <PageHeader
@@ -58,6 +58,19 @@ const list = "grid list-disc gap-2 pl-5";
                 <li>Si un cobro es un error nuestro o no recibes los TBC, lo arreglamos o te devolvemos el dinero, sin ese plazo.</li>
             </ul>
             <p>Las devoluciones se piden a ether en el <a class="link" href={site.discord} target="_blank" rel="noopener">servidor de Discord<NewTab /></a>. Si algo va mal, escríbenos antes de reclamar al banco: suele ser más rápido.</p>
+        </div>
+    </Section>
+
+    <Section id="suscripciones" title="Suscripciones" side>
+        <div class={stack}>
+            <p>Algunos servicios ofrecen suscripciones mensuales que se pagan con TBC:</p>
+            <ul class={list}>
+                <li>Antes de suscribirte verás el precio al mes. El primer mes se cobra al aceptar.</li>
+                <li>Se renueva cada mes, el mismo día, con los TBC de tu saldo. Nunca se cobra a tu tarjeta.</li>
+                <li>Puedes cancelarla desde tu perfil cuando quieras. La conservas hasta el final del mes pagado, y los TBC de ese mes no se devuelven salvo que la ley diga lo contrario.</li>
+                <li>Si no tienes TBC suficientes al renovar, hay 3 días de margen. Después se pausa, sin deuda, hasta que tú la reanudes.</li>
+                <li>Si sube el precio de un plan, conservas el tuyo mientras no termines la suscripción.</li>
+            </ul>
         </div>
     </Section>
 
