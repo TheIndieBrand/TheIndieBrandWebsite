@@ -7,13 +7,15 @@ import { createStatic } from "./static.ts";
 import { createStripe } from "./stripe/index.ts";
 import { createTbc } from "./tbc/index.ts";
 
-const API_HEADERS = { "Content-Type": "application/json", "X-Robots-Tag": "noindex" };
+const API_HEADERS = {
+    "Content-Type": "application/json",
+    "X-Robots-Tag": "noindex"
+};
 
 function apiJson(status: number, body: unknown, extra: Record<string, string> = {}): Response {
     return new Response(JSON.stringify(body), { status, headers: { ...API_HEADERS, ...extra } });
 }
 
-/** Rutas que no deben indexarse. */
 function noindex(pathname: string): boolean {
     return (
         pathname === "/perfil" ||
@@ -25,9 +27,8 @@ function noindex(pathname: string): boolean {
     );
 }
 
-const isAdminPath = (p: string) => p === "/admin" || p.startsWith("/admin/");
+const isAdminPath = (path: string) => path === "/admin" || path.startsWith("/admin/");
 
-/** Ruta sin codificar, para que /%61dmin no se cuele hasta los ficheros estáticos. */
 function decoded(pathname: string): string {
     try {
         return decodeURIComponent(pathname);
@@ -40,13 +41,12 @@ export function createApp(config: Config) {
     const files = createStatic(config.distDir);
     let dbPromise: Promise<Db> | null = null;
 
-    /** Importa Drizzle y crea el pool la primera vez que hace falta; lo comparten la sesión, la API y el panel. */
     function getDb(): Promise<Db> {
         if (!config.databaseUrl) return Promise.reject(new Error("DATABASE_URL no configurada"));
         dbPromise ??= import("./db/index.ts")
             .then((m) => m.createDb(config.databaseUrl!))
             .catch((e) => {
-                dbPromise = null; // que la siguiente petición lo vuelva a intentar
+                dbPromise = null;
                 throw e;
             });
         return dbPromise;
@@ -61,17 +61,16 @@ export function createApp(config: Config) {
         const { pathname } = url;
         const read = req.method === "GET" || req.method === "HEAD";
 
-        // --- Panel de administración -------------------------------------------
-        // Para quien no es administrador, /admin es una página que no existe.
+        // /admin does not exists for normal users
         if (isAdminPath(decoded(pathname))) return (await tbc.admin(req, url)) ?? files.notFound(req);
 
-        // --- API de TBC (servicios con clave, y /me con sesión) ------------------
+        // TBC api
         if (pathname.startsWith("/api/tbc/")) return tbc.api(req, pathname);
 
-        // --- Compra de TBC -----------------------------------------------------
+        // TBC shop
         if (stripe && pathname.startsWith("/api/stripe/")) return stripe(req, pathname);
 
-        // --- API ---------------------------------------------------------------
+        // api
         if (pathname === "/api" || pathname.startsWith("/api/")) {
             if (read) {
                 if (pathname === "/api/health") return apiJson(200, { ok: true }, { "Cache-Control": "no-store" });
@@ -94,9 +93,9 @@ export function createApp(config: Config) {
 
         if (!read) return files.notFound(req);
 
-        // --- Sesión ------------------------------------------------------------
-        if (pathname === "/entrar") return auth.login();
-        if (pathname === "/salir") return auth.logout(req);
+        // session
+        if (pathname === "/login") return auth.login();
+        if (pathname === "/logout") return auth.logout(req);
 
         // --- Web estática (Astro) ---------------------------------------------
         return (await files.serve(req, url)) ?? files.notFound(req);

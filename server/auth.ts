@@ -1,6 +1,5 @@
 /**
- * Sesión con el LoginServer (Discord). La web no conoce JWT_SECRET: verifica la
- * cookie `session` reenviándola a `${LOGIN_URL}/me`.
+ * session with loginserver
  */
 import type { Config } from "./config.ts";
 import type { Db } from "./db/index.ts";
@@ -13,9 +12,11 @@ const MAX_ME_BODY = 16 * 1024;
 
 const CACHE_MAX = 256;
 const CACHE_TTL_MS = 60_000;
-/** Tokens que el LoginServer rechazó hace poco: no se le vuelve a preguntar en este tiempo. */
+
+// tokens that loginserver rejected
 const NEGATIVE_MAX = 1024;
 const NEGATIVE_TTL_MS = 10_000;
+
 /** Consultas simultáneas al LoginServer como mucho; por encima, 503 inmediato. */
 export const LOGIN_MAX_IN_FLIGHT = 32;
 const DB_TIMEOUT_MS = 5_000;
