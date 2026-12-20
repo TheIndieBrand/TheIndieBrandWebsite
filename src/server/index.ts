@@ -26,7 +26,13 @@ const server = Bun.serve({
 
 console.log(`The Indie Brand en http://localhost:${server.port}`);
 
+// not in createApp, or every test would start its own timer. safe if two servers run it at once
+const renew = () => app.renewSubscriptions().catch((e) => console.error(`[suscripciones] ${(e as Error)?.name ?? "error"}`));
+void renew();
+const timer = setInterval(renew, 10 * 60 * 1000);
+
 async function shutdown() {
+    clearInterval(timer);
     await server.stop();
     await app.close();
     process.exit(0);

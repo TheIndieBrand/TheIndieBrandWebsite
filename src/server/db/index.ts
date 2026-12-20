@@ -2,6 +2,7 @@ import { SQL } from "bun";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { tbcTransactions, users } from "./schema.ts";
+import { createSubscriptions } from "./subscriptions.ts";
 
 export interface UserRow {
     discordId: string;
@@ -18,12 +19,24 @@ export interface TbcChange {
 
 export class TbcError extends Error {
     constructor(
-        readonly code: "invalid" | "unknown_user" | "insufficient" | "conflict",
+        readonly code: "invalid" | "unknown_user" | "insufficient" | "conflict" | "unavailable" | "subscribed" | "price_changed",
         message: string,
     ) {
         super(message);
     }
 }
+
+const connect = (client: SQL) => drizzle({ client });
+export type Drizzle = ReturnType<typeof connect>;
+export type Tx = Parameters<Parameters<Drizzle["transaction"]>[0]>[0];
+export type ApplyIn = (
+    tx: Tx,
+    discordId: string,
+    delta: number,
+    reason: string,
+    reference: string | undefined,
+    opts: { actor?: string; createUser?: boolean },
+) => Promise<TbcChange>;
 
 export function createDb(url: string) {
     const client = new SQL({
@@ -33,8 +46,7 @@ export function createDb(url: string) {
         connectionTimeout: 3,
         maxLifetime: 60 * 30,
     });
-    const db = drizzle({ client });
-    type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+    const db = connect(client);
 
     // the insert only writes for a new user or a last_seen_at older than an hour
     // otherwise the second branch of the union reads the existing row
@@ -81,14 +93,7 @@ export function createDb(url: string) {
         return db.transaction((tx) => applyIn(tx, discordId, delta, reason, reference, opts));
     }
 
-    async function applyIn(
-        tx: Tx,
-        discordId: string,
-        delta: number,
-        reason: string,
-        reference: string | undefined,
-        opts: { actor?: string; createUser?: boolean },
-    ): Promise<TbcChange> {
+    const applyIn: ApplyIn = async (tx, discordId, delta, reason, reference, opts) => {
         if (opts.createUser) {
             // raw sql: drizzle would write every column and the web user can only insert discord_id
             await tx.execute(sql`insert into ${users} (discord_id) values (${discordId}) on conflict (discord_id) do nothing`);
@@ -117,7 +122,7 @@ export function createDb(url: string) {
             .insert(tbcTransactions)
             .values({ discordId, delta, balanceAfter: balance, reason, reference: reference ?? null, actor: opts.actor ?? null });
         return { balance, applied: true };
-    }
+    };
 
     async function recordPurchase(p: { sessionId: string; paymentIntent: string; discordId: string; cents: number; tbc: number }): Promise<void> {
         await db.transaction(async (tx) => {
@@ -161,6 +166,7 @@ export function createDb(url: string) {
         applyTbc,
         recordPurchase,
         settlePurchase,
+        subscriptions: createSubscriptions(db, applyIn),
         close: () => client.close(),
     };
 }

@@ -52,7 +52,7 @@ export function createTbc(deps: { config: Config; auth: ReturnType<typeof create
         async api(req: Request, pathname: string): Promise<Response> {
             try {
                 const db = await getDb();
-                return await createTbcApi({ db, store: createStore(db), auth, canBuy: config.stripe !== undefined }).handle(req, pathname);
+                return await createTbcApi({ db, store: createStore(db), auth, canBuy: config.stripe !== undefined, siteUrl: config.siteUrl }).handle(req, pathname);
             } catch (e) {
                 // never log bodies, keys or cookies
                 console.error(`[tbc] ${config.databaseUrl ? ((e as Error)?.name ?? "error") : "sin DATABASE_URL"} en ${req.method} ${pathname}`);

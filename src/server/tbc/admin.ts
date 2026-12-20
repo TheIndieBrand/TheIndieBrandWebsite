@@ -4,9 +4,10 @@ import { TbcError, type Db } from "../db/index.ts";
 import { hasContentType, SNOWFLAKE } from "../http.ts";
 import { hashKey, keyHint, newKey } from "./keys.ts";
 import type { KeyRow, ServiceRow, Store } from "./store.ts";
-import { esc, euros, nf, page, perms, purchaseTable, serviceFields, tbc, txTable, when, type AdminPage } from "./views.ts";
+import { esc, euros, nf, page, perms, planFields, planTable, purchaseTable, serviceFields, subscriptionTable, tbc, txTable, when, type AdminPage } from "./views.ts";
 
 const SERVICE_ID = /^[a-z0-9][a-z0-9-]{1,31}$/;
+const PLAN_ID = /^[a-z0-9][a-z0-9-]{1,47}$/;
 const NONCE = /^[0-9a-f-]{36}$/;
 const MAX_ADJUST = 100_000_000;
 
@@ -17,6 +18,10 @@ const FLASH: Record<string, string> = {
     activado: "Servicio activado.",
     revocada: "Clave revocada. Deja de funcionar ya.",
     ajustado: "Saldo ajustado.",
+    plan: "Plan creado.",
+    retirado: "Plan retirado. Nadie más puede suscribirse; quien ya lo tiene lo conserva.",
+    ofrecido: "Plan a la venta.",
+    terminada: "Suscripción terminada. No se han devuelto TBC: si hace falta, ajusta el saldo.",
     repetido: "Ese ajuste ya estaba aplicado: no se ha repetido.",
 };
 
@@ -49,6 +54,16 @@ function parseService(f: FormData, id: string): ServiceInput | string {
     };
 }
 
+function parsePlan(f: FormData, id: string): { id: string; name: string; description: string; price: number } | string {
+    const text = (k: string) => String(f.get(k) ?? "").trim();
+    const [name, description, price] = [text("name"), text("description"), text("price")];
+    if (!PLAN_ID.test(id)) return "El id debe tener de 2 a 48 caracteres: minúsculas, números y guiones, empezando por letra o número.";
+    if (name.length < 1 || name.length > 48) return "El nombre debe tener entre 1 y 48 caracteres.";
+    if (description.length > 280) return "La descripción puede tener 280 caracteres como mucho.";
+    if (!/^[0-9]{1,9}$/.test(price) || Number(price) === 0) return "El precio debe ser un entero mayor que 0.";
+    return { id, name, description, price: Number(price) };
+}
+
 export function createAdmin(deps: {
     db: Db;
     store: Store;
@@ -56,6 +71,7 @@ export function createAdmin(deps: {
     render: (status: number, page: AdminPage) => Promise<Response>;
 }) {
     const { db, store, siteUrl, render: html } = deps;
+    const subs = db.subscriptions;
 
     async function home(admin: Identity, flash?: string, error?: string, draft: Partial<ServiceRow> = {}): Promise<Response> {
         const [services, recent, purchases] = await Promise.all([
@@ -111,10 +127,10 @@ export function createAdmin(deps: {
         return html(error ? 400 : 200, page("Resumen", admin, body, { flash, error }));
     }
 
-    async function servicePage(admin: Identity, id: string, opts: { flash?: string; error?: string; draft?: Partial<ServiceRow> } = {}): Promise<Response | null> {
+    async function servicePage(admin: Identity, id: string, opts: { flash?: string; error?: string; draft?: Partial<ServiceRow>; plan?: Record<string, unknown> } = {}): Promise<Response | null> {
         const s = await store.service(id);
         if (!s) return null;
-        const [keys, movements] = await Promise.all([store.keys(id), store.transactions({ actor: `svc:${id}`, limit: 50 })]);
+        const [keys, plans, movements] = await Promise.all([store.keys(id), subs.plans(id), store.transactions({ actor: `svc:${id}`, limit: 50 })]);
         const keyRows = (k: KeyRow) => `<tr>
 <td class="mono">${esc(k.hint)}</td>
 <td>${when(k.createdAt)}</td>
@@ -137,6 +153,17 @@ export function createAdmin(deps: {
     ${keys.length ? `<div class="scroll"><table><thead><tr><th>Clave</th><th>Creada</th><th>Último uso</th><th>Estado</th><th></th></tr></thead><tbody>${keys.map(keyRows).join("")}</tbody></table></div>` : `<p class="muted">Sin claves.</p>`}
     <form method="post" action="/admin/servicios/${esc(s.id)}/claves"><button class="primary">Crear clave</button></form>
 </section>
+<section id="planes" aria-labelledby="h-planes">
+    <h2 id="h-planes">Planes mensuales</h2>
+    ${planTable(plans)}
+    <details class="box"${opts.plan ? " open" : ""}>
+        <summary>Nuevo plan</summary>
+        <form method="post" action="/admin/servicios/${esc(s.id)}/planes" class="stack">
+            ${planFields(opts.plan ?? {}, true)}
+            <button class="primary">Crear plan</button>
+        </form>
+    </details>
+</section>
 <section aria-labelledby="h-ajustes">
     <h2 id="h-ajustes">Permisos y topes</h2>
     <form method="post" action="/admin/servicios/${esc(s.id)}" class="stack">
@@ -146,7 +173,7 @@ export function createAdmin(deps: {
 </section>
 <section aria-labelledby="h-estado">
     <h2 id="h-estado">${s.disabledAt ? "Activar" : "Desactivar"}</h2>
-    <p class="muted">${s.disabledAt ? "Sus claves activas vuelven a funcionar." : "Sus claves dejan de funcionar al momento. No se borra nada."}</p>
+    <p class="muted">${s.disabledAt ? "Sus claves activas vuelven a funcionar." : "Sus claves dejan de funcionar al momento y sus suscripciones no se renuevan: se pausan 3 días después de acabar el mes pagado. No se borra nada."}</p>
     <form method="post" action="/admin/servicios/${esc(s.id)}/estado" class="inline">
         <input type="hidden" name="disabled" value="${s.disabledAt ? "0" : "1"}">
         <label class="check"><input type="checkbox" name="confirm" value="1" required> Confirmo</label>
@@ -158,6 +185,40 @@ export function createAdmin(deps: {
     ${txTable(movements, { showUser: true })}
 </section>`;
         return html(opts.error ? 400 : 200, page(s.name, admin, body, opts));
+    }
+
+    async function planPage(admin: Identity, id: string, opts: { flash?: string; error?: string; draft?: Record<string, unknown> } = {}): Promise<Response | null> {
+        const p = await subs.plan(id);
+        if (!p) return null;
+        const body = `
+<p class="crumbs"><a href="/admin/servicios/${esc(p.serviceId)}#planes">${esc(p.serviceName)}</a></p>
+<h1>${esc(p.name)} <span class="muted mono">${esc(p.id)}</span> ${p.retired ? `<span class="tag off">Retirado</span>` : ""}</h1>
+<dl class="facts">
+    <div><dt>Precio al mes</dt><dd><strong>${tbc(p.price)}</strong> <span class="muted">(${euros(p.price)})</span></dd></div>
+    <div><dt>Suscritos</dt><dd>${nf.format(p.subscribers)}</dd></div>
+</dl>
+<section aria-labelledby="h-enlace">
+    <h2 id="h-enlace">Enlace para suscribirse</h2>
+    <p class="muted">Ponlo en el botón del servicio.</p>
+    <pre><code>${esc(siteUrl)}/suscribirse/?plan=${esc(p.id)}</code></pre>
+</section>
+<section aria-labelledby="h-plan">
+    <h2 id="h-plan">Editar</h2>
+    <form method="post" action="/admin/planes/${esc(p.id)}" class="stack">
+        ${planFields(opts.draft ?? { ...p }, false)}
+        <button class="primary">Guardar</button>
+    </form>
+</section>
+<section aria-labelledby="h-venta">
+    <h2 id="h-venta">${p.retired ? "Volver a ofrecer" : "Retirar"}</h2>
+    <p class="muted">${p.retired ? "Cualquiera podrá suscribirse otra vez." : "Nadie más podrá suscribirse. Quien ya lo tiene lo conserva y se le sigue renovando."}</p>
+    <form method="post" action="/admin/planes/${esc(p.id)}/estado" class="inline">
+        <input type="hidden" name="retired" value="${p.retired ? "0" : "1"}">
+        <label class="check"><input type="checkbox" name="confirm" value="1" required> Confirmo</label>
+        <button class="${p.retired ? "primary" : "danger"}">${p.retired ? "Ofrecer plan" : "Retirar plan"}</button>
+    </form>
+</section>`;
+        return html(opts.error ? 400 : 200, page(p.name, admin, body, opts));
     }
 
     function keyCreated(admin: Identity, s: ServiceRow, key: string): Promise<Response> {
@@ -173,14 +234,15 @@ export function createAdmin(deps: {
 curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
   -H "Authorization: Bearer $TBC_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"amount": 100, "reason": "suscripción", "reference": "pedido-123"}'</code></pre>
+  -d '{"amount": 100, "reason": "pack de iconos", "reference": "pedido-123"}'</code></pre>
 <p><a href="/admin/servicios/${esc(s.id)}">Volver al servicio</a></p>`;
         return html(200, page("Clave nueva", admin, body));
     }
 
     async function userPage(admin: Identity, id: string, opts: { flash?: string; error?: string } = {}): Promise<Response> {
-        const [u, movements, purchases] = await Promise.all([
+        const [u, subscriptions, movements, purchases] = await Promise.all([
             store.user(id),
+            subs.ofUser(id),
             store.transactions({ discordId: id, limit: 100 }),
             store.purchases({ discordId: id, limit: 50 }),
         ]);
@@ -203,6 +265,10 @@ curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
         <label class="check"><input type="checkbox" name="confirm" value="1" required> Confirmo el ajuste</label>
         <button class="primary">Aplicar ajuste</button>
     </form>
+</section>
+<section aria-labelledby="h-usubs">
+    <h2 id="h-usubs">Suscripciones</h2>
+    ${subscriptionTable(subscriptions)}
 </section>
 <section aria-labelledby="h-ucompras">
     <h2 id="h-ucompras">Compras</h2>
@@ -244,7 +310,7 @@ curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
             return redirect(`/admin/servicios/${input.id}?ok=creado`);
         }
 
-        let m = /^\/admin\/servicios\/([a-z0-9-]+)(?:\/(claves|estado))?$/.exec(p);
+        let m = /^\/admin\/servicios\/([a-z0-9-]+)(?:\/(claves|estado|planes))?$/.exec(p);
         if (m) {
             const [, id, sub] = m as unknown as [string, string, string | undefined];
             const s = await store.service(id);
@@ -263,9 +329,41 @@ curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
                 await store.setServiceDisabled(id, disable);
                 return redirect(`/admin/servicios/${id}?ok=${disable ? "desactivado" : "activado"}`);
             }
+            if (sub === "planes") {
+                const input = parsePlan(f, String(f.get("id") ?? "").trim());
+                const draft = Object.fromEntries(f);
+                if (typeof input === "string") return servicePage(admin, id, { error: input, plan: draft });
+                if (!(await subs.createPlan({ ...input, serviceId: id }, by))) {
+                    return servicePage(admin, id, { error: `Ya existe un plan con el id "${input.id}".`, plan: draft });
+                }
+                return redirect(`/admin/planes/${input.id}?ok=plan`);
+            }
             const key = newKey();
             await store.createKey(id, hashKey(key), keyHint(key), by);
             return keyCreated(admin, s, key);
+        }
+
+        m = /^\/admin\/planes\/([a-z0-9-]+)(\/estado)?$/.exec(p);
+        if (m) {
+            const id = m[1]!;
+            if (!(await subs.plan(id))) return null;
+            if (m[2]) {
+                if (f.get("confirm") !== "1") return planPage(admin, id, { error: "Marca «Confirmo» para cambiar el plan." });
+                const retire = f.get("retired") === "1";
+                await subs.setPlanRetired(id, retire);
+                return redirect(`/admin/planes/${id}?ok=${retire ? "retirado" : "ofrecido"}`);
+            }
+            const input = parsePlan(f, id);
+            if (typeof input === "string") return planPage(admin, id, { error: input, draft: Object.fromEntries(f) });
+            await subs.updatePlan(input);
+            return redirect(`/admin/planes/${id}?ok=guardado`);
+        }
+
+        m = /^\/admin\/suscripciones\/([0-9]{1,15})\/terminar$/.exec(p);
+        if (m) {
+            if (f.get("confirm") !== "1") return html(400, page("Error", admin, "", { error: "Marca «Confirmo» para terminar la suscripción." }));
+            const userId = await subs.endNow(Number(m[1]));
+            return userId ? redirect(`/admin/usuarios/${userId}?ok=terminada`) : redirect("/admin");
         }
 
         m = /^\/admin\/claves\/([0-9]{1,15})\/revocar$/.exec(p);
@@ -319,6 +417,8 @@ curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
         if (m) return userPage(admin, m[1]!, { flash });
         m = /^\/admin\/servicios\/([a-z0-9-]+)$/.exec(p);
         if (m) return servicePage(admin, m[1]!, { flash });
+        m = /^\/admin\/planes\/([a-z0-9-]+)$/.exec(p);
+        if (m) return planPage(admin, m[1]!, { flash });
         return null;
     }
 

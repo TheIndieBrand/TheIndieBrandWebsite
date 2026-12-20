@@ -122,3 +122,63 @@ export const purchases = pgTable(
         index("purchases_user_idx").on(t.discordId, t.createdAt),
     ],
 );
+
+// `price` only applies to new subscriptions. plans are never deleted, only retired
+export const plans = pgTable(
+    "plans",
+    {
+        id: text("id").primaryKey(),
+        serviceId: text("service_id")
+            .notNull()
+            .references(() => services.id, { onDelete: "restrict" }),
+        name: text("name").notNull(),
+        description: text("description").notNull().default(""),
+        price: bigint("price", { mode: "number" }).notNull(),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+        createdBy: text("created_by").notNull(),
+        disabledAt: timestamp("disabled_at", { withTimezone: true }),
+    },
+    (t) => [
+        check("plans_id_slug", sql`${t.id} ~ '^[a-z0-9][a-z0-9-]{1,47}$'`),
+        check("plans_name_len", sql`char_length(${t.name}) between 1 and 48`),
+        check("plans_description_len", sql`char_length(${t.description}) <= 280`),
+        check("plans_price_positive", sql`${t.price} > 0`),
+        index("plans_service_idx").on(t.serviceId),
+    ],
+);
+
+// monthly, counted from created_at. resuming a paused one ends it and starts another row
+export const subscriptions = pgTable(
+    "subscriptions",
+    {
+        id: bigserial("id", { mode: "number" }).primaryKey(),
+        discordId: text("discord_id")
+            .notNull()
+            .references(() => users.discordId, { onDelete: "restrict" }),
+        planId: text("plan_id")
+            .notNull()
+            .references(() => plans.id, { onDelete: "restrict" }),
+        serviceId: text("service_id")
+            .notNull()
+            .references(() => services.id, { onDelete: "restrict" }),
+        // the price the user accepted, later changes to the plan don't touch it
+        price: bigint("price", { mode: "number" }).notNull(),
+        status: text("status", { enum: ["active", "past_due", "paused", "ended"] }).notNull(),
+        // months paid so far
+        periods: integer("periods").notNull(),
+        periodEnd: timestamp("period_end", { withTimezone: true }).notNull(),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+        // set: it doesn't renew, and ends at period_end
+        cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+        endedAt: timestamp("ended_at", { withTimezone: true }),
+    },
+    (t) => [
+        check("subscriptions_status", sql`${t.status} in ('active', 'past_due', 'paused', 'ended')`),
+        check("subscriptions_price_positive", sql`${t.price} > 0`),
+        check("subscriptions_periods_positive", sql`${t.periods} > 0`),
+        check("subscriptions_ended", sql`(${t.status} = 'ended') = (${t.endedAt} is not null)`),
+        uniqueIndex("subscriptions_live_uq").on(t.discordId, t.serviceId).where(sql`${t.status} <> 'ended'`),
+        index("subscriptions_due_idx").on(t.periodEnd).where(sql`${t.status} in ('active', 'past_due')`),
+        index("subscriptions_plan_idx").on(t.planId),
+    ],
+);

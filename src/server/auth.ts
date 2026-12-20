@@ -268,7 +268,11 @@ export function createAuth(config: Config, getDb: () => Promise<Db>) {
         me,
         identify,
         requireIdentity,
-        login: () => redirect(`${config.loginUrl}/login?redirect=${encodeURIComponent(`${config.siteUrl}/perfil`)}`),
+        // only a plan id is accepted, never a path, so it can't be used to send people elsewhere
+        login: (plan: string | null = null) => {
+            const back = plan && /^[a-z0-9-]{1,48}$/.test(plan) ? `/suscribirse/?plan=${plan}` : "/perfil";
+            return redirect(`${config.loginUrl}/login?redirect=${encodeURIComponent(`${config.siteUrl}${back}`)}`);
+        },
         logout,
         cacheSize: () => cache.size,
     };

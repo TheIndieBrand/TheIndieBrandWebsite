@@ -10,7 +10,7 @@ import { createTbc } from "./tbc/index.ts";
 
 const isAdminPath = (path: string) => path === "/admin" || path.startsWith("/admin/");
 const isApiPath = (path: string) => path === "/api" || path.startsWith("/api/");
-const noindex = (path: string) => path === "/perfil" || path.startsWith("/perfil/") || isApiPath(path) || isAdminPath(path);
+const noindex = (path: string) => /^\/(perfil|suscribirse)(\/|$)/.test(path) || isApiPath(path) || isAdminPath(path);
 
 function decoded(pathname: string): string {
     try {
@@ -77,7 +77,7 @@ export function createApp(config: Config) {
 
         if (!isRead) return files.notFound(req);
         // session
-        if (pathname === "/login") return auth.login();
+        if (pathname === "/login") return auth.login(url.searchParams.get("plan"));
         if (pathname === "/logout") return auth.logout(req);
 
         return (await files.serve(req, url)) ?? files.notFound(req);
@@ -97,9 +97,13 @@ export function createApp(config: Config) {
         return res;
     }
 
+    async function renewSubscriptions() {
+        if (config.databaseUrl) await (await getDb()).subscriptions.renewDue();
+    }
+
     async function close() {
         if (dbPromise) await (await dbPromise.catch(() => null))?.close();
     }
 
-    return { fetch, close, cacheSize: auth.cacheSize };
+    return { fetch, close, renewSubscriptions, cacheSize: auth.cacheSize };
 }

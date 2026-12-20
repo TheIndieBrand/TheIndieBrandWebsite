@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { createApp } from "../src/server/app.ts";
 import { loadConfig, parseAdmins, type Config } from "../src/server/config.ts";
+import { createDb } from "../src/server/db/index.ts";
 import { ADMIN_SLOT } from "../src/server/tbc/index.ts";
 import { bearerKey, hashKey, keyHint, newKey } from "../src/server/tbc/keys.ts";
 import { esc } from "../src/server/tbc/views.ts";
@@ -461,6 +462,11 @@ describe("permisos de PostgreSQL para la API y el panel", () => {
             grant select, insert, update (to_recover, recovered) on purchases to ${webRole};
             grant select, insert on services to ${webRole};
             grant update (name, can_read, can_charge, can_credit, max_charge, max_credit, disabled_at) on services to ${webRole};
+            grant select, insert on plans to ${webRole};
+            grant update (name, description, price, disabled_at) on plans to ${webRole};
+            grant select, insert on subscriptions to ${webRole};
+            grant update (status, periods, period_end, cancelled_at, ended_at) on subscriptions to ${webRole};
+            grant usage on sequence subscriptions_id_seq to ${webRole};
             grant select, insert on service_keys to ${webRole};
             grant update (last_used_at, revoked_at, revoked_by) on service_keys to ${webRole};
             grant usage on sequence service_keys_id_seq to ${webRole};
@@ -491,6 +497,20 @@ describe("permisos de PostgreSQL para la API y el panel", () => {
         expect((await api(a, `/api/tbc/users/${u}/charge`, { key, body: { amount: 10, reason: "c", reference: "2" } })).status).toBe(200);
         expect(await (await api(a, `/api/tbc/users/${u}`, { key })).json()).toEqual({ id: u, balance: 50 });
         expect((await adminPost(a, `/admin/usuarios/${u}/ajuste`, { delta: "-5", reason: "c", nonce: crypto.randomUUID(), confirm: "1" })).status).toBe(303);
+        expect((await adminPost(a, "/admin/servicios/con-rol/planes", { id: "con-rol", name: "Plan", description: "", price: "10" })).status).toBe(303);
+        expect((await adminPost(a, "/admin/planes/con-rol", { name: "Plan", description: "x", price: "10" })).status).toBe(303);
+        const own = createDb(urlAs(webRole));
+        try {
+            await own.subscriptions.subscribe(u, "con-rol", 10, new Date("2027-01-10"));
+            await own.subscriptions.renewDue(new Date("2027-02-11"));
+            const [s] = await own.subscriptions.ofUser(u);
+            expect(s!.periods).toBe(2);
+            await own.subscriptions.cancel(u, s!.id, new Date("2027-02-12"));
+            await own.subscriptions.resume(u, s!.id, new Date("2027-02-12"));
+            await own.subscriptions.endNow(s!.id);
+        } finally {
+            await own.close();
+        }
         expect((await adminPost(a, "/admin/servicios/con-rol", { name: "Con rol", can_read: "1", max_credit: "1" })).status).toBe(303);
         expect((await adminPost(a, "/admin/servicios/con-rol/estado", { disabled: "1", confirm: "1" })).status).toBe(303);
         const [k] = await sql`select id from service_keys where service_id = 'con-rol'`;
@@ -502,6 +522,8 @@ describe("permisos de PostgreSQL para la API y el panel", () => {
     test("tib_web no borra servicios, claves ni movimientos, ni reescribe una clave", async () => {
         if (skip()) return;
         await denied(webSql`delete from services`);
+        await denied(webSql`delete from subscriptions`);
+        await denied(webSql`update subscriptions set price = 1`);
         await denied(webSql`delete from service_keys`);
         await denied(webSql`update service_keys set key_hash = repeat('0', 64)`);
         await denied(webSql`update services set created_by = '1'`);

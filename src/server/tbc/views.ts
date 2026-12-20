@@ -1,5 +1,6 @@
 // html pieces of the /admin panel
 import type { Identity } from "../auth.ts";
+import type { PlanRow, SubscriptionRow } from "../db/subscriptions.ts";
 import type { PurchaseRow, ServiceRow, TxRow } from "./store.ts";
 
 export function esc(v: unknown): string {
@@ -92,6 +93,52 @@ ${opts.showUser ? `<td><a class="mono" href="/admin/usuarios/${esc(p.discordId)}
 </tr>`,
         )
         .join("")}</tbody></table></div>`;
+}
+
+const SUB_STATUS = { active: "Activa", past_due: "Sin renovar", paused: "Pausada", ended: "Terminada" } as const;
+
+export function subscriptionTable(rows: SubscriptionRow[]): string {
+    if (rows.length === 0) return `<p class="muted">Sin suscripciones.</p>`;
+    return `<div class="scroll"><table>
+<thead><tr><th>Plan</th><th>Servicio</th><th class="num">TBC al mes</th><th>Estado</th><th>Pagada hasta</th><th></th></tr></thead>
+<tbody>${rows
+        .map(
+            (s) => `<tr>
+<td><a href="/admin/planes/${esc(s.planId)}">${esc(s.planName)}</a></td>
+<td><a href="/admin/servicios/${esc(s.serviceId)}">${esc(s.serviceName)}</a></td>
+<td class="num">${nf.format(s.price)}</td>
+<td><span class="tag ${s.status === "active" ? "on" : "off"}">${SUB_STATUS[s.status]}</span>${s.cancelledAt ? " no se renueva" : ""}</td>
+<td>${when(s.periodEnd)}</td>
+<td><form method="post" action="/admin/suscripciones/${s.id}/terminar" class="inline">
+<label class="check"><input type="checkbox" name="confirm" value="1" required> Confirmo</label>
+<button class="danger">Terminar</button></form></td>
+</tr>`,
+        )
+        .join("")}</tbody></table></div>`;
+}
+
+export function planTable(rows: PlanRow[]): string {
+    if (rows.length === 0) return `<p class="muted">Sin planes.</p>`;
+    return `<div class="scroll"><table>
+<thead><tr><th>Plan</th><th class="num">TBC al mes</th><th class="num">Suscritos</th><th>Estado</th></tr></thead>
+<tbody>${rows
+        .map(
+            (p) => `<tr>
+<td><a href="/admin/planes/${esc(p.id)}">${esc(p.name)}</a> <span class="muted mono">${esc(p.id)}</span></td>
+<td class="num">${nf.format(p.price)}</td>
+<td class="num">${nf.format(p.subscribers)}</td>
+<td>${p.retired ? `<span class="tag off">Retirado</span>` : `<span class="tag on">A la venta</span>`}</td>
+</tr>`,
+        )
+        .join("")}</tbody></table></div>`;
+}
+
+export function planFields(p: { id?: unknown; name?: unknown; description?: unknown; price?: unknown }, isNew: boolean): string {
+    return `
+${isNew ? `<label>Id <input name="id" required pattern="[a-z0-9][a-z0-9\\-]{1,47}" maxlength="48" value="${esc(p.id)}" autocomplete="off"><small>Minúsculas, números y guiones. Va en el enlace y no se puede cambiar.</small></label>` : ""}
+<label>Nombre <input name="name" required maxlength="48" value="${esc(p.name)}"></label>
+<label>Qué incluye <input name="description" maxlength="280" value="${esc(p.description)}"><small>El usuario lo lee antes de suscribirse.</small></label>
+<label>Precio al mes <input name="price" required inputmode="numeric" pattern="[0-9]{1,9}" value="${esc(p.price)}"><small>En TBC. 100 TBC son 1 €.${isNew ? "" : " Solo vale para quien se suscriba a partir de ahora: los demás conservan el suyo."}</small></label>`;
 }
 
 export function perms(s: ServiceRow): string {
