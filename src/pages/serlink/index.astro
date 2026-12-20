@@ -1,32 +1,14 @@
 ---
-import ProjectPage, { type ProjectLink } from "../../layouts/ProjectPage.astro";
+import ProjectPage from "../../layouts/ProjectPage.astro";
 import Section from "../../components/Section.astro";
 import Features from "../../components/Features.astro";
 import Feature from "../../components/Feature.astro";
 import Steps from "../../components/Steps.astro";
 import Step from "../../components/Step.astro";
-
-const toc = {
-    funciones: "Qué hace",
-    conectar: "Conectar tu IA",
-};
-
-const connectCode = `claude mcp add --transport http serlink \\
-  https://serlink.theindiebrand.es/mcp \\
-  --header "Authorization: Bearer slk_…"`;
-
-const links: ProjectLink[] = [
-    { label: "Web", href: "https://serlink.theindiebrand.es", kind: "web", note: "Entrar con Discord" },
-    { label: "Código fuente", href: "https://github.com/TheIndieBrand/serlink", kind: "code", note: "Servidor en Rust y web" },
-    { label: "Guía para agentes", href: "https://serlink.theindiebrand.es/agent.txt", kind: "docs", note: "MCP, API y formato de las notas" },
-    { label: "Servidor de Discord", href: "https://discord.gg/NWwMAnqQg9", kind: "discord", note: "Servidor general de The Indie Brand" },
-];
-
-const sources = [
-    { label: "serlink.theindiebrand.es", href: "https://serlink.theindiebrand.es" },
-    { label: "Guía para agentes (llms.txt)", href: "https://serlink.theindiebrand.es/llms.txt" },
-    { label: "README de Serlink", href: "https://github.com/TheIndieBrand/serlink#readme" },
-];
+import Button from "../../components/Button.astro";
+import TocLink from "../../components/TocLink.astro";
+import ProjectLink from "../../components/ProjectLink.astro";
+import Source from "../../components/Source.astro";
 ---
 
 <ProjectPage
@@ -35,10 +17,12 @@ const sources = [
     audience="Quien toma notas en Markdown y quiere que su asistente de IA (Claude Code, Codex, Gemini, Cursor…) recuerde lo que ya habéis hablado."
     license="MIT"
     screenshotAlt="Portada de serlink.theindiebrand.es: fondo azul noche con estrellas, el titular «Tu segundo cerebro, y el de tu IA» con la última línea en dorado, el botón Iniciar sesión y debajo una nota de ejemplo llamada Bot de música."
-    links={links}
-    sources={sources}
-    toc={toc}
 >
+    <Fragment slot="actions">
+        <Button href="https://serlink.theindiebrand.es" variant="primary" icon="globe2" external>Abrir serlink.theindiebrand.es</Button>
+        <Button href="https://github.com/TheIndieBrand/serlink" icon="github" external>Código fuente</Button>
+    </Fragment>
+
     <Fragment slot="about">
         <p>
             Cada cuenta de The Indie Brand tiene su propio cerebro, separado del de las demás. Las notas son archivos .md normales en disco, sin formato propietario: si algún día te vas, tus notas ya están ahí.
@@ -48,7 +32,12 @@ const sources = [
         </p>
     </Fragment>
 
-    <Section id="funciones" title={toc.funciones}>
+    <Fragment slot="toc">
+        <TocLink href="#funciones">Qué hace</TocLink>
+        <TocLink href="#conectar">Conectar tu IA</TocLink>
+    </Fragment>
+
+    <Section id="funciones" title="Qué hace">
         <Features>
             <Feature title="Notas en Markdown">
                 Editor con vista previa y autoguardado, etiquetas, frontmatter y notas diarias a partir de una plantilla.
@@ -71,7 +60,7 @@ const sources = [
         </Features>
     </Section>
 
-    <Section id="conectar" title={toc.conectar} side>
+    <Section id="conectar" title="Conectar tu IA" side>
         <Steps>
             <Step title="Entra con Discord">
                 En serlink.theindiebrand.es. Tu cerebro empieza vacío.
@@ -79,9 +68,24 @@ const sources = [
             <Step title="Crea un token">
                 Desde el botón Tokens. Cópialo: solo se ve una vez.
             </Step>
-            <Step title="Dáselo a tu agente" code={connectCode}>
+            <Step title="Dáselo a tu agente" code={`claude mcp add --transport http serlink \\
+  https://serlink.theindiebrand.es/mcp \\
+  --header "Authorization: Bearer slk_…"`}>
                 En Claude Code, por ejemplo. La guía completa para agentes está en serlink.theindiebrand.es/agent.txt.
             </Step>
         </Steps>
     </Section>
+
+    <Fragment slot="links">
+        <ProjectLink href="https://serlink.theindiebrand.es" icon="globe2" note="Entrar con Discord">Web</ProjectLink>
+        <ProjectLink href="https://github.com/TheIndieBrand/serlink" icon="github" note="Servidor en Rust y web">Código fuente</ProjectLink>
+        <ProjectLink href="https://serlink.theindiebrand.es/agent.txt" icon="book" note="MCP, API y formato de las notas">Guía para agentes</ProjectLink>
+        <ProjectLink href="https://discord.gg/NWwMAnqQg9" icon="discord" note="Servidor general de The Indie Brand">Servidor de Discord</ProjectLink>
+    </Fragment>
+
+    <Fragment slot="sources">
+        <Source href="https://serlink.theindiebrand.es">serlink.theindiebrand.es</Source>
+        <Source href="https://serlink.theindiebrand.es/llms.txt">Guía para agentes (llms.txt)</Source>
+        <Source href="https://github.com/TheIndieBrand/serlink#readme">README de Serlink</Source>
+    </Fragment>
 </ProjectPage>

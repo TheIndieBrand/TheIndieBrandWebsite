@@ -1,0 +1,17 @@
+---
+import NewTab from "./NewTab.astro";
+import { host } from "../lib/projects";
+
+interface Props {
+    href: string;
+}
+const { href } = Astro.props;
+---
+
+<li>
+    <a href={href} target="_blank" rel="noopener" class="row-link group inline-flex min-h-11 flex-col justify-center py-1">
+        <span class="row-title addr text-fg">{host(href)}</span>
+        <span class="text-sm text-muted"><slot /></span>
+        <NewTab />
+    </a>
+</li>

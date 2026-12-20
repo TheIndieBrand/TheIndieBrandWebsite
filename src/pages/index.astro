@@ -2,43 +2,21 @@
 import Base from "../layouts/Base.astro";
 import Button from "../components/Button.astro";
 import Icon from "../components/Icon.astro";
-import NewTab from "../components/NewTab.astro";
-import Row from "../components/Row.astro";
 import Section from "../components/Section.astro";
 import DiscordCard from "../components/DiscordCard.astro";
-import Shot from "../components/Shot.astro";
 import Status from "../components/Status.astro";
-import TextLink from "../components/TextLink.astro";
 import { site } from "../data/site";
-import { STATUSES, destination, pageOf, projects, type Project, type ProjectId, type Status as ProjectStatus } from "../lib/projects";
+import { STATUSES, pageOf, projects, type Project } from "../lib/projects";
 import { ether, organization, website } from "../lib/seo";
-
-const summaries: Record<ProjectId, string> = {
-    amaya: "Asistente de programación con IA, al estilo de Claude Code, hecho por The Indie Brand. Aún sin versión pública.",
-    nagatoro: "Bot de Discord con IA y personalidad propia: conversa, bromea y pica, solo en los canales que le dejes. 1 € al mes por servidor.",
-    ubfb: "Universal Blacklist For Bots: blacklist pública y compartida de usuarios maliciosos de Discord, con revisión humana y apelaciones.",
-    dischord: "Lenguaje de programación con palabras en español que compila a JavaScript, con una capa para crear bots de Discord sobre Seyfert.",
-    spagency: "Bot gratuito de seguridad para servidores de Discord: antiraid, antibots, verificación, automoderación y registro de seguridad, con panel web. Código abierto.",
-    serlink: "Segundo cerebro en Markdown que compartes con tus agentes de IA: notas enlazadas, un grafo de ideas y un servidor MCP. Se entra con Discord.",
-    spaceflighter: "Minijuego experimental para Discord ambientado en el espacio, con galaxias, sistemas solares y planetas generados de forma procedimental.",
-};
-
-const groupTitles: Record<ProjectStatus, { id: string; title: string }> = {
-    Activo: { id: "activo", title: "Activos" },
-    "En desarrollo": { id: "en-desarrollo", title: "En desarrollo" },
-    Pausado: { id: "pausados", title: "Pausados" },
-};
+import ProjectGroup from "../components/ProjectGroup.astro";
+import ProjectItem from "../components/ProjectItem.astro";
+import Relation from "../components/Relation.astro";
+import CodeHome from "../components/CodeHome.astro";
 
 // within each status, projects with a screenshot go first
 const rank = (p: Project) => (p.screenshot ? 0 : 1);
-const all: readonly (Project & { id: ProjectId })[] = projects;
-const groups = STATUSES.map((status) => ({
-    status,
-    ...groupTitles[status],
-    items: all.filter((p) => p.status === status).sort((a, b) => rank(a) - rank(b)),
-})).filter((g) => g.items.length > 0);
-
-const index = groups.flatMap((g) => g.items);
+const all: readonly Project[] = projects;
+const index = [...all].sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || rank(a) - rank(b));
 // one column per project on desktop; on 2 and 3 columns the last one stretches to fill the row
 const n = index.length;
 const lastSpan = [
@@ -46,39 +24,9 @@ const lastSpan = [
     n % 3 === 1 ? "sm:col-span-3" : n % 3 === 2 ? "sm:col-span-2" : "sm:col-span-1",
     "lg:col-span-1",
 ].join(" ");
-
-const description =
-    "Bots de Discord, una blacklist compartida y DisChord, un lenguaje para programar bots en español. Los proyectos de The Indie Brand, hechos por ether.";
-
-const links = [
-    {
-        from: "SP Agency",
-        verb: "consulta",
-        to: "UBFB",
-        text: "SP Agency consulta la blacklist de UBFB cada vez que alguien entra en un servidor: lo marca o lo banea según la configuración, y a un bot de la lista lo banea siempre.",
-    },
-    {
-        from: "Amaya",
-        verb: "dentro de",
-        to: "DisChord Code Studio",
-        text: "El panel de IA de DisChord Code Studio es una implementación de Amaya dentro del editor: lee y edita los archivos del proyecto y pide permiso antes de cambiar nada.",
-    },
-    {
-        from: "DisChord",
-        verb: "compila a",
-        to: "Seyfert",
-        text: "Los bots escritos en DisChord se compilan a código Seyfert, el mismo framework de TypeScript con el que están hechos SP Agency, el bot de UBFB y Spaceflighter.",
-    },
-];
-
-const code = [
-    { label: "github.com/TheIndieBrand", href: site.githubOrg, text: "UBFB, Serlink y las webs de los proyectos" },
-    { label: "github.com/DisChord-Org", href: site.dischordOrg, text: "DisChord: compilador, CLI, editor y librerías" },
-    { label: "github.com/devEthan6737", href: site.github, text: "SP Agency, Spaceflighter y trabajos personales de ether" },
-];
 ---
 
-<Base title="The Indie Brand: bots, herramientas y un lenguaje para Discord" description={description} schema={[organization(), website(), ether()]}>
+<Base title="The Indie Brand: bots, herramientas y un lenguaje para Discord" description="Bots de Discord, una blacklist compartida y DisChord, un lenguaje para programar bots en español. Los proyectos de The Indie Brand, hechos por ether." schema={[organization(), website(), ether()]}>
     <section id="que-es" aria-labelledby="que-es-titulo" class="pt-14 sm:pt-24">
         <h1 id="que-es-titulo" class="display max-w-[18ch] text-[clamp(2.5rem,6.2vw,4.75rem)]">Bots, herramientas y un lenguaje para Discord</h1>
         <p class="mt-6 max-w-[52ch] text-lg leading-relaxed text-muted sm:text-xl">
@@ -110,46 +58,33 @@ const code = [
     </section>
 
     <Section id="proyectos" title="Proyectos" size="lg">
-        {groups.map((g) => (
-            <div role="group" aria-labelledby={`grupo-${g.id}`} class="mt-12 first:mt-0">
-                <h3 id={`grupo-${g.id}`} class="border-b border-line pb-3 font-medium">
-                    <Status status={g.status} label={g.title} class="text-muted" />
-                </h3>
-                <ul>
-                    {g.items.map((p) => {
-                        const href = pageOf(p);
-                        return p.screenshot ? (
-                            <li class="grid gap-8 border-b border-line py-8 sm:py-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-14">
-                                <div>
-                                    <h4 class="text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">{p.name}</h4>
-                                    <p class="mt-1 text-muted">{p.type}</p>
-                                    <p class="mt-5 max-w-[38ch] text-lg leading-snug">{summaries[p.id]}</p>
-                                    <ul class="mt-6 flex flex-wrap gap-x-6 gap-y-0">
-                                        <li>
-                                            <TextLink href={href}>Ficha de {p.name}</TextLink>
-                                        </li>
-                                        {p.url && (
-                                            <li>
-                                                <TextLink href={p.url} muted><span class="addr text-inherit">{destination(p.url)}</span></TextLink>
-                                            </li>
-                                        )}
-                                    </ul>
-                                </div>
-                                <Shot
-                                    src={p.screenshot}
-                                    href={href}
-                                    widths={[520, 780, 1040]}
-                                    sizes="(min-width: 64rem) 40rem, 100vw"
-                                    loading="lazy"
-                                />
-                            </li>
-                        ) : (
-                            <Row href={href} icon={p.icon} title={p.name} subtitle={p.type} description={summaries[p.id]} addr={destination(href)} heading="h4" />
-                        );
-                    })}
-                </ul>
-            </div>
-        ))}
+        <ProjectGroup id="grupo-activo" status="Activo" title="Activos">
+            <ProjectItem id="nagatoro">
+                Bot de Discord con IA y personalidad propia: conversa, bromea y pica, solo en los canales que le dejes. 1 € al mes por servidor.
+            </ProjectItem>
+            <ProjectItem id="ubfb">
+                Universal Blacklist For Bots: blacklist pública y compartida de usuarios maliciosos de Discord, con revisión humana y apelaciones.
+            </ProjectItem>
+            <ProjectItem id="spagency">
+                Bot gratuito de seguridad para servidores de Discord: antiraid, antibots, verificación, automoderación y registro de seguridad, con panel web. Código abierto.
+            </ProjectItem>
+            <ProjectItem id="serlink">
+                Segundo cerebro en Markdown que compartes con tus agentes de IA: notas enlazadas, un grafo de ideas y un servidor MCP. Se entra con Discord.
+            </ProjectItem>
+        </ProjectGroup>
+        <ProjectGroup id="grupo-en-desarrollo" status="En desarrollo" title="En desarrollo">
+            <ProjectItem id="dischord">
+                Lenguaje de programación con palabras en español que compila a JavaScript, con una capa para crear bots de Discord sobre Seyfert.
+            </ProjectItem>
+            <ProjectItem id="amaya">
+                Asistente de programación con IA, al estilo de Claude Code, hecho por The Indie Brand. Aún sin versión pública.
+            </ProjectItem>
+        </ProjectGroup>
+        <ProjectGroup id="grupo-pausados" status="Pausado" title="Pausados">
+            <ProjectItem id="spaceflighter">
+                Minijuego experimental para Discord ambientado en el espacio, con galaxias, sistemas solares y planetas generados de forma procedimental.
+            </ProjectItem>
+        </ProjectGroup>
     </Section>
 
     <Section id="discord" title="Servidor de Discord" size="lg" side>
@@ -158,16 +93,15 @@ const code = [
 
     <Section id="como-encajan" title="Cómo encajan los proyectos" size="lg">
         <ul class="-mt-3">
-            {links.map((l) => (
-                <li class="grid gap-x-10 gap-y-2 border-b border-line py-5 sm:grid-cols-[15rem_minmax(0,1fr)]">
-                    <p class="flex flex-wrap content-start items-center gap-x-2 font-semibold">
-                        {l.from}
-                        <Icon name="arrow-right" class="size-3.5 text-muted" label={l.verb} />
-                        {l.to}
-                    </p>
-                    <p class="max-w-[60ch] text-muted">{l.text}</p>
-                </li>
-            ))}
+            <Relation from="SP Agency" verb="consulta" to="UBFB">
+                SP Agency consulta la blacklist de UBFB cada vez que alguien entra en un servidor: lo marca o lo banea según la configuración, y a un bot de la lista lo banea siempre.
+            </Relation>
+            <Relation from="Amaya" verb="dentro de" to="DisChord Code Studio">
+                El panel de IA de DisChord Code Studio es una implementación de Amaya dentro del editor: lee y edita los archivos del proyecto y pide permiso antes de cambiar nada.
+            </Relation>
+            <Relation from="DisChord" verb="compila a" to="Seyfert">
+                Los bots escritos en DisChord se compilan a código Seyfert, el mismo framework de TypeScript con el que están hechos SP Agency, el bot de UBFB y Spaceflighter.
+            </Relation>
         </ul>
     </Section>
 
@@ -200,15 +134,9 @@ const code = [
                     <dt class="text-sm text-muted">Dónde está el código</dt>
                     <dd class="mt-1">
                         <ul>
-                            {code.map((c) => (
-                                <li>
-                                    <a href={c.href} target="_blank" rel="noopener" class="row-link group inline-flex min-h-11 flex-col justify-center py-1">
-                                        <span class="row-title addr text-fg">{c.label}</span>
-                                        <span class="text-sm text-muted">{c.text}</span>
-                                        <NewTab />
-                                    </a>
-                                </li>
-                            ))}
+                            <CodeHome href={site.githubOrg}>UBFB, Serlink y las webs de los proyectos</CodeHome>
+                            <CodeHome href={site.dischordOrg}>DisChord: compilador, CLI, editor y librerías</CodeHome>
+                            <CodeHome href={site.github}>SP Agency, Spaceflighter y trabajos personales de ether</CodeHome>
                         </ul>
                     </dd>
                 </div>

@@ -6,44 +6,10 @@ import CodeBlock from "../components/CodeBlock.astro";
 import NewTab from "../components/NewTab.astro";
 import { site } from "../data/site";
 import { breadcrumbs } from "../lib/seo";
+import ApiRoute from "../components/ApiRoute.astro";
+import Definition from "../components/Definition.astro";
 
 // public docs of the TBC api (src/server/tbc/api.ts), keep them in sync
-const base = "https://theindiebrand.es/api/tbc";
-
-const balance = `curl ${base}/users/ID_DE_DISCORD \\
-  -H "Authorization: Bearer $TBC_KEY"
-
-# {"id":"ID_DE_DISCORD","balance":1075}`;
-
-const charge = `curl -X POST ${base}/users/ID_DE_DISCORD/charge \\
-  -H "Authorization: Bearer $TBC_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{"amount": 100, "reason": "suscripción mensual", "reference": "sub-8841-2026-12"}'
-
-# {"id":"ID_DE_DISCORD","balance":975,"applied":true}`;
-
-const routes = [
-    ["GET", "/users/:id", "Leer", "Saldo del usuario. Si no existe, 0."],
-    ["POST", "/users/:id/charge", "Cobrar", "Resta TBC. Nunca deja el saldo por debajo de 0."],
-    ["POST", "/users/:id/credit", "Abonar", "Suma TBC. Da de alta al usuario si no existía."],
-];
-
-const fields = [
-    ["amount", "Entero mayor que 0, también al cobrar."],
-    ["reason", "De 1 a 64 caracteres. El usuario lo ve en su perfil."],
-    ["reference", "Obligatoria. De 1 a 80 caracteres: letras sin tilde, números y . _ : -"],
-];
-
-const errors = [
-    ["400", "Datos o id no válidos."],
-    ["401", "Falta la clave, no existe o está revocada."],
-    ["402", "Saldo insuficiente. Incluye el saldo actual en balance."],
-    ["403", "La clave no tiene ese permiso o el servicio está desactivado."],
-    ["404, 405", "Ruta o método equivocados."],
-    ["409", "Esa reference ya se usó con otra cantidad."],
-    ["422", "Supera el máximo por movimiento del servicio."],
-    ["5xx", "Fallo nuestro. Reintenta con la misma reference."],
-];
 
 const term = "font-mono text-[0.8125rem] font-medium";
 ---
@@ -64,33 +30,34 @@ const term = "font-mono text-[0.8125rem] font-medium";
             <p>Cada servicio usa su propia clave, que empieza por <code class={term}>tibk_</code>. Las da ether; si necesitas una, pídela en el <a class="link" href={site.discord} target="_blank" rel="noopener">servidor de Discord<NewTab /></a>.</p>
             <p>Va en la cabecera <code class={term}>Authorization</code> de cada petición. Guárdala en el servidor, en una variable de entorno: nunca en el código ni en el navegador.</p>
             <p>Los usuarios se identifican por su id de Discord, siempre como texto. En un número de JavaScript pierde las últimas cifras.</p>
-            <CodeBlock code={balance} lang="bash" label="Leer un saldo" />
+            <CodeBlock code={`curl https://theindiebrand.es/api/tbc/users/ID_DE_DISCORD \\
+  -H "Authorization: Bearer $TBC_KEY"
+
+# {"id":"ID_DE_DISCORD","balance":1075}`} lang="bash" label="Leer un saldo" />
         </div>
     </Section>
 
     <Section id="rutas" title="Rutas" side>
-        <p class="text-muted">Todas cuelgan de <code class="font-mono text-[0.8125rem] [overflow-wrap:anywhere] text-fg">{base}</code></p>
+        <p class="text-muted">Todas cuelgan de <code class="font-mono text-[0.8125rem] [overflow-wrap:anywhere] text-fg">https://theindiebrand.es/api/tbc</code></p>
         <ul class="mt-4 border-t border-line">
-            {routes.map(([method, path, perm, text]) => (
-                <li class="grid gap-x-6 gap-y-1 border-b border-line py-4 md:grid-cols-[17rem_minmax(0,1fr)_auto]">
-                    <code class={`${term} [overflow-wrap:anywhere]`}><span class="text-muted">{method}</span> {path}</code>
-                    <span>{text}</span>
-                    <span class="text-sm text-muted">Permiso: {perm.toLowerCase()}</span>
-                </li>
-            ))}
+            <ApiRoute method="GET" path="/users/:id" permission="leer">Saldo del usuario. Si no existe, 0.</ApiRoute>
+            <ApiRoute method="POST" path="/users/:id/charge" permission="cobrar">Resta TBC. Nunca deja el saldo por debajo de 0.</ApiRoute>
+            <ApiRoute method="POST" path="/users/:id/credit" permission="abonar">Suma TBC. Da de alta al usuario si no existía.</ApiRoute>
         </ul>
     </Section>
 
     <Section id="mover" title="Cobrar y abonar" side>
         <div class="max-w-[68ch]">
-            <CodeBlock code={charge} lang="bash" label="Cobrar 100 TBC" />
+            <CodeBlock code={`curl -X POST https://theindiebrand.es/api/tbc/users/ID_DE_DISCORD/charge \\
+  -H "Authorization: Bearer $TBC_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"amount": 100, "reason": "suscripción mensual", "reference": "sub-8841-2026-12"}'
+
+# {"id":"ID_DE_DISCORD","balance":975,"applied":true}`} lang="bash" label="Cobrar 100 TBC" />
             <dl class="mt-8 border-t border-line">
-                {fields.map(([name, text]) => (
-                    <div class="grid gap-x-6 gap-y-1 border-b border-line py-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
-                        <dt class={term}>{name}</dt>
-                        <dd>{text}</dd>
-                    </div>
-                ))}
+                <Definition term="amount" mono>Entero mayor que 0, también al cobrar.</Definition>
+                <Definition term="reason" mono>De 1 a 64 caracteres. El usuario lo ve en su perfil.</Definition>
+                <Definition term="reference" mono>Obligatoria. De 1 a 80 caracteres: letras sin tilde, números y . _ : -</Definition>
             </dl>
             <p class="mt-6">Pide confirmación al usuario antes de cobrarle, con la cantidad a la vista. La API no le pregunta.</p>
         </div>
@@ -107,12 +74,14 @@ const term = "font-mono text-[0.8125rem] font-medium";
     <Section id="errores" title="Errores" side>
         <p>Siempre llegan como <code class={term}>{'{"error": "…"}'}</code>.</p>
         <dl class="mt-4 max-w-[68ch] border-t border-line">
-            {errors.map(([code, text]) => (
-                <div class="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-6 border-b border-line py-3">
-                    <dt class={term}>{code}</dt>
-                    <dd>{text}</dd>
-                </div>
-            ))}
+            <Definition term="400" mono short>Datos o id no válidos.</Definition>
+            <Definition term="401" mono short>Falta la clave, no existe o está revocada.</Definition>
+            <Definition term="402" mono short>Saldo insuficiente. Incluye el saldo actual en balance.</Definition>
+            <Definition term="403" mono short>La clave no tiene ese permiso o el servicio está desactivado.</Definition>
+            <Definition term="404, 405" mono short>Ruta o método equivocados.</Definition>
+            <Definition term="409" mono short>Esa reference ya se usó con otra cantidad.</Definition>
+            <Definition term="422" mono short>Supera el máximo por movimiento del servicio.</Definition>
+            <Definition term="5xx" mono short>Fallo nuestro. Reintenta con la misma reference.</Definition>
         </dl>
     </Section>
 </Base>

@@ -1,0 +1,11 @@
+---
+interface Props {
+    title: string;
+}
+const { title } = Astro.props;
+---
+
+<div>
+    <dt class="text-sm text-muted">{title}</dt>
+    <dd class="mt-1 leading-relaxed"><slot /></dd>
+</div>

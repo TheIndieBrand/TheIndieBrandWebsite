@@ -1,0 +1,15 @@
+---
+interface Props {
+    title?: string;
+}
+const { title } = Astro.props;
+---
+
+<tbody class="max-sm:block">
+    {title && (
+        <tr class="max-sm:block">
+            <th scope="rowgroup" colspan="2" class="pt-7 pb-2 text-left text-sm font-semibold max-sm:block">{title}</th>
+        </tr>
+    )}
+    <slot />
+</tbody>

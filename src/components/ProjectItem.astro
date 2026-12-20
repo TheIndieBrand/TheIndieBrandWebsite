@@ -1,0 +1,36 @@
+---
+import Row from "./Row.astro";
+import Shot from "./Shot.astro";
+import TextLink from "./TextLink.astro";
+import { destination, getProject, pageOf, type ProjectId } from "../lib/projects";
+
+interface Props {
+    id: ProjectId;
+}
+const { id } = Astro.props;
+const p = getProject(id);
+const href = pageOf(p);
+---
+
+{p.screenshot ? (
+    <li class="grid gap-8 border-b border-line py-8 sm:py-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-14">
+        <div>
+            <h4 class="text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">{p.name}</h4>
+            <p class="mt-1 text-muted">{p.type}</p>
+            <p class="mt-5 max-w-[38ch] text-lg leading-snug"><slot /></p>
+            <ul class="mt-6 flex flex-wrap gap-x-6 gap-y-0">
+                <li>
+                    <TextLink href={href}>Ficha de {p.name}</TextLink>
+                </li>
+                {p.url && (
+                    <li>
+                        <TextLink href={p.url} muted><span class="addr text-inherit">{destination(p.url)}</span></TextLink>
+                    </li>
+                )}
+            </ul>
+        </div>
+        <Shot src={p.screenshot} href={href} widths={[520, 780, 1040]} sizes="(min-width: 64rem) 40rem, 100vw" loading="lazy" />
+    </li>
+) : (
+    <Row href={href} icon={p.icon} title={p.name} subtitle={p.type} addr={destination(href)} heading="h4"><slot /></Row>
+)}

@@ -1,33 +1,15 @@
 ---
 import { getImage } from "astro:assets";
 import Base from "./Base.astro";
-import Button from "../components/Button.astro";
 import Icon from "../components/Icon.astro";
-import NewTab from "../components/NewTab.astro";
 import Row from "../components/Row.astro";
 import Section from "../components/Section.astro";
 import Shot from "../components/Shot.astro";
 import Sources from "../components/Sources.astro";
 import Status from "../components/Status.astro";
-import type { IconName } from "../lib/icons";
-import { getProject, host, isExternal, pageOf, projects, type ProjectId } from "../lib/projects";
+import TocLink from "../components/TocLink.astro";
+import { getProject, host, pageOf, projects, type ProjectId } from "../lib/projects";
 import { breadcrumbs, metaDescription, softwareApp } from "../lib/seo";
-
-const kindIcons = {
-    web: "globe2",
-    code: "github",
-    docs: "book",
-    download: "download",
-    package: "box-seam",
-    discord: "discord",
-} satisfies Record<string, IconName>;
-
-export interface ProjectLink {
-    label: string;
-    href: string;
-    kind: keyof typeof kindIcons;
-    note?: string;
-}
 
 interface Props {
     id: ProjectId;
@@ -36,17 +18,10 @@ interface Props {
     audience?: string;
     license?: string;
     screenshotAlt?: string;
-    // the first two are also the header buttons
-    links: ProjectLink[];
-    sources: { label: string; href: string }[];
-    // section id => title
-    toc: Record<string, string>;
 }
 
-const { id, lede, stage, audience, license, screenshotAlt = "", links, sources, toc } = Astro.props;
+const { id, lede, stage, audience, license, screenshotAlt = "" } = Astro.props;
 const project = getProject(id);
-const [primary, secondary] = links;
-const index = Object.entries({ ...toc, enlaces: "Enlaces" });
 const path = pageOf(project);
 
 const shotImage = project.screenshot ? await getImage({ src: project.screenshot, width: 1200, format: "jpg", quality: 82 }) : undefined;
@@ -83,16 +58,7 @@ const schema = [
         <h1 class="display mt-3 text-[clamp(2.75rem,8vw,5rem)]">{project.name}</h1>
         <p class="mt-5 max-w-[50ch] text-lg leading-snug sm:text-xl">{lede}</p>
         <div class="mt-8 flex flex-wrap gap-3">
-            {primary && (
-                <Button href={primary.href} variant="primary" icon={kindIcons[primary.kind]} external={isExternal(primary.href)}>
-                    {primary.kind === "web" ? `Abrir ${host(primary.href)}` : primary.label}
-                </Button>
-            )}
-            {secondary && (
-                <Button href={secondary.href} icon={kindIcons[secondary.kind]} external={isExternal(secondary.href)}>
-                    {secondary.label}
-                </Button>
-            )}
+            <slot name="actions" />
         </div>
     </header>
 
@@ -106,18 +72,13 @@ const schema = [
             <div class="mt-6 grid max-w-[62ch] gap-4 text-lg leading-relaxed">
                 <slot name="about" />
             </div>
-            {index.length > 1 && (
-                <nav aria-label="En esta página" class="mt-10">
-                    <h3 class="text-sm text-muted">En esta página</h3>
-                    <ul class="mt-2 flex flex-wrap gap-x-5 gap-y-0">
-                        {index.map(([anchor, title]) => (
-                            <li>
-                                <a href={`#${anchor}`} class="link inline-flex min-h-11 items-center">{title}</a>
-                            </li>
-                        ))}
-                    </ul>
-                </nav>
-            )}
+            <nav aria-label="En esta página" class="mt-10">
+                <h3 class="text-sm text-muted">En esta página</h3>
+                <ul class="mt-2 flex flex-wrap gap-x-5 gap-y-0">
+                    <slot name="toc" />
+                    <TocLink href="#enlaces">Enlaces</TocLink>
+                </ul>
+            </nav>
         </div>
         <aside aria-label="Datos del proyecto" class="lg:border-l lg:border-line lg:pl-8">
             <dl class="grid gap-5">
@@ -151,27 +112,9 @@ const schema = [
 
     <Section id="enlaces" title="Enlaces" side>
         <ul>
-            {links.map((link) => (
-                <li class="border-b border-line first:border-t-0 last:border-b-0">
-                    <a
-                        href={link.href}
-                        target={isExternal(link.href) ? "_blank" : undefined}
-                        rel={isExternal(link.href) ? "noopener" : undefined}
-                        class="row-link grid min-h-14 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 py-3"
-                    >
-                        <Icon name={kindIcons[link.kind]} class="size-4 text-muted" />
-                        <span class="min-w-0">
-                            <span class="row-title font-medium">{link.label}</span>
-                            <span class="addr block truncate">{host(link.href)}</span>
-                            {link.note && <span class="block text-sm text-muted">{link.note}</span>}
-                        </span>
-                        <Icon name="arrow-up-right" class="row-arrow size-3.5 text-muted" />
-                        {isExternal(link.href) && <NewTab />}
-                    </a>
-                </li>
-            ))}
+            <slot name="links" />
         </ul>
-        <Sources sources={sources} />
+        <Sources><slot name="sources" /></Sources>
     </Section>
 
     <Section id="otros" title="Otros proyectos" side>

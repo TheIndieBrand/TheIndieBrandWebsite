@@ -1,0 +1,30 @@
+---
+import Status from "./Status.astro";
+import TextLink from "./TextLink.astro";
+import { getProject, pageOf, type ProjectId } from "../lib/projects";
+
+interface Props {
+    id: ProjectId;
+    tag: string;
+    code: string;
+}
+const { id, tag, code } = Astro.props;
+const project = getProject(id);
+---
+
+<li class="grid gap-x-12 gap-y-4 border-b border-line py-8 last:border-b-0 last:pb-0 sm:py-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+    <div>
+        <h3 class="text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">{project.name}</h3>
+        <p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
+            {tag}
+            <Status status={project.status} />
+        </p>
+    </div>
+    <div>
+        <p class="max-w-[46ch] text-lg leading-snug"><slot /></p>
+        <ul class="mt-5 flex flex-wrap gap-x-6 gap-y-1">
+            <li><TextLink href={code} icon="github">Código fuente</TextLink></li>
+            <li><TextLink href={pageOf(project)}>Ficha del proyecto</TextLink></li>
+        </ul>
+    </div>
+</li>

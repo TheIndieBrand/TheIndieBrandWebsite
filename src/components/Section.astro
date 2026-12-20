@@ -14,7 +14,7 @@ const { id, title, lede, side = false, size = "md", class: className } = Astro.p
     id={id}
     aria-labelledby={`${id}-titulo`}
     class:list={["mt-20 border-t border-line pt-6 sm:mt-28", side && size === "md" && "lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12",
-        // Título grande al lado: el contenido se lleva algo más de la mitad del ancho.
+        // large title next to it: the content gets a bit more than half the width
         side && size === "lg" && "lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-14",
         className]}
 >

@@ -1,0 +1,14 @@
+---
+interface Props {
+    term: string;
+    mono?: boolean;
+    // keeps both columns on mobile
+    short?: boolean;
+}
+const { term, mono = false, short = false } = Astro.props;
+---
+
+<div class:list={["grid gap-x-6 border-b border-line py-3", short ? "grid-cols-[6rem_minmax(0,1fr)]" : "gap-y-1 sm:grid-cols-[8rem_minmax(0,1fr)]"]}>
+    <dt class:list={["font-medium", mono && "font-mono text-[0.8125rem]"]}>{term}</dt>
+    <dd><slot /></dd>
+</div>

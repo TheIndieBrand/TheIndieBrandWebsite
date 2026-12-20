@@ -5,15 +5,9 @@ import Section from "../components/Section.astro";
 import NewTab from "../components/NewTab.astro";
 import { site } from "../data/site";
 import { breadcrumbs } from "../lib/seo";
+import Definition from "../components/Definition.astro";
 
 // describes what the site, LoginServer and nginx really store. if that changes, update this and the date
-const providers = [
-    ["Discord", "Inicio de sesión. Tu navegador también carga de Discord tu avatar."],
-    ["Google Fonts", "Tipografía de la web. Google recibe la IP de tu navegador al cargarla."],
-    ["Cloudflare", "Dominio y tráfico de algunas direcciones, como la de inicio de sesión."],
-    ["Alojamiento", "El servidor alquilado donde están la web y la base de datos."],
-    ["Stripe", "Pago de los TBC."],
-];
 const stack = "grid max-w-[68ch] gap-4";
 const list = "grid list-disc gap-2 pl-5";
 ---
@@ -76,12 +70,11 @@ const list = "grid list-disc gap-2 pl-5";
         <div class="max-w-[68ch]">
             <p>No vendemos tus datos. Intervienen estos proveedores:</p>
             <dl class="mt-4 border-t border-line">
-                {providers.map(([name, text]) => (
-                    <div class="grid gap-x-6 gap-y-1 border-b border-line py-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
-                        <dt class="font-medium">{name}</dt>
-                        <dd>{text}</dd>
-                    </div>
-                ))}
+                <Definition term="Discord">Inicio de sesión. Tu navegador también carga de Discord tu avatar.</Definition>
+                <Definition term="Google Fonts">Tipografía de la web. Google recibe la IP de tu navegador al cargarla.</Definition>
+                <Definition term="Cloudflare">Dominio y tráfico de algunas direcciones, como la de inicio de sesión.</Definition>
+                <Definition term="Alojamiento">El servidor alquilado donde están la web y la base de datos.</Definition>
+                <Definition term="Stripe">Pago de los TBC.</Definition>
             </dl>
             <p class="mt-6">Los servicios de The Indie Brand que aceptan TBC pueden consultar tu saldo, cobrarte o abonarte con tu id de Discord.</p>
             <p class="mt-4">Algunos de estos proveedores son de Estados Unidos y pueden tratar datos allí, con las garantías que recoge cada uno en su política.</p>

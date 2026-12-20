@@ -1,0 +1,32 @@
+---
+import Icon from "./Icon.astro";
+import NewTab from "./NewTab.astro";
+import type { IconName } from "../lib/icons";
+import { host, isExternal } from "../lib/projects";
+
+interface Props {
+    href: string;
+    icon: IconName;
+    note?: string;
+}
+const { href, icon, note } = Astro.props;
+const external = isExternal(href);
+---
+
+<li class="border-b border-line first:border-t-0 last:border-b-0">
+    <a
+        href={href}
+        target={external ? "_blank" : undefined}
+        rel={external ? "noopener" : undefined}
+        class="row-link grid min-h-14 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 py-3"
+    >
+        <Icon name={icon} class="size-4 text-muted" />
+        <span class="min-w-0">
+            <span class="row-title font-medium"><slot /></span>
+            <span class="addr block truncate">{host(href)}</span>
+            {note && <span class="block text-sm text-muted">{note}</span>}
+        </span>
+        <Icon name="arrow-up-right" class="row-arrow size-3.5 text-muted" />
+        {external && <NewTab />}
+    </a>
+</li>

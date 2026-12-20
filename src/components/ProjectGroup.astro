@@ -1,0 +1,20 @@
+---
+import Status from "./Status.astro";
+import type { Status as ProjectStatus } from "../lib/projects";
+
+interface Props {
+    id: string;
+    status: ProjectStatus;
+    title: string;
+}
+const { id, status, title } = Astro.props;
+---
+
+<div role="group" aria-labelledby={id} class="mt-12 first:mt-0">
+    <h3 id={id} class="border-b border-line pb-3 font-medium">
+        <Status status={status} label={title} class="text-muted" />
+    </h3>
+    <ul>
+        <slot />
+    </ul>
+</div>

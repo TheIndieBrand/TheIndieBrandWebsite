@@ -1,0 +1,37 @@
+---
+import Icon from "./Icon.astro";
+import NewTab from "./NewTab.astro";
+import { isExternal } from "../lib/projects";
+
+interface Props {
+    href: string;
+}
+const { href } = Astro.props;
+const external = isExternal(href);
+const path = Astro.url.pathname.replace(/\/$/, "");
+---
+
+<li class="max-sm:[.js_&]:border-b max-sm:[.js_&]:border-line max-sm:[.js_&]:last:border-b-0">
+    <a
+        href={href}
+        target={external ? "_blank" : undefined}
+        rel={external ? "noopener" : undefined}
+        aria-current={path === href.replace(/\/$/, "") ? "page" : undefined}
+        class="group/nav flex min-h-11 items-center justify-between gap-1.5 px-3 text-muted transition-colors hover:text-fg aria-[current=page]:font-medium aria-[current=page]:text-fg max-sm:[.js_&]:px-0 max-sm:[.js_&]:py-2 max-sm:[.js_&]:text-lg max-sm:[.js_&]:text-fg"
+    >
+        <span class="nav-label"><slot /></span>
+        {external && <Icon name="arrow-up-right" class="size-3 opacity-70 max-sm:[.js_&]:hidden" />}
+        {external && <NewTab />}
+        <Icon name={external ? "arrow-up-right" : "arrow-right"} class="hidden size-4 text-muted max-sm:[.js_&]:block max-sm:[.js_&]:group-aria-[current=page]/nav:hidden" />
+        <span aria-hidden="true" class="hidden text-sm font-normal text-muted max-sm:[.js_&]:group-aria-[current=page]/nav:inline">Estás aquí</span>
+    </a>
+</li>
+
+<style>
+    [aria-current="page"] .nav-label {
+        text-decoration-line: underline;
+        text-decoration-color: var(--color-accent);
+        text-decoration-thickness: 2px;
+        text-underline-offset: 6px;
+    }
+</style>

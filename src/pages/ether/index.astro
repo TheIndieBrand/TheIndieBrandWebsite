@@ -4,49 +4,11 @@ import PageHeader from "../../components/PageHeader.astro";
 import Section from "../../components/Section.astro";
 import Button from "../../components/Button.astro";
 import Row from "../../components/Row.astro";
-import Status from "../../components/Status.astro";
-import TextLink from "../../components/TextLink.astro";
 import TimelineItem from "../../components/TimelineItem.astro";
 import { site } from "../../data/site";
-import { getProject, host, pageOf, type ProjectId } from "../../lib/projects";
 import { breadcrumbs, ether } from "../../lib/seo";
-
-type Work = { name: string; tag: string; desc: string; href: string; project?: ProjectId };
-
-// `project` links the card to its status and page on this site
-const featured: Work[] = [
-    { project: "spagency", name: "SP Agency", tag: "Bot de Discord", desc: "Bot de seguridad para servidores: antiraid, antibots, verificación, tickets y logs. Código abierto (BSD-3).", href: "https://github.com/devEthan6737/SPAgency" },
-    { project: "dischord", name: "DisChord", tag: "Lenguaje", desc: "Lenguaje con palabras en español que compila a JavaScript, con una capa para bots de Discord sobre Seyfert. Con CLI, editor de escritorio y librerías propias.", href: "https://github.com/DisChord-Org/DisChord" },
-    { project: "spaceflighter", name: "Spaceflighter", tag: "Juego para Discord", desc: "Minijuego experimental con generación procedimental de galaxias, sistemas solares y planetas.", href: "https://github.com/devEthan6737/spaceflighter" },
-];
-
-const more: Work[] = [
-    { name: "DeepCommits", tag: "Extensión de VS Code", desc: "Genera commits automáticamente con la API de DeepSeek.", href: "https://github.com/devEthan6737/deepcommits" },
-    { name: "saucebot", tag: "Bot de Telegram", desc: "Controla tu despensa y sugiere qué cocinar, con LangChain.", href: "https://github.com/devEthan6737/saucebot" },
-    { name: "trash-remover", tag: "CLI", desc: "Limpiador de basura para terminal, con confirmación por archivo.", href: "https://github.com/devEthan6737/trash-remover" },
-    { name: "OdooInstaller", tag: "Bash", desc: "Instalador automático de Odoo para Ubuntu 24.04.", href: "https://github.com/devEthan6737/OdooInstaller" },
-    { name: "MiniCraft", tag: "Juego", desc: "Mi primer juego hecho con Godot.", href: "https://etherener.itch.io/minicraft" },
-];
-
-const withBrand = featured.map((w) => ({ ...w, data: w.project ? getProject(w.project) : undefined }));
-
-// from ether's cv: no phone, email, city or full name
-const skills = [
-    { title: "Lenguajes", items: "TypeScript y JavaScript (nivel alto), Java y Python (en DAM y en proyectos), Rust y Lua (puntual)" },
-    { title: "Backend y datos", items: "Node.js, Express, Spring Boot (en DAM), SQLite, MariaDB, PostgreSQL, MongoDB" },
-    { title: "Frontend y escritorio", items: "Astro, Tailwind CSS, Electron, Tauri" },
-    { title: "Bots", items: "Discord.js, Seyfert, Eris, Hoshimi" },
-    { title: "IA y automatización", items: "LangChain, n8n, Make, modelos de agente" },
-    { title: "Sistemas y redes", items: "Debian 12 (uso habitual), Cisco Packet Tracer, AWS" },
-    { title: "Metodologías y DevOps", items: "Git y GitHub, Scrum y Trello, Docker, automatización de despliegues" },
-    { title: "Idiomas", items: "Español (nativo), inglés (B2)" },
-];
-
-const education = [
-    { title: "CFGS Desarrollo de Aplicaciones Multiplataforma (DAM)", place: "Salesianos Cádiz San Ignacio · 2.º curso, en curso", period: "2025 – 2027" },
-    { title: "CFGM Sistemas Microinformáticos y Redes (SMR)", place: "IES Nuestra Señora de los Remedios", period: "2023 – 2025" },
-];
-const certifications = ["AWS Academy", "Cisco CCNA v7: Introducción a Redes (2024)"];
+import FeaturedWork from "../../components/FeaturedWork.astro";
+import Fact from "../../components/Fact.astro";
 ---
 
 <Base title="ether: portfolio de desarrollador · The Indie Brand" description="Portfolio de ether, desarrollador y fundador de The Indie Brand: bots de Discord, herramientas de terminal y juegos." ogType="profile" schema={[ether(), breadcrumbs("ether", "/ether/")]}>
@@ -60,30 +22,35 @@ const certifications = ["AWS Academy", "Cisco CCNA v7: Introducción a Redes (20
 
     <Section id="destacados" title="Destacados">
         <ol class="-mt-8">
-            {withBrand.map((w) => (
-                <li class="grid gap-x-12 gap-y-4 border-b border-line py-8 last:border-b-0 last:pb-0 sm:py-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-                    <div>
-                        <h3 class="text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">{w.name}</h3>
-                        <p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
-                            {w.tag}
-                            {w.data && <Status status={w.data.status} />}
-                        </p>
-                    </div>
-                    <div>
-                        <p class="max-w-[46ch] text-lg leading-snug">{w.desc}</p>
-                        <ul class="mt-5 flex flex-wrap gap-x-6 gap-y-1">
-                            <li><TextLink href={w.href} icon="github">{w.href.includes("github.com") ? "Código fuente" : "Ver proyecto"}</TextLink></li>
-                            {w.data && <li><TextLink href={pageOf(w.data)}>Ficha del proyecto</TextLink></li>}
-                        </ul>
-                    </div>
-                </li>
-            ))}
+            <FeaturedWork id="spagency" tag="Bot de Discord" code="https://github.com/devEthan6737/SPAgency">
+                Bot de seguridad para servidores: antiraid, antibots, verificación, tickets y logs. Código abierto (BSD-3).
+            </FeaturedWork>
+            <FeaturedWork id="dischord" tag="Lenguaje" code="https://github.com/DisChord-Org/DisChord">
+                Lenguaje con palabras en español que compila a JavaScript, con una capa para bots de Discord sobre Seyfert. Con CLI, editor de escritorio y librerías propias.
+            </FeaturedWork>
+            <FeaturedWork id="spaceflighter" tag="Juego para Discord" code="https://github.com/devEthan6737/spaceflighter">
+                Minijuego experimental con generación procedimental de galaxias, sistemas solares y planetas.
+            </FeaturedWork>
         </ol>
     </Section>
 
     <Section id="mas-trabajos" title="Más trabajos" side>
         <ul class="-mt-3">
-            {more.map((w) => <Row href={w.href} title={w.name} subtitle={w.tag} description={w.desc} addr={host(w.href)} />)}
+            <Row href="https://github.com/devEthan6737/deepcommits" title="DeepCommits" subtitle="Extensión de VS Code" addr="github.com/devEthan6737/deepcommits">
+                Genera commits automáticamente con la API de DeepSeek.
+            </Row>
+            <Row href="https://github.com/devEthan6737/saucebot" title="saucebot" subtitle="Bot de Telegram" addr="github.com/devEthan6737/saucebot">
+                Controla tu despensa y sugiere qué cocinar, con LangChain.
+            </Row>
+            <Row href="https://github.com/devEthan6737/trash-remover" title="trash-remover" subtitle="CLI" addr="github.com/devEthan6737/trash-remover">
+                Limpiador de basura para terminal, con confirmación por archivo.
+            </Row>
+            <Row href="https://github.com/devEthan6737/OdooInstaller" title="OdooInstaller" subtitle="Bash" addr="github.com/devEthan6737/OdooInstaller">
+                Instalador automático de Odoo para Ubuntu 24.04.
+            </Row>
+            <Row href="https://etherener.itch.io/minicraft" title="MiniCraft" subtitle="Juego" addr="etherener.itch.io/minicraft">
+                Mi primer juego hecho con Godot.
+            </Row>
         </ul>
     </Section>
 
@@ -94,22 +61,26 @@ const certifications = ["AWS Academy", "Cisco CCNA v7: Introducción a Redes (20
                 que sé poco a poco. Construyo mis propios proyectos de principio a fin: un lenguaje con su compilador, un editor, bots y webs.
                 Trabajo a diario en Debian 12 y Windows 11.
             </p>
+            {/* from ether's cv: no phone, email, city or full name */}
             <dl class="grid content-start gap-5">
-                {skills.map((g) => (
-                    <div>
-                        <dt class="text-sm text-muted">{g.title}</dt>
-                        <dd class="mt-1 leading-relaxed">{g.items}</dd>
-                    </div>
-                ))}
+                <Fact title="Lenguajes">TypeScript y JavaScript (nivel alto), Java y Python (en DAM y en proyectos), Rust y Lua (puntual)</Fact>
+                <Fact title="Backend y datos">Node.js, Express, Spring Boot (en DAM), SQLite, MariaDB, PostgreSQL, MongoDB</Fact>
+                <Fact title="Frontend y escritorio">Astro, Tailwind CSS, Electron, Tauri</Fact>
+                <Fact title="Bots">Discord.js, Seyfert, Eris, Hoshimi</Fact>
+                <Fact title="IA y automatización">LangChain, n8n, Make, modelos de agente</Fact>
+                <Fact title="Sistemas y redes">Debian 12 (uso habitual), Cisco Packet Tracer, AWS</Fact>
+                <Fact title="Metodologías y DevOps">Git y GitHub, Scrum y Trello, Docker, automatización de despliegues</Fact>
+                <Fact title="Idiomas">Español (nativo), inglés (B2)</Fact>
             </dl>
         </div>
     </Section>
 
     <Section id="formacion" title="Formación" side>
         <ul>
-            {education.map((e) => <TimelineItem title={e.title} place={e.place} period={e.period} />)}
+            <TimelineItem title="CFGS Desarrollo de Aplicaciones Multiplataforma (DAM)" place="Salesianos Cádiz San Ignacio · 2.º curso, en curso" period="2025 – 2027" />
+            <TimelineItem title="CFGM Sistemas Microinformáticos y Redes (SMR)" place="IES Nuestra Señora de los Remedios" period="2023 – 2025" />
         </ul>
-        <p class="mt-6 text-muted"><span class="text-fg">Certificaciones:</span> {certifications.join(", ")}.</p>
+        <p class="mt-6 text-muted"><span class="text-fg">Certificaciones:</span> AWS Academy, Cisco CCNA v7: Introducción a Redes (2024).</p>
     </Section>
 
     <Section id="experiencia" title="Experiencia" side>

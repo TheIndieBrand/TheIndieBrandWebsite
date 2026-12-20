@@ -1,17 +1,8 @@
 ---
 import Logo from "./Logo.astro";
 import Icon from "./Icon.astro";
-import NewTab from "./NewTab.astro";
+import NavLink from "./NavLink.astro";
 import { site } from "../data/site";
-
-const links = [
-    { href: "/#sobre", label: "Qué es", external: false },
-    { href: "/#proyectos", label: "Proyectos", external: false },
-    { href: "/ether/", label: "ether", external: false },
-    { href: site.githubOrg, label: "GitHub", external: true },
-    { href: "/perfil/", label: "Perfil", external: false },
-];
-const path = Astro.url.pathname.replace(/\/$/, "");
 ---
 
 <header class="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur-md">
@@ -37,35 +28,17 @@ const path = Astro.url.pathname.replace(/\/$/, "");
             class="menu text-[0.9375rem] sm:-mr-3 max-sm:[.js_&]:absolute max-sm:[.js_&]:inset-x-0 max-sm:[.js_&]:top-full max-sm:[.js_&]:border-b max-sm:[.js_&]:border-line max-sm:[.js_&]:bg-bg max-sm:[.js_&]:shadow-[0_18px_30px_-24px_rgb(0_0_0/0.45)]"
         >
             <ul class="flex flex-wrap sm:items-center max-sm:[.js_&]:wrap max-sm:[.js_&]:flex-col max-sm:[.js_&]:py-2 max-sm:-ml-2.5 max-sm:[.js_&]:ml-auto">
-                {links.map((l) => (
-                    <li class="max-sm:[.js_&]:border-b max-sm:[.js_&]:border-line max-sm:[.js_&]:last:border-b-0">
-                        <a
-                            href={l.href}
-                            target={l.external ? "_blank" : undefined}
-                            rel={l.external ? "noopener" : undefined}
-                            aria-current={path === l.href.replace(/\/$/, "") ? "page" : undefined}
-                            class="group/nav flex min-h-11 items-center justify-between gap-1.5 px-3 text-muted transition-colors hover:text-fg aria-[current=page]:font-medium aria-[current=page]:text-fg max-sm:[.js_&]:px-0 max-sm:[.js_&]:py-2 max-sm:[.js_&]:text-lg max-sm:[.js_&]:text-fg"
-                        >
-                            <span class="nav-label">{l.label}</span>
-                            {l.external && <Icon name="arrow-up-right" class="size-3 opacity-70 max-sm:[.js_&]:hidden" />}
-                            {l.external && <NewTab />}
-                            <Icon name={l.external ? "arrow-up-right" : "arrow-right"} class="hidden size-4 text-muted max-sm:[.js_&]:block max-sm:[.js_&]:group-aria-[current=page]/nav:hidden" />
-                            <span aria-hidden="true" class="hidden text-sm font-normal text-muted max-sm:[.js_&]:group-aria-[current=page]/nav:inline">Estás aquí</span>
-                        </a>
-                    </li>
-                ))}
+                <NavLink href="/#sobre">Qué es</NavLink>
+                <NavLink href="/#proyectos">Proyectos</NavLink>
+                <NavLink href="/ether/">ether</NavLink>
+                <NavLink href={site.githubOrg}>GitHub</NavLink>
+                <NavLink href="/perfil/">Perfil</NavLink>
             </ul>
         </nav>
     </div>
 </header>
 
 <style>
-    [aria-current="page"] .nav-label {
-        text-decoration-line: underline;
-        text-decoration-color: var(--color-accent);
-        text-decoration-thickness: 2px;
-        text-underline-offset: 6px;
-    }
     @media (width < 40rem) {
         :global(.js) .menu {
             transform-origin: top;

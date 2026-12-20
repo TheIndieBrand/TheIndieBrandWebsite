@@ -9,14 +9,14 @@ interface Props {
     href: string;
     title: string;
     subtitle?: string;
-    description?: string;
     addr?: string;
     status?: ProjectStatus;
     heading?: "h3" | "h4";
     icon?: IconName;
 }
-const { href, title, subtitle, description, addr, status, heading, icon } = Astro.props;
+const { href, title, subtitle, addr, status, heading, icon } = Astro.props;
 const external = isExternal(href);
+const description = Astro.slots.has("default");
 const Title = heading ?? "span";
 ---
 
@@ -44,7 +44,7 @@ const Title = heading ?? "span";
             {subtitle && <p class:list={["ml-2 inline text-sm text-muted", description && "sm:ml-0 sm:block sm:pt-0.5"]}>{subtitle}</p>}
             </div>
         </div>
-        {description && <p class="max-w-[52ch]">{description}</p>}
+        {description && <p class="max-w-[52ch]"><slot /></p>}
         <div class:list={["flex min-w-0 items-center gap-3", description ? "pt-1 sm:col-start-2 lg:col-start-auto lg:justify-end lg:pt-0" : "sm:justify-end"]}>
             {status ? <Status status={status} /> : addr && <span class="addr min-w-0 truncate">{addr}</span>}
             <Icon name={external ? "arrow-up-right" : "arrow-right"} class="row-arrow size-3.5 text-muted" />

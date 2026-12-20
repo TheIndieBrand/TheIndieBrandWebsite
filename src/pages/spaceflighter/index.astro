@@ -1,23 +1,12 @@
 ---
-import ProjectPage, { type ProjectLink } from "../../layouts/ProjectPage.astro";
+import ProjectPage from "../../layouts/ProjectPage.astro";
 import Section from "../../components/Section.astro";
 import Features from "../../components/Features.astro";
 import Feature from "../../components/Feature.astro";
-
-const toc = {
-    funciones: "Comandos del juego",
-};
-
-const links: ProjectLink[] = [
-    { label: "Código del bot", href: "https://github.com/devEthan6737/spaceflighter", kind: "code" },
-    { label: "Código de la web y wiki", href: "https://github.com/TheIndieBrand/Spaceflighter-Web", kind: "code", note: "La wiki se edita con pull requests" },
-];
-
-const sources = [
-    { label: "README de spaceflighter", href: "https://github.com/devEthan6737/spaceflighter#readme" },
-    { label: "Descripciones de los comandos (src/commands/game)", href: "https://github.com/devEthan6737/spaceflighter/tree/main/src/commands/game" },
-    { label: "README de Spaceflighter-Web", href: "https://github.com/TheIndieBrand/Spaceflighter-Web#readme" },
-];
+import Button from "../../components/Button.astro";
+import TocLink from "../../components/TocLink.astro";
+import ProjectLink from "../../components/ProjectLink.astro";
+import Source from "../../components/Source.astro";
 ---
 
 <ProjectPage
@@ -25,10 +14,12 @@ const sources = [
     lede="Un minijuego experimental para Discord ambientado en el espacio. Genera galaxias, sistemas solares y planetas sobre un plano cartesiano y simula cómo se organizan unos dentro de otros. Está en pausa; el código sigue publicado."
     stage="Alfa"
     license="MIT"
-    links={links}
-    sources={sources}
-    toc={toc}
 >
+    <Fragment slot="actions">
+        <Button href="https://github.com/devEthan6737/spaceflighter" variant="primary" icon="github" external>Código del bot</Button>
+        <Button href="https://github.com/TheIndieBrand/Spaceflighter-Web" icon="github" external>Código de la web y wiki</Button>
+    </Fragment>
+
     <Fragment slot="about">
         <p>
             Su web, spaceflighter.theindiebrand.es, no está en línea; el código del bot y el de la web siguen en GitHub.
@@ -41,7 +32,11 @@ const sources = [
         </p>
     </Fragment>
 
-    <Section id="funciones" title={toc.funciones}>
+    <Fragment slot="toc">
+        <TocLink href="#funciones">Comandos del juego</TocLink>
+    </Fragment>
+
+    <Section id="funciones" title="Comandos del juego">
         <Features>
             <Feature title="Compañías">
                 Crea una compañía, selecciónala entre las de tu perfil e invita a otros usuarios a unirse.
@@ -63,4 +58,15 @@ const sources = [
             </Feature>
         </Features>
     </Section>
+
+    <Fragment slot="links">
+        <ProjectLink href="https://github.com/devEthan6737/spaceflighter" icon="github">Código del bot</ProjectLink>
+        <ProjectLink href="https://github.com/TheIndieBrand/Spaceflighter-Web" icon="github" note="La wiki se edita con pull requests">Código de la web y wiki</ProjectLink>
+    </Fragment>
+
+    <Fragment slot="sources">
+        <Source href="https://github.com/devEthan6737/spaceflighter#readme">README de spaceflighter</Source>
+        <Source href="https://github.com/devEthan6737/spaceflighter/tree/main/src/commands/game">Descripciones de los comandos (src/commands/game)</Source>
+        <Source href="https://github.com/TheIndieBrand/Spaceflighter-Web#readme">README de Spaceflighter-Web</Source>
+    </Fragment>
 </ProjectPage>

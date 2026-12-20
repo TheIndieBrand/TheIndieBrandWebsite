@@ -1,0 +1,18 @@
+---
+import NewTab from "./NewTab.astro";
+
+interface Props {
+    href?: string;
+}
+const { href } = Astro.props;
+---
+
+<li>
+    {href ? (
+        <a href={href} target="_blank" rel="noopener" class="link inline-flex min-h-11 items-center text-muted sm:min-h-9 pointer-coarse:min-h-11">
+            <slot /><NewTab />
+        </a>
+    ) : (
+        <span class="inline-flex min-h-11 items-center text-muted sm:min-h-9"><slot /></span>
+    )}
+</li>

@@ -1,0 +1,14 @@
+---
+interface Props {
+    method: string;
+    path: string;
+    permission: string;
+}
+const { method, path, permission } = Astro.props;
+---
+
+<li class="grid gap-x-6 gap-y-1 border-b border-line py-4 md:grid-cols-[17rem_minmax(0,1fr)_auto]">
+    <code class="font-mono text-[0.8125rem] font-medium [overflow-wrap:anywhere]"><span class="text-muted">{method}</span> {path}</code>
+    <span><slot /></span>
+    <span class="text-sm text-muted">Permiso: {permission}</span>
+</li>

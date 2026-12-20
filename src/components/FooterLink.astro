@@ -1,0 +1,22 @@
+---
+import NewTab from "./NewTab.astro";
+import { isExternal } from "../lib/projects";
+
+interface Props {
+    href: string;
+}
+const { href } = Astro.props;
+const external = isExternal(href);
+---
+
+<li>
+    <a
+        href={href}
+        target={external ? "_blank" : undefined}
+        rel={external ? "noopener" : undefined}
+        class="inline-flex min-h-9 items-center text-muted transition-colors hover:text-fg max-sm:min-h-11 pointer-coarse:min-h-11"
+    >
+        <slot />
+        {external && <NewTab />}
+    </a>
+</li>

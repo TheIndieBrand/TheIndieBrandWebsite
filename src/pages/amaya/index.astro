@@ -9,17 +9,13 @@ import Sources from "../../components/Sources.astro";
 import { destination, getProject, pageOf, projects } from "../../lib/projects";
 import { site } from "../../data/site";
 import { breadcrumbs, softwareApp } from "../../lib/seo";
+import Source from "../../components/Source.astro";
 
 // Amaya's repositories are private: nothing from them gets published
 // once AMAYA_DOWNLOAD_URL exists, add to the header actions:
 // <Button href="/api/download/amaya" variant="primary" icon="download">Descargar Amaya</Button>
 const amaya = getProject("amaya");
 const live = projects.filter((p) => p.status === "Activo");
-const sources = [
-    { label: "ether, diciembre de 2026", href: undefined },
-    { label: "README de DisChord Code Studio", href: "https://github.com/DisChord-Org/DisChord-Code-Studio#readme" },
-    { label: "dischord.theindiebrand.es (el editor)", href: "https://dischord.theindiebrand.es" },
-];
 ---
 
 <Base
@@ -60,7 +56,11 @@ const sources = [
                 <a href="/dischord/" class="link">Qué es DisChord y cómo instalar el editor</a>
             </p>
         </div>
-        <Sources sources={sources} />
+        <Sources>
+            <Source>ether, diciembre de 2026</Source>
+            <Source href="https://github.com/DisChord-Org/DisChord-Code-Studio#readme">README de DisChord Code Studio</Source>
+            <Source href="https://dischord.theindiebrand.es">dischord.theindiebrand.es (el editor)</Source>
+        </Sources>
     </Section>
 
     {live.length > 0 && (

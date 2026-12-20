@@ -1,0 +1,19 @@
+---
+import Icon from "./Icon.astro";
+
+interface Props {
+    from: string;
+    verb: string;
+    to: string;
+}
+const { from, verb, to } = Astro.props;
+---
+
+<li class="grid gap-x-10 gap-y-2 border-b border-line py-5 sm:grid-cols-[15rem_minmax(0,1fr)]">
+    <p class="flex flex-wrap content-start items-center gap-x-2 font-semibold">
+        {from}
+        <Icon name="arrow-right" class="size-3.5 text-muted" label={verb} />
+        {to}
+    </p>
+    <p class="max-w-[60ch] text-muted"><slot /></p>
+</li>

@@ -1,78 +1,17 @@
 ---
-import ProjectPage, { type ProjectLink } from "../../layouts/ProjectPage.astro";
+import ProjectPage from "../../layouts/ProjectPage.astro";
 import Section from "../../components/Section.astro";
 import Features from "../../components/Features.astro";
 import Feature from "../../components/Feature.astro";
 import Steps from "../../components/Steps.astro";
 import Step from "../../components/Step.astro";
 import DataTable from "../../components/DataTable.astro";
-
-const toc = {
-    funciones: "Sistemas",
-    empezar: "Empezar",
-    "por-defecto": "Lo que viene activado",
-    comandos: "Comandos",
-    instalar: "Ejecutarlo por tu cuenta",
-};
-
-const defaultRows = [
-    ["Antiraid", "Activado"],
-    ["Anti-flood (automoderación)", "Activado"],
-    ["Miembros maliciosos", "Marcar: avisa y cambia el apodo"],
-    ["Antibots, selfbots, verificación y SOS", "Desactivados"],
-    ["Modo pánico", "Desactivado; se activa a mano"],
-];
-
-const commandRows = [
-    ["Configuración", "/ping", "Muestra la latencia del bot."],
-    ["Configuración", "/channel create · delete", "Crea un canal de texto o elimina uno."],
-    ["Configuración", "/guild set-name · set-icon · create-invite · info", "Cambia el nombre o el icono del servidor, crea una invitación o muestra su información."],
-    ["Configuración", "/member set-nickname · add-role · remove-role · info", "Cambia el apodo de un miembro, le añade o quita un rol, o muestra su información."],
-    ["Configuración", "/unnuke channels · roles · emojis · bans", "Limpieza tras un raid: elimina canales, roles o emojis duplicados, o deshace baneos masivos."],
-    ["Moderación", "/ban · /kick · /hackban", "Banea o expulsa a un miembro; /hackban banea por ID a alguien que no está en el servidor."],
-    ["Moderación", "/timeout · /untimeout", "Aísla a un miembro durante un tiempo (límite de Discord: 28 días) o le quita el aislamiento."],
-    ["Moderación", "/tempban · /unban · /baninfo", "Baneo temporal con desbaneo automático, desbaneo por ID y detalles de un baneo."],
-    ["Moderación", "/warn · /warns · /unwarn", "Añade avisos a un miembro, los lista o los elimina."],
-    ["Moderación", "/lock · /unlock", "Bloquea el canal para que solo escriba el staff, o lo desbloquea."],
-    ["Moderación", "/clear · /nuke", "Borra mensajes en bloque (1 a 1000) o recrea el canal vacío."],
-    ["Moderación", "/detect · /forceban", "Busca en el servidor usuarios de la blacklist de UBFB, o los banea a todos."],
-    ["Moderación", "/backup create · info · load · delete", "Guarda una copia del servidor (canales, roles, baneos, emojis y stickers) y restaura lo que falte."],
-    ["Moderación", "/sos", "Avisa al staff de SP Agency con una invitación nueva al servidor. Para emergencias."],
-    ["Otros", "/comandos", "Lista de comandos o detalle de uno."],
-    ["Otros", "/info", "Enlaces del bot, tecnología y números en vivo."],
-    ["Otros", "/me · /reporte · /apelar", "Comprueba si alguien está en la blacklist de UBFB, reporta a un usuario o indica dónde apelar."],
-    ["Otros", "/verificar", "Envía por mensaje directo un enlace de verificación nuevo."],
-    ["Otros", "/canary", "Explica qué es el bot canary y cómo ayudar a probarlo."],
-];
-
-const installCode1 = `pnpm install
-pnpm run db:migrate
-pnpm run dev`;
-
-const links: ProjectLink[] = [
-    { label: "Añadir a Discord", href: "https://spagency.theindiebrand.es/invite", kind: "discord", note: "Invitación pública del bot" },
-    { label: "Web del bot", href: "https://spagency.theindiebrand.es", kind: "web", note: "Dashboard, asistente, verificación y soporte" },
-    { label: "Documentación", href: "https://spagency.theindiebrand.es/docs", kind: "docs", note: "Una página por sistema, en la web" },
-    { label: "Changelog", href: "https://spagency.theindiebrand.es/changelog", kind: "docs", note: "Novedades de cada versión" },
-    { label: "Código fuente", href: "https://github.com/devEthan6737/SPAgency", kind: "code" },
-    { label: "Documentación técnica", href: "https://github.com/devEthan6737/SPAgency/tree/main/docs", kind: "docs", note: "En el repositorio" },
-    { label: "Servidor de Discord", href: "https://discord.gg/NWwMAnqQg9", kind: "discord", note: "Servidor general de The Indie Brand" },
-];
-
-const sources = [
-    { label: "spagency.theindiebrand.es", href: "https://spagency.theindiebrand.es" },
-    { label: "Primeros pasos", href: "https://spagency.theindiebrand.es/docs/primeros-pasos" },
-    { label: "Permisos y jerarquía", href: "https://spagency.theindiebrand.es/docs/permisos" },
-    { label: "Dashboard", href: "https://spagency.theindiebrand.es/docs/dashboard" },
-    { label: "Asistente de IA", href: "https://spagency.theindiebrand.es/docs/asistente-ia" },
-    { label: "Preguntas frecuentes", href: "https://spagency.theindiebrand.es/docs/preguntas-frecuentes" },
-    { label: "Changelog", href: "https://spagency.theindiebrand.es/changelog" },
-    { label: "README de SP Agency", href: "https://github.com/devEthan6737/SPAgency#readme" },
-    { label: "docs/malicious-members.md", href: "https://github.com/devEthan6737/SPAgency/blob/main/docs/malicious-members.md" },
-    { label: "docs/verification.md", href: "https://github.com/devEthan6737/SPAgency/blob/main/docs/verification.md" },
-    { label: "src/locales/es.ts (comandos)", href: "https://github.com/devEthan6737/SPAgency/blob/main/src/locales/es.ts" },
-    { label: "SPAgency-Website: src/lib/site.ts", href: "https://github.com/TheIndieBrand/SPAgency-Website/blob/HEAD/src/lib/site.ts" },
-];
+import Button from "../../components/Button.astro";
+import TocLink from "../../components/TocLink.astro";
+import ProjectLink from "../../components/ProjectLink.astro";
+import Source from "../../components/Source.astro";
+import TableGroup from "../../components/TableGroup.astro";
+import TableRow from "../../components/TableRow.astro";
 ---
 
 <ProjectPage
@@ -81,10 +20,12 @@ const sources = [
     audience="Administradores y staff de servidores de Discord."
     license="BSD 3-Clause"
     screenshotAlt="Portada de spagency.theindiebrand.es en modo oscuro: el titular «Tu servidor, blindado contra raids en tiempo real», los botones Añadir a Discord y Ver documentación, y un radar azul a la derecha."
-    links={links}
-    sources={sources}
-    toc={toc}
 >
+    <Fragment slot="actions">
+        <Button href="https://spagency.theindiebrand.es/invite" variant="primary" icon="discord" external>Añadir a Discord</Button>
+        <Button href="https://spagency.theindiebrand.es" icon="globe2" external>Web del bot</Button>
+    </Fragment>
+
     <Fragment slot="about">
         <p>
             SP Agency (Community Edition) está hecho con Seyfert y PostgreSQL. Cuando alguien entra en un servidor, lo comprueba contra la blacklist de UBFB: según la configuración, lo marca cambiándole el apodo o lo banea, y avisa al dueño por mensaje directo. Un bot que está en la blacklist se banea siempre.
@@ -97,7 +38,15 @@ const sources = [
         </p>
     </Fragment>
 
-    <Section id="funciones" title={toc.funciones}>
+    <Fragment slot="toc">
+        <TocLink href="#funciones">Sistemas</TocLink>
+        <TocLink href="#empezar">Empezar</TocLink>
+        <TocLink href="#por-defecto">Lo que viene activado</TocLink>
+        <TocLink href="#comandos">Comandos</TocLink>
+        <TocLink href="#instalar">Ejecutarlo por tu cuenta</TocLink>
+    </Fragment>
+
+    <Section id="funciones" title="Sistemas">
         <Features>
             <Feature title="Antiraid">
                 Detecta ráfagas de creación o borrado de canales, roles y baneos, y ayuda a recuperarse con /unnuke y /backup.
@@ -141,7 +90,7 @@ const sources = [
         </Features>
     </Section>
 
-    <Section id="empezar" title={toc.empezar} lede="La guía de primeros pasos de su web, resumida. Para invitar un bot necesitas el permiso Gestionar servidor." side>
+    <Section id="empezar" title="Empezar" lede="La guía de primeros pasos de su web, resumida. Para invitar un bot necesitas el permiso Gestionar servidor." side>
         <Steps>
             <Step title="Invita a SP Agency">
                 Pulsa Añadir a Discord, elige tu servidor y acepta los permisos.
@@ -158,25 +107,49 @@ const sources = [
         </Steps>
     </Section>
 
-    <Section id="por-defecto" title={toc["por-defecto"]} lede="La configuración con la que llega a un servidor nuevo, según su guía de primeros pasos." side>
-        <DataTable
-            label={toc["por-defecto"]}
-            columns={["Protección", "Por defecto"]}
-            rows={defaultRows}
-        />
+    <Section id="por-defecto" title="Lo que viene activado" lede="La configuración con la que llega a un servidor nuevo, según su guía de primeros pasos." side>
+        <DataTable label="Lo que viene activado" name="Protección" value="Por defecto">
+            <TableGroup>
+                <TableRow name="Antiraid">Activado</TableRow>
+                <TableRow name="Anti-flood (automoderación)">Activado</TableRow>
+                <TableRow name="Miembros maliciosos">Marcar: avisa y cambia el apodo</TableRow>
+                <TableRow name="Antibots, selfbots, verificación y SOS">Desactivados</TableRow>
+                <TableRow name="Modo pánico">Desactivado; se activa a mano</TableRow>
+            </TableGroup>
+        </DataTable>
     </Section>
 
-    <Section id="comandos" title={toc.comandos} lede="Los comandos del bot con sus nombres y descripciones en español. Dentro de Discord, /comandos muestra la lista completa y /comandos <nombre> el detalle de uno." side>
-        <DataTable
-            label={toc.comandos}
-            columns={["Grupo", "Comando", "Qué hace"]}
-            rows={commandRows}
-            mono={[1]}
-            groupBy={0}
-        />
+    <Section id="comandos" title="Comandos" lede="Los comandos del bot con sus nombres y descripciones en español. Dentro de Discord, /comandos muestra la lista completa y /comandos <nombre> el detalle de uno." side>
+        <DataTable label="Comandos" name="Comando" value="Qué hace">
+            <TableGroup title="Configuración">
+                <TableRow name="/ping" mono>Muestra la latencia del bot.</TableRow>
+                <TableRow name="/channel create · delete" mono>Crea un canal de texto o elimina uno.</TableRow>
+                <TableRow name="/guild set-name · set-icon · create-invite · info" mono>Cambia el nombre o el icono del servidor, crea una invitación o muestra su información.</TableRow>
+                <TableRow name="/member set-nickname · add-role · remove-role · info" mono>Cambia el apodo de un miembro, le añade o quita un rol, o muestra su información.</TableRow>
+                <TableRow name="/unnuke channels · roles · emojis · bans" mono>Limpieza tras un raid: elimina canales, roles o emojis duplicados, o deshace baneos masivos.</TableRow>
+            </TableGroup>
+            <TableGroup title="Moderación">
+                <TableRow name="/ban · /kick · /hackban" mono>Banea o expulsa a un miembro; /hackban banea por ID a alguien que no está en el servidor.</TableRow>
+                <TableRow name="/timeout · /untimeout" mono>Aísla a un miembro durante un tiempo (límite de Discord: 28 días) o le quita el aislamiento.</TableRow>
+                <TableRow name="/tempban · /unban · /baninfo" mono>Baneo temporal con desbaneo automático, desbaneo por ID y detalles de un baneo.</TableRow>
+                <TableRow name="/warn · /warns · /unwarn" mono>Añade avisos a un miembro, los lista o los elimina.</TableRow>
+                <TableRow name="/lock · /unlock" mono>Bloquea el canal para que solo escriba el staff, o lo desbloquea.</TableRow>
+                <TableRow name="/clear · /nuke" mono>Borra mensajes en bloque (1 a 1000) o recrea el canal vacío.</TableRow>
+                <TableRow name="/detect · /forceban" mono>Busca en el servidor usuarios de la blacklist de UBFB, o los banea a todos.</TableRow>
+                <TableRow name="/backup create · info · load · delete" mono>Guarda una copia del servidor (canales, roles, baneos, emojis y stickers) y restaura lo que falte.</TableRow>
+                <TableRow name="/sos" mono>Avisa al staff de SP Agency con una invitación nueva al servidor. Para emergencias.</TableRow>
+            </TableGroup>
+            <TableGroup title="Otros">
+                <TableRow name="/comandos" mono>Lista de comandos o detalle de uno.</TableRow>
+                <TableRow name="/info" mono>Enlaces del bot, tecnología y números en vivo.</TableRow>
+                <TableRow name="/me · /reporte · /apelar" mono>Comprueba si alguien está en la blacklist de UBFB, reporta a un usuario o indica dónde apelar.</TableRow>
+                <TableRow name="/verificar" mono>Envía por mensaje directo un enlace de verificación nuevo.</TableRow>
+                <TableRow name="/canary" mono>Explica qué es el bot canary y cómo ayudar a probarlo.</TableRow>
+            </TableGroup>
+        </DataTable>
     </Section>
 
-    <Section id="instalar" title={toc.instalar} lede="El código es abierto: puedes levantar tu propia copia del bot. Lee la licencia antes de basarte en él o modificarlo." side>
+    <Section id="instalar" title="Ejecutarlo por tu cuenta" lede="El código es abierto: puedes levantar tu propia copia del bot. Lee la licencia antes de basarte en él o modificarlo." side>
         <Steps>
             <Step title="Instala los requisitos">
                 Node.js 18 o superior, pnpm y PostgreSQL.
@@ -184,7 +157,34 @@ const sources = [
             <Step title="Configura el entorno">
                 Copia .env.example a .env y rellena BOT_TOKEN, PREFIX y DATABASE_URL.
             </Step>
-            <Step title="Instala, migra la base de datos y arranca" code={installCode1} />
+            <Step title="Instala, migra la base de datos y arranca" code={`pnpm install
+pnpm run db:migrate
+pnpm run dev`} />
         </Steps>
     </Section>
+
+    <Fragment slot="links">
+        <ProjectLink href="https://spagency.theindiebrand.es/invite" icon="discord" note="Invitación pública del bot">Añadir a Discord</ProjectLink>
+        <ProjectLink href="https://spagency.theindiebrand.es" icon="globe2" note="Dashboard, asistente, verificación y soporte">Web del bot</ProjectLink>
+        <ProjectLink href="https://spagency.theindiebrand.es/docs" icon="book" note="Una página por sistema, en la web">Documentación</ProjectLink>
+        <ProjectLink href="https://spagency.theindiebrand.es/changelog" icon="book" note="Novedades de cada versión">Changelog</ProjectLink>
+        <ProjectLink href="https://github.com/devEthan6737/SPAgency" icon="github">Código fuente</ProjectLink>
+        <ProjectLink href="https://github.com/devEthan6737/SPAgency/tree/main/docs" icon="book" note="En el repositorio">Documentación técnica</ProjectLink>
+        <ProjectLink href="https://discord.gg/NWwMAnqQg9" icon="discord" note="Servidor general de The Indie Brand">Servidor de Discord</ProjectLink>
+    </Fragment>
+
+    <Fragment slot="sources">
+        <Source href="https://spagency.theindiebrand.es">spagency.theindiebrand.es</Source>
+        <Source href="https://spagency.theindiebrand.es/docs/primeros-pasos">Primeros pasos</Source>
+        <Source href="https://spagency.theindiebrand.es/docs/permisos">Permisos y jerarquía</Source>
+        <Source href="https://spagency.theindiebrand.es/docs/dashboard">Dashboard</Source>
+        <Source href="https://spagency.theindiebrand.es/docs/asistente-ia">Asistente de IA</Source>
+        <Source href="https://spagency.theindiebrand.es/docs/preguntas-frecuentes">Preguntas frecuentes</Source>
+        <Source href="https://spagency.theindiebrand.es/changelog">Changelog</Source>
+        <Source href="https://github.com/devEthan6737/SPAgency#readme">README de SP Agency</Source>
+        <Source href="https://github.com/devEthan6737/SPAgency/blob/main/docs/malicious-members.md">docs/malicious-members.md</Source>
+        <Source href="https://github.com/devEthan6737/SPAgency/blob/main/docs/verification.md">docs/verification.md</Source>
+        <Source href="https://github.com/devEthan6737/SPAgency/blob/main/src/locales/es.ts">src/locales/es.ts (comandos)</Source>
+        <Source href="https://github.com/TheIndieBrand/SPAgency-Website/blob/HEAD/src/lib/site.ts">SPAgency-Website: src/lib/site.ts</Source>
+    </Fragment>
 </ProjectPage>
