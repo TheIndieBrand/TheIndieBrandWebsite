@@ -1,11 +1,8 @@
 ---
-import type { Project } from "../lib/projects";
+import type { Status as ProjectStatus } from "../lib/projects";
 
-// Estado de un proyecto: punto y texto, nunca solo color.
-// Activo: punto lleno en bermellón. En desarrollo: anillo. Pausado: guion gris.
 interface Props {
-    status: Project["status"];
-    /** Texto distinto del estado (por ejemplo "Pausados" en un encabezado de grupo). */
+    status: ProjectStatus;
     label?: string;
     class?: string;
 }

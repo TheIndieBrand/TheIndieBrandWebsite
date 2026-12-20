@@ -8,20 +8,18 @@ import Status from "../../components/Status.astro";
 import TextLink from "../../components/TextLink.astro";
 import TimelineItem from "../../components/TimelineItem.astro";
 import { site } from "../../data/site";
-import { getProjects, hrefOf, host } from "../../lib/projects";
+import { getProject, host, pageOf, type ProjectId } from "../../lib/projects";
 import { breadcrumbs, ether } from "../../lib/seo";
 
-type Work = { name: string; tag: string; desc: string; href: string; project?: string };
+type Work = { name: string; tag: string; desc: string; href: string; project?: ProjectId };
 
-// Destacados: los dos proyectos de la marca con código publicado (los más grandes) y el trabajo
-// personal técnicamente más ambicioso. `project` enlaza con el JSON de la marca para su estado y su página.
+// `project` links the card to its status and page on this site
 const featured: Work[] = [
-    { project: "SP Agency", name: "SP Agency", tag: "Bot de Discord", desc: "Bot de seguridad para servidores: antiraid, antibots, verificación, tickets y logs. Código abierto (BSD-3).", href: "https://github.com/devEthan6737/SPAgency" },
-    { project: "DisChord", name: "DisChord", tag: "Lenguaje", desc: "Lenguaje con palabras en español que compila a JavaScript, con una capa para bots de Discord sobre Seyfert. Con CLI, editor de escritorio y librerías propias.", href: "https://github.com/DisChord-Org/DisChord" },
-    { project: "Spaceflighter", name: "Spaceflighter", tag: "Juego para Discord", desc: "Minijuego experimental con generación procedimental de galaxias, sistemas solares y planetas.", href: "https://github.com/devEthan6737/spaceflighter" },
+    { project: "spagency", name: "SP Agency", tag: "Bot de Discord", desc: "Bot de seguridad para servidores: antiraid, antibots, verificación, tickets y logs. Código abierto (BSD-3).", href: "https://github.com/devEthan6737/SPAgency" },
+    { project: "dischord", name: "DisChord", tag: "Lenguaje", desc: "Lenguaje con palabras en español que compila a JavaScript, con una capa para bots de Discord sobre Seyfert. Con CLI, editor de escritorio y librerías propias.", href: "https://github.com/DisChord-Org/DisChord" },
+    { project: "spaceflighter", name: "Spaceflighter", tag: "Juego para Discord", desc: "Minijuego experimental con generación procedimental de galaxias, sistemas solares y planetas.", href: "https://github.com/devEthan6737/spaceflighter" },
 ];
 
-// El resto, en lista compacta.
 const more: Work[] = [
     { name: "DeepCommits", tag: "Extensión de VS Code", desc: "Genera commits automáticamente con la API de DeepSeek.", href: "https://github.com/devEthan6737/deepcommits" },
     { name: "saucebot", tag: "Bot de Telegram", desc: "Controla tu despensa y sugiere qué cocinar, con LangChain.", href: "https://github.com/devEthan6737/saucebot" },
@@ -30,10 +28,9 @@ const more: Work[] = [
     { name: "MiniCraft", tag: "Juego", desc: "Mi primer juego hecho con Godot.", href: "https://etherener.itch.io/minicraft" },
 ];
 
-const projects = await getProjects();
-const withBrand = featured.map((w) => ({ ...w, data: w.project ? projects.find((p) => p.name === w.project) : undefined }));
+const withBrand = featured.map((w) => ({ ...w, data: w.project ? getProject(w.project) : undefined }));
 
-// Del currículum de ether (diciembre de 2026). No se publican teléfono, correo, ciudad ni nombre completo.
+// from ether's cv: no phone, email, city or full name
 const skills = [
     { title: "Lenguajes", items: "TypeScript y JavaScript (nivel alto), Java y Python (en DAM y en proyectos), Rust y Lua (puntual)" },
     { title: "Backend y datos", items: "Node.js, Express, Spring Boot (en DAM), SQLite, MariaDB, PostgreSQL, MongoDB" },
@@ -76,7 +73,7 @@ const certifications = ["AWS Academy", "Cisco CCNA v7: Introducción a Redes (20
                         <p class="max-w-[46ch] text-lg leading-snug">{w.desc}</p>
                         <ul class="mt-5 flex flex-wrap gap-x-6 gap-y-1">
                             <li><TextLink href={w.href} icon="github">{w.href.includes("github.com") ? "Código fuente" : "Ver proyecto"}</TextLink></li>
-                            {w.data && <li><TextLink href={hrefOf(w.data)}>Ficha del proyecto</TextLink></li>}
+                            {w.data && <li><TextLink href={pageOf(w.data)}>Ficha del proyecto</TextLink></li>}
                         </ul>
                     </div>
                 </li>

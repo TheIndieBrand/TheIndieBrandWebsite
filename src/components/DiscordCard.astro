@@ -4,7 +4,6 @@ import Icon from "./Icon.astro";
 import { site } from "../data/site";
 ---
 
-{/* Los contadores y el icono llegan de /api/discord; si falla, la tarjeta se queda sin ellos. */}
 <div data-discord class="rounded-md border border-line bg-surface p-6 sm:p-8">
     <div class="flex items-center gap-5">
         <div class="grid size-18 shrink-0 place-items-center overflow-hidden rounded-md border border-line bg-bg">
@@ -42,7 +41,7 @@ import { site } from "../data/site";
                 img.hidden = false;
             }, { once: true });
             img.loading = "eager";
-            // Con "reducir movimiento" activado se pide la imagen fija.
+            // with reduced motion, ask for the still image
             const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
             img.src = still ? d.iconUrl.replace(".gif?", ".png?") : d.iconUrl;
         }

@@ -1,0 +1,184 @@
+---
+import { getImage } from "astro:assets";
+import Base from "./Base.astro";
+import Button from "../components/Button.astro";
+import Icon from "../components/Icon.astro";
+import NewTab from "../components/NewTab.astro";
+import Row from "../components/Row.astro";
+import Section from "../components/Section.astro";
+import Shot from "../components/Shot.astro";
+import Sources from "../components/Sources.astro";
+import Status from "../components/Status.astro";
+import type { IconName } from "../lib/icons";
+import { getProject, host, isExternal, pageOf, projects, type ProjectId } from "../lib/projects";
+import { breadcrumbs, metaDescription, softwareApp } from "../lib/seo";
+
+const kindIcons = {
+    web: "globe2",
+    code: "github",
+    docs: "book",
+    download: "download",
+    package: "box-seam",
+    discord: "discord",
+} satisfies Record<string, IconName>;
+
+export interface ProjectLink {
+    label: string;
+    href: string;
+    kind: keyof typeof kindIcons;
+    note?: string;
+}
+
+interface Props {
+    id: ProjectId;
+    lede: string;
+    stage?: string;
+    audience?: string;
+    license?: string;
+    screenshotAlt?: string;
+    // the first two are also the header buttons
+    links: ProjectLink[];
+    sources: { label: string; href: string }[];
+    // section id => title
+    toc: Record<string, string>;
+}
+
+const { id, lede, stage, audience, license, screenshotAlt = "", links, sources, toc } = Astro.props;
+const project = getProject(id);
+const [primary, secondary] = links;
+const index = Object.entries({ ...toc, enlaces: "Enlaces" });
+const path = pageOf(project);
+
+const shotImage = project.screenshot ? await getImage({ src: project.screenshot, width: 1200, format: "jpg", quality: 82 }) : undefined;
+const share = shotImage
+    ? { src: shotImage.src, width: Number(shotImage.attributes.width), height: Number(shotImage.attributes.height), alt: screenshotAlt }
+    : undefined;
+
+const schema = [
+    softwareApp({
+        name: project.name,
+        description: metaDescription(lede),
+        path,
+        type: project.type,
+        web: project.url && !project.url.startsWith("https://github.com/") ? project.url : undefined,
+        image: shotImage ? new URL(shotImage.src, Astro.site).href : undefined,
+    }),
+    breadcrumbs(project.name, path),
+];
+---
+
+<Base title={`${project.name}: ${project.type} · The Indie Brand`} description={lede} image={share} schema={schema}>
+    <header class="pt-10 sm:pt-16">
+        <nav aria-label="Ruta" class="text-sm text-muted">
+            <a href="/#proyectos" class="row-link inline-flex min-h-11 items-center gap-1.5 hover:text-fg">
+                <Icon name="arrow-left" class="row-arrow size-3.5" />
+                <span class="row-title">Proyectos</span>
+            </a>
+        </nav>
+        <p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
+            <span>{project.type}</span>
+            <Status status={project.status} />
+            {stage && <span class="rounded-full border border-line px-2 py-0.5 text-xs">{stage}</span>}
+        </p>
+        <h1 class="display mt-3 text-[clamp(2.75rem,8vw,5rem)]">{project.name}</h1>
+        <p class="mt-5 max-w-[50ch] text-lg leading-snug sm:text-xl">{lede}</p>
+        <div class="mt-8 flex flex-wrap gap-3">
+            {primary && (
+                <Button href={primary.href} variant="primary" icon={kindIcons[primary.kind]} external={isExternal(primary.href)}>
+                    {primary.kind === "web" ? `Abrir ${host(primary.href)}` : primary.label}
+                </Button>
+            )}
+            {secondary && (
+                <Button href={secondary.href} icon={kindIcons[secondary.kind]} external={isExternal(secondary.href)}>
+                    {secondary.label}
+                </Button>
+            )}
+        </div>
+    </header>
+
+    {project.screenshot && (
+        <Shot src={project.screenshot} alt={screenshotAlt} widths={[640, 960, 1280]} sizes="(min-width: 72rem) 72rem, 100vw" loading="eager" class="mt-12 sm:mt-16" />
+    )}
+
+    <section aria-labelledby="resumen-titulo" class="mt-16 grid gap-12 border-t border-line pt-6 sm:mt-20 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
+        <div>
+            <h2 id="resumen-titulo" class="text-lg font-semibold tracking-[-0.01em]">Qué es</h2>
+            <div class="mt-6 grid max-w-[62ch] gap-4 text-lg leading-relaxed">
+                <slot name="about" />
+            </div>
+            {index.length > 1 && (
+                <nav aria-label="En esta página" class="mt-10">
+                    <h3 class="text-sm text-muted">En esta página</h3>
+                    <ul class="mt-2 flex flex-wrap gap-x-5 gap-y-0">
+                        {index.map(([anchor, title]) => (
+                            <li>
+                                <a href={`#${anchor}`} class="link inline-flex min-h-11 items-center">{title}</a>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
+            )}
+        </div>
+        <aside aria-label="Datos del proyecto" class="lg:border-l lg:border-line lg:pl-8">
+            <dl class="grid gap-5">
+                {audience && (
+                    <div>
+                        <dt class="text-sm text-muted">Para quién</dt>
+                        <dd class="mt-1">{audience}</dd>
+                    </div>
+                )}
+                <div>
+                    <dt class="text-sm text-muted">Estado</dt>
+                    <dd class="mt-1"><Status status={project.status} />{stage && <span class="text-sm text-muted"> · {stage}</span>}</dd>
+                </div>
+                {license && (
+                    <div>
+                        <dt class="text-sm text-muted">Licencia</dt>
+                        <dd class="mt-1">{license}</dd>
+                    </div>
+                )}
+                {project.url && (
+                    <div>
+                        <dt class="text-sm text-muted">Dirección</dt>
+                        <dd class="addr mt-1 text-fg">{host(project.url)}</dd>
+                    </div>
+                )}
+            </dl>
+        </aside>
+    </section>
+
+    <slot />
+
+    <Section id="enlaces" title="Enlaces" side>
+        <ul>
+            {links.map((link) => (
+                <li class="border-b border-line first:border-t-0 last:border-b-0">
+                    <a
+                        href={link.href}
+                        target={isExternal(link.href) ? "_blank" : undefined}
+                        rel={isExternal(link.href) ? "noopener" : undefined}
+                        class="row-link grid min-h-14 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 py-3"
+                    >
+                        <Icon name={kindIcons[link.kind]} class="size-4 text-muted" />
+                        <span class="min-w-0">
+                            <span class="row-title font-medium">{link.label}</span>
+                            <span class="addr block truncate">{host(link.href)}</span>
+                            {link.note && <span class="block text-sm text-muted">{link.note}</span>}
+                        </span>
+                        <Icon name="arrow-up-right" class="row-arrow size-3.5 text-muted" />
+                        {isExternal(link.href) && <NewTab />}
+                    </a>
+                </li>
+            ))}
+        </ul>
+        <Sources sources={sources} />
+    </Section>
+
+    <Section id="otros" title="Otros proyectos" side>
+        <ul>
+            {projects
+                .filter((other) => other.id !== id)
+                .map((other) => <Row href={pageOf(other)} title={other.name} subtitle={other.type} status={other.status} />)}
+        </ul>
+    </Section>
+</Base>

@@ -1,5 +1,4 @@
 ---
-import { getEntry } from "astro:content";
 import Base from "../../layouts/Base.astro";
 import PageHeader from "../../components/PageHeader.astro";
 import Button from "../../components/Button.astro";
@@ -7,22 +6,15 @@ import Status from "../../components/Status.astro";
 import Section from "../../components/Section.astro";
 import Row from "../../components/Row.astro";
 import Sources from "../../components/Sources.astro";
-import { getProjects, destination, hrefOf, isPending } from "../../lib/projects";
+import { destination, getProject, pageOf, projects } from "../../lib/projects";
 import { site } from "../../data/site";
 import { breadcrumbs, softwareApp } from "../../lib/seo";
 
-const entry = await getEntry("projects", "amaya");
-if (!entry) throw new Error("Falta src/content/projects/amaya.json");
-const amaya = entry.data;
-
-// Lo que se sabe de Amaya es lo que ether ha contado en público (diciembre de 2026) y el README de DisChord Code Studio.
-// Los repositorios de Amaya son privados: no se publica nada sacado de ellos.
-// Cuando exista AMAYA_DOWNLOAD_URL, añadir entre las acciones:
+// Amaya's repositories are private: nothing from them gets published
+// once AMAYA_DOWNLOAD_URL exists, add to the header actions:
 // <Button href="/api/download/amaya" variant="primary" icon="download">Descargar Amaya</Button>
-const live = (await getProjects()).filter((p) => p.status === "Activo");
-const lede = isPending(amaya.description)
-    ? "Una aplicación de The Indie Brand que todavía no tiene versión pública."
-    : "Un asistente de programación con IA, al estilo de Claude Code. Todavía no tiene versión pública.";
+const amaya = getProject("amaya");
+const live = projects.filter((p) => p.status === "Activo");
 const sources = [
     { label: "ether, diciembre de 2026", href: undefined },
     { label: "README de DisChord Code Studio", href: "https://github.com/DisChord-Org/DisChord-Code-Studio#readme" },
@@ -38,7 +30,10 @@ const sources = [
         breadcrumbs(amaya.name, "/amaya/"),
     ]}
 >
-    <PageHeader title={amaya.name} lede={lede}>
+    <PageHeader
+        title={amaya.name}
+        lede="Un asistente de programación con IA, al estilo de Claude Code. Todavía no tiene versión pública."
+    >
         <Status slot="before" status={amaya.status} class="mb-5" />
         <Button href="/#proyectos" variant="primary" icon="arrow-left">Ver los demás proyectos</Button>
         <Button href={site.discord} icon="discord" external>Preguntar en Discord</Button>
@@ -71,7 +66,7 @@ const sources = [
     {live.length > 0 && (
         <Section id="ya-disponibles" title="Ya disponibles" side>
             <ul class="-mt-3">
-                {live.map((p) => <Row href={hrefOf(p)} title={p.name} subtitle={p.type} addr={destination(hrefOf(p))} />)}
+                {live.map((p) => <Row href={pageOf(p)} title={p.name} subtitle={p.type} addr={destination(pageOf(p))} />)}
             </ul>
         </Section>
     )}

@@ -1,15 +1,12 @@
 ---
 import { site } from "../data/site";
-import { getProjects, hrefOf, isExternal } from "../lib/projects";
+import { STATUSES, pageOf, projects } from "../lib/projects";
 import Logo from "./Logo.astro";
 import NewTab from "./NewTab.astro";
 
 const year = new Date().getFullYear();
-// Mismo orden que la portada: primero lo que funciona.
-const statusOrder = ["Activo", "En desarrollo", "Pausado"];
-const projects = (await getProjects()).sort((a, b) => statusOrder.indexOf(a.status) - statusOrder.indexOf(b.status) || a.order - b.order);
+const sorted = [...projects].sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status));
 
-// Canales de contacto. Un valor `null` en src/data/site.ts no se pinta: aparecerá solo cuando exista.
 type Item = { label: string; href: string; external: boolean };
 const contact: Item[] = [
     site.discord && { label: "Servidor de Discord", href: site.discord, external: true },
@@ -17,14 +14,13 @@ const contact: Item[] = [
     { label: "GitHub de ether", href: site.github, external: true },
 ].filter(Boolean) as Item[];
 
-// Solo se enlazan desde aquí.
 const legal = [
     { label: "Política de privacidad", href: "/privacidad/" },
     { label: "Términos del servicio", href: "/terminos/" },
 ];
 
 const columns: { title: string; items: Item[] }[] = [
-    { title: "Proyectos", items: projects.map((p) => ({ label: p.name, href: hrefOf(p), external: isExternal(hrefOf(p)) })) },
+    { title: "Proyectos", items: sorted.map((p) => ({ label: p.name, href: pageOf(p), external: false })) },
     {
         title: "Enlaces",
         items: [

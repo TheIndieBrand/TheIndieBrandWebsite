@@ -1,5 +1,4 @@
-// Registro explícito de Bootstrap Icons (paquete oficial `bootstrap-icons`).
-// Solo se incluyen en el HTML los SVG que se usan; un nombre desconocido rompe el build.
+// only the icons used end up in the html, an unknown name breaks the build
 import book from "bootstrap-icons/icons/book.svg?raw";
 import boxSeam from "bootstrap-icons/icons/box-seam.svg?raw";
 import chatHeart from "bootstrap-icons/icons/chat-heart.svg?raw";
@@ -63,4 +62,3 @@ export const icons = {
 } as const;
 
 export type IconName = keyof typeof icons;
-export const iconNames = Object.keys(icons) as [IconName, ...IconName[]];

@@ -1,40 +1,58 @@
-import { getCollection, type CollectionEntry } from "astro:content";
+import type { ImageMetadata } from "astro";
+import dischord from "../assets/projects/dischord.png";
+import nagatoro from "../assets/projects/nagatoro.png";
+import serlink from "../assets/projects/serlink.png";
+import spagency from "../assets/projects/spagency.png";
+import ubfb from "../assets/projects/ubfb.png";
 import { site } from "../data/site";
+import type { IconName } from "./icons";
 
-/** Datos del JSON más su `id` (el nombre del fichero: "spagency", "ubfb"...). */
-export type Project = CollectionEntry<"projects">["data"] & { id: string };
+export type Status = "Activo" | "En desarrollo" | "Pausado";
 
-/** Proyectos ordenados por el campo `order` de cada JSON. */
-export async function getProjects(): Promise<Project[]> {
-    return (await getCollection("projects")).map((p) => ({ ...p.data, id: p.id })).sort((a, b) => a.order - b.order);
+export const STATUSES: Status[] = ["Activo", "En desarrollo", "Pausado"];
+
+export interface Project {
+    id: string;
+    name: string;
+    icon: IconName;
+    type: string;
+    status: Status;
+    // the project's own site, outside this one
+    url?: string;
+    screenshot?: ImageMetadata;
 }
 
-/** Una descripción vacía, que empieza por "TODO" o que solo dice "Próximamente." es un pendiente: no se muestra tal cual. */
-export function isPending(text: string | null | undefined): boolean {
-    return !text || /^\s*TODO\b/i.test(text) || /^\s*Próximamente\.?\s*$/i.test(text);
+// only what several pages share, the rest of the text lives in each page. array order is display order
+export const projects = [
+    { id: "amaya", name: "Amaya", icon: "flower1", type: "Aplicación", status: "En desarrollo" },
+    { id: "nagatoro", name: "Nagatoro", icon: "chat-heart", type: "Bot de Discord con IA", status: "Activo", url: "https://nagatoro.theindiebrand.es", screenshot: nagatoro },
+    { id: "ubfb", name: "UBFB", icon: "person-slash", type: "Blacklist", status: "Activo", url: "https://ubfb.theindiebrand.es", screenshot: ubfb },
+    { id: "dischord", name: "DisChord", icon: "terminal", type: "Lenguaje", status: "En desarrollo", url: "https://dischord.theindiebrand.es", screenshot: dischord },
+    { id: "spagency", name: "SP Agency", icon: "shield-lock", type: "Bot de Discord", status: "Activo", url: "https://spagency.theindiebrand.es", screenshot: spagency },
+    { id: "serlink", name: "Serlink", icon: "journal-text", type: "Segundo cerebro", status: "Activo", url: "https://serlink.theindiebrand.es", screenshot: serlink },
+    { id: "spaceflighter", name: "Spaceflighter", icon: "rocket-takeoff", type: "Juego para Discord", status: "Pausado", url: "https://github.com/devEthan6737/spaceflighter" },
+] as const satisfies readonly Project[];
+
+export type ProjectId = (typeof projects)[number]["id"];
+
+export function getProject(id: ProjectId): Project & { id: ProjectId } {
+    return projects.find((p) => p.id === id)!;
+}
+
+// trailing slash is the canonical url, it avoids a redirect
+export function pageOf(project: { id: string }): string {
+    return `/${project.id}/`;
 }
 
 export function isExternal(url: string): boolean {
     return /^https?:\/\//.test(url);
 }
 
-/** Destino legible: "ubfb.theindiebrand.es" o "theindiebrand.es/amaya". */
 export function destination(url: string): string {
     return isExternal(url) ? new URL(url).host : `${site.domain}${url.replace(/\/$/, "")}`;
 }
 
-/** Página propia del proyecto dentro de esta web, si tiene `details`. Con "/" final: es la URL canónica y evita la redirección. */
-export function pageOf(p: Project): string | undefined {
-    return p.details ? `/${p.id}/` : undefined;
-}
-
-/** Adónde lleva la fila del proyecto: su página si la tiene; si no, su destino. */
-export function hrefOf(p: Project): string {
-    return pageOf(p) ?? p.url;
-}
-
-/** Dirección legible sin protocolo: "github.com/TheIndieBrand/ubfb". */
 export function host(url: string): string {
-    const u = new URL(url);
-    return u.host.replace(/^www\./, "") + u.pathname.replace(/\/$/, "");
+    const parsed = new URL(url);
+    return parsed.host.replace(/^www\./, "") + parsed.pathname.replace(/\/$/, "");
 }

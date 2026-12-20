@@ -2,20 +2,17 @@
 import Icon from "./Icon.astro";
 import NewTab from "./NewTab.astro";
 import Status from "./Status.astro";
-import { isExternal, type Project } from "../lib/projects";
+import { isExternal, type Status as ProjectStatus } from "../lib/projects";
 import type { IconName } from "../lib/icons";
 
-// Fila enlazada de una lista (proyectos, trabajos): nombre y tipo, descripción opcional y, a la derecha,
-// la dirección o el estado. Sin descripción queda en una sola línea.
 interface Props {
     href: string;
     title: string;
     subtitle?: string;
     description?: string;
     addr?: string;
-    status?: Project["status"];
+    status?: ProjectStatus;
     heading?: "h3" | "h4";
-    // Icono del proyecto, a la izquierda del nombre.
     icon?: IconName;
 }
 const { href, title, subtitle, description, addr, status, heading, icon } = Astro.props;

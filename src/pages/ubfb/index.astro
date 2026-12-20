@@ -1,0 +1,160 @@
+---
+import ProjectPage, { type ProjectLink } from "../../layouts/ProjectPage.astro";
+import Section from "../../components/Section.astro";
+import Features from "../../components/Features.astro";
+import Feature from "../../components/Feature.astro";
+import Steps from "../../components/Steps.astro";
+import Step from "../../components/Step.astro";
+import DataTable from "../../components/DataTable.astro";
+import Items from "../../components/Items.astro";
+import Item from "../../components/Item.astro";
+import CodeBlock from "../../components/CodeBlock.astro";
+
+const toc = {
+    funciones: "Cómo funciona",
+    proceso: "Del reporte a la blacklist",
+    motivos: "Motivos y castigo mínimo",
+    descargas: "Descargar la blacklist",
+    paquete: "Usarla desde un bot",
+};
+
+const reasonRows = [
+    ["Raider", "180 días"],
+    ["Miembro de una squad", "180 días"],
+    ["Dox", "Permanente"],
+    ["Bot raider", "270 días"],
+    ["Spam al md", "14 días"],
+    ["Flood", "10 días"],
+    ["Suplantar identidad", "180 días"],
+    ["Nsfw", "45 días"],
+    ["Toxicidad", "21 días"],
+    ["Amenaza", "365 días"],
+    ["Estafa", "365 días"],
+    ["Infectar usuarios", "Permanente"],
+    ["Multicuenta maliciosa", "120 días"],
+    ["Infiltración", "270 días"],
+    ["Plagio", "30 días"],
+    ["Generadores unchecked", "60 días"],
+    ["Uso de tools", "60 días"],
+    ["Incitación a lo repulsivo", "270 días"],
+    ["Violación del Tos", "21 días"],
+    ["Selfbot", "14 días"],
+    ["DDos", "Permanente"],
+];
+
+const packageCode1 = `npm install ubfb`;
+
+const packageCode2 = `import { UBFB } from "ubfb";
+
+const ubfb = new UBFB({ name: "MiBot" });
+
+ubfb.on("add", (entry) => console.log("nuevo:", entry.id, entry.reason));
+ubfb.on("remove", (userId) => console.log("rehabilitado:", userId));
+ubfb.connect();
+
+// en cualquier parte, sin llamada de red:
+if (ubfb.isBlacklisted(userId)) {
+    // ...
+}`;
+
+const links: ProjectLink[] = [
+    { label: "Web y panel", href: "https://ubfb.theindiebrand.es", kind: "web", note: "Comprobar un ID, apelar, reportar y descargar" },
+    { label: "Documentación", href: "https://ubfb.theindiebrand.es/docs", kind: "docs", note: "General, API y paquete" },
+    { label: "Paquete ubfb", href: "https://www.npmjs.com/package/ubfb", kind: "package", note: "npm" },
+    { label: "Servidor y API", href: "https://github.com/TheIndieBrand/UBFB-Server", kind: "code" },
+    { label: "Cliente (paquete)", href: "https://github.com/TheIndieBrand/ubfb", kind: "code" },
+    { label: "Web", href: "https://github.com/TheIndieBrand/UBFB-Website", kind: "code" },
+    { label: "Servidor de Discord", href: "https://discord.gg/NWwMAnqQg9", kind: "discord", note: "Servidor general de The Indie Brand" },
+];
+
+const sources = [
+    { label: "ubfb.theindiebrand.es", href: "https://ubfb.theindiebrand.es" },
+    { label: "ubfb.theindiebrand.es/docs", href: "https://ubfb.theindiebrand.es/docs" },
+    { label: "ubfb.theindiebrand.es/panel", href: "https://ubfb.theindiebrand.es/panel" },
+    { label: "README del paquete ubfb", href: "https://github.com/TheIndieBrand/ubfb#readme" },
+    { label: "README de UBFB-Server", href: "https://github.com/TheIndieBrand/UBFB-Server#readme" },
+];
+---
+
+<ProjectPage
+    id="ubfb"
+    lede="Universal Blacklist For Bots: una lista pública y compartida de usuarios maliciosos de Discord. Cualquier bot o comunidad puede consultarla, y ninguna entrada se añade sin que la revise una persona."
+    audience="Bots y comunidades de Discord que quieren bloquear a usuarios maliciosos conocidos, y cualquiera que quiera comprobar si una cuenta está en la lista o apelar."
+    license="Paquete ubfb: ISC. El servidor y la web tienen el código público, sin licencia declarada."
+    screenshotAlt="Portada de ubfb.theindiebrand.es en modo oscuro: el titular «Una blacklist pública y compartida contra usuarios maliciosos de Discord», los botones Ir al panel y Ver documentación, y el logotipo del ojo en azul."
+    links={links}
+    sources={sources}
+    toc={toc}
+>
+    <Fragment slot="about">
+        <p>
+            La consulta es pública: un único endpoint sin claves. Desde el panel de la web se puede comprobar cualquier ID de Discord, iniciar sesión con Discord para ver tu propio estado y apelar, reportar a un usuario y descargar la blacklist activa.
+        </p>
+        <p>
+            SP Agency la usa para reaccionar cuando entra en un servidor alguien que está en la lista. Para otros bots existe el paquete ubfb en npm.
+        </p>
+    </Fragment>
+
+    <Section id="funciones" title={toc.funciones}>
+        <Features>
+            <Feature title="Compartida entre servidores">
+                Cualquier bot o comunidad puede consultarla para bloquear a usuarios maliciosos conocidos antes de que causen daño.
+            </Feature>
+            <Feature title="Revisión humana">
+                Ningún reporte entra directo en la blacklist: lo aprueba o lo rechaza un miembro del staff. Ningún endpoint público crea, edita ni borra entradas.
+            </Feature>
+            <Feature title="Apelable">
+                Quien está en la lista inicia sesión con Discord y apela desde el panel. Solo puede tener una apelación pendiente a la vez.
+            </Feature>
+            <Feature title="Datos abiertos">
+                La blacklist activa se descarga en JSON, CSV o SQL sin iniciar sesión. Nunca incluye reportes ni apelaciones pendientes.
+            </Feature>
+        </Features>
+    </Section>
+
+    <Section id="proceso" title={toc.proceso} side>
+        <Steps>
+            <Step title="Reportar">
+                Un bot o una comunidad envía un reporte con pruebas adjuntas (al menos una).
+            </Step>
+            <Step title="Revisión">
+                Un miembro del staff lo aprueba o lo rechaza. Nunca es automático.
+            </Step>
+            <Step title="Blacklist pública">
+                Si se aprueba, la entrada queda visible para cualquiera que consulte.
+            </Step>
+            <Step title="Apelar">
+                El usuario inicia sesión con Discord y pide que se revise su caso.
+            </Step>
+        </Steps>
+    </Section>
+
+    <Section id="motivos" title={toc.motivos} lede="Cada entrada tiene un único motivo de una lista cerrada. El castigo mínimo es el tiempo que debe pasar antes de que el staff considere una apelación; no caduca solo. Si alguien reincide tras ser rehabilitado, el castigo se triplica; un reporte nuevo sobre alguien que ya está en la lista solo suma pruebas. Los motivos permanentes no admiten apelación. Los nombres se escriben igual que en la web de UBFB y en la descarga." side>
+        <DataTable
+            label={toc.motivos}
+            columns={["Motivo", "Castigo mínimo"]}
+            rows={reasonRows}
+        />
+    </Section>
+
+    <Section id="descargas" title={toc.descargas} lede="Solo entradas activas. Los enlaces van directos a la API pública de UBFB." side>
+        <Items>
+            <Item title="JSON" href="https://ubfb-api.theindiebrand.es/export?format=json" linkLabel="Descargar JSON">
+                Para leerla desde código.
+            </Item>
+            <Item title="CSV" href="https://ubfb-api.theindiebrand.es/export?format=csv" linkLabel="Descargar CSV">
+                Para abrirla en una hoja de cálculo.
+            </Item>
+            <Item title="SQL" href="https://ubfb-api.theindiebrand.es/export?format=sql" linkLabel="Descargar SQL">
+                Para importarla en una base de datos.
+            </Item>
+        </Items>
+    </Section>
+
+    <Section id="paquete" title={toc.paquete} lede="El cliente oficial mantiene una caché local sincronizada por WebSocket: comprobar a un usuario no hace ninguna llamada de red." side>
+        <div class="grid gap-5">
+            <CodeBlock code={packageCode1} lang="bash" label="Instalar" />
+            <CodeBlock code={packageCode2} lang="ts" label="TypeScript" />
+        </div>
+    </Section>
+</ProjectPage>

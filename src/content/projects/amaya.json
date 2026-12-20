@@ -1,9 +1,0 @@
-{
-    "name": "Amaya",
-    "icon": "flower1",
-    "type": "Aplicación",
-    "status": "En desarrollo",
-    "description": "Asistente de programación con IA, al estilo de Claude Code, hecho por The Indie Brand. Aún sin versión pública.",
-    "url": "/amaya/",
-    "order": 1
-}

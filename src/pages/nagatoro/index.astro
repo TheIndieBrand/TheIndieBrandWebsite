@@ -1,0 +1,106 @@
+---
+import ProjectPage, { type ProjectLink } from "../../layouts/ProjectPage.astro";
+import Section from "../../components/Section.astro";
+import Features from "../../components/Features.astro";
+import Feature from "../../components/Feature.astro";
+import Steps from "../../components/Steps.astro";
+import Step from "../../components/Step.astro";
+import Items from "../../components/Items.astro";
+import Item from "../../components/Item.astro";
+
+const toc = {
+    funciones: "Qué hace",
+    empezar: "Empezar",
+    datos: "Qué datos usa",
+};
+
+const links: ProjectLink[] = [
+    { label: "Añadir a Discord", href: "https://discord.com/oauth2/authorize?client_id=1536525231412486144", kind: "discord", note: "Invitación del bot" },
+    { label: "Web y panel", href: "https://nagatoro.theindiebrand.es", kind: "web", note: "Suscripción, canales y ajustes" },
+    { label: "Términos del servicio", href: "https://nagatoro.theindiebrand.es/terminos", kind: "docs" },
+    { label: "Política de privacidad", href: "https://nagatoro.theindiebrand.es/privacidad", kind: "docs" },
+    { label: "Servidor de Discord", href: "https://discord.gg/NWwMAnqQg9", kind: "discord", note: "Servidor general de The Indie Brand y soporte del bot" },
+];
+
+const sources = [
+    { label: "nagatoro.theindiebrand.es", href: "https://nagatoro.theindiebrand.es" },
+    { label: "Términos del servicio", href: "https://nagatoro.theindiebrand.es/terminos" },
+    { label: "Política de privacidad", href: "https://nagatoro.theindiebrand.es/privacidad" },
+];
+---
+
+<ProjectPage
+    id="nagatoro"
+    lede="Un bot de Discord con IA y carácter propio: conversa, bromea y pica, solo en los canales que tú le dejes. Cuesta 1 € al mes por servidor."
+    audience="Servidores de Discord que quieren un bot con el que charlar, no un bot de comandos."
+    screenshotAlt="Sección «Cómo funciona» de nagatoro.theindiebrand.es en modo oscuro: tres pasos en tarjetas, Invita al bot, Suscríbete (1 €/mes por servidor, vía Stripe) y Elige sus canales."
+    links={links}
+    sources={sources}
+    toc={toc}
+>
+    <Fragment slot="about">
+        <p>
+            Nagatoro no funciona a base de comandos: conversa. Sigue el hilo de lo que se ha hablado en el canal y responde siempre con el mismo tono, que pica pero no falta al respeto. Las respuestas las genera una IA; su política de privacidad nombra a DeepSeek como proveedor.
+        </p>
+        <p>
+            Todo se hace desde su web: invitarlo, pagar la suscripción y elegir dónde habla. No responde hasta que se confirma el pago y, por defecto, no habla en ningún canal. Solo puede configurarlo quien tenga el permiso Gestionar servidor en ese servidor de Discord.
+        </p>
+    </Fragment>
+
+    <Section id="funciones" title={toc.funciones}>
+        <Features>
+            <Feature title="Personalidad propia">
+                Un tono fijo, sin respuestas genéricas de asistente.
+            </Feature>
+            <Feature title="Memoria de conversación">
+                Sigue el hilo del canal en lugar de responder a cada mensaje por separado.
+            </Feature>
+            <Feature title="Canales a tu medida">
+                Se activa en un canal, en una categoría entera o en varios a la vez.
+            </Feature>
+            <Feature title="Sentimientos ajustables">
+                Felicidad, burla, celos y otros: automáticos, desactivados o fijos a la intensidad que elijas.
+            </Feature>
+            <Feature title="Modo roleplay">
+                Opcional: además de hablar, narra sus gestos entre asteriscos.
+            </Feature>
+            <Feature title="Un servidor, una suscripción">
+                Cada servidor se configura y se paga por separado. Puede estar en varios.
+            </Feature>
+        </Features>
+    </Section>
+
+    <Section id="empezar" title={toc.empezar} lede="Tres pasos, en este orden, desde su web." side>
+        <Steps>
+            <Step title="Invita al bot">
+                Añádelo a tu servidor con el enlace de invitación. Todavía no hace nada.
+            </Step>
+            <Step title="Suscríbete">
+                1 € al mes por servidor, con pago por Stripe. El bot se activa cuando se confirma el pago. Se cancela cuando quieras, sin permanencia: sigue activo hasta el final del periodo pagado y no se devuelven periodos ya empezados.
+            </Step>
+            <Step title="Elige sus canales">
+                Inicia sesión con Discord en el panel y marca en qué canales o categorías puede hablar. Ahí se ajustan también los sentimientos y el modo roleplay.
+            </Step>
+        </Steps>
+    </Section>
+
+    <Section id="datos" title={toc.datos} lede="Resumen de su política de privacidad (actualizada el 14 de agosto de 2026). Para pedir que se borren tus datos, escribe en el servidor de Discord del bot." side>
+        <Items>
+            <Item title="Mensajes">
+                El contenido de los mensajes de los canales donde está activo se envía al proveedor de IA (DeepSeek) para generar la respuesta. Puede implicar una transferencia fuera del Espacio Económico Europeo.
+            </Item>
+            <Item title="Memoria por usuario">
+                Guarda un nivel de afinidad y notas muy breves sobre cada persona, las mismas en todos los servidores donde coincida con el bot. Con /recuerdos ves qué tiene anotado sobre ti.
+            </Item>
+            <Item title="Biografía de Discord">
+                Puede leer tu «Acerca de mí» público al responder. No lo guarda.
+            </Item>
+            <Item title="Límite diario">
+                Cuenta los tokens de IA que gasta cada persona en 24 horas para evitar abusos. Con /uso ves cuánto llevas.
+            </Item>
+            <Item title="Pagos" href="https://nagatoro.theindiebrand.es/privacidad" linkLabel="Leer la política completa">
+                Los gestiona Stripe. Nagatoro solo guarda los identificadores de cliente y de suscripción.
+            </Item>
+        </Items>
+    </Section>
+</ProjectPage>

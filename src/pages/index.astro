@@ -10,29 +10,36 @@ import Shot from "../components/Shot.astro";
 import Status from "../components/Status.astro";
 import TextLink from "../components/TextLink.astro";
 import { site } from "../data/site";
-import { getProjects, destination, hrefOf, isPending, type Project } from "../lib/projects";
+import { STATUSES, destination, pageOf, projects, type Project, type ProjectId, type Status as ProjectStatus } from "../lib/projects";
 import { ether, organization, website } from "../lib/seo";
 
-const projects = await getProjects();
+const summaries: Record<ProjectId, string> = {
+    amaya: "Asistente de programación con IA, al estilo de Claude Code, hecho por The Indie Brand. Aún sin versión pública.",
+    nagatoro: "Bot de Discord con IA y personalidad propia: conversa, bromea y pica, solo en los canales que le dejes. 1 € al mes por servidor.",
+    ubfb: "Universal Blacklist For Bots: blacklist pública y compartida de usuarios maliciosos de Discord, con revisión humana y apelaciones.",
+    dischord: "Lenguaje de programación con palabras en español que compila a JavaScript, con una capa para crear bots de Discord sobre Seyfert.",
+    spagency: "Bot gratuito de seguridad para servidores de Discord: antiraid, antibots, verificación, automoderación y registro de seguridad, con panel web. Código abierto.",
+    serlink: "Segundo cerebro en Markdown que compartes con tus agentes de IA: notas enlazadas, un grafo de ideas y un servidor MCP. Se entra con Discord.",
+    spaceflighter: "Minijuego experimental para Discord ambientado en el espacio, con galaxias, sistemas solares y planetas generados de forma procedimental.",
+};
 
-// Los proyectos se agrupan por estado (lo que ya funciona primero). Dentro de cada grupo van primero
-// los que tienen captura real, luego los que tienen descripción y al final los que aún no la tienen.
-// Una descripción pendiente (TODO, "Próximamente.") no se muestra: la fila queda con nombre, tipo y destino.
-// Un proyecto con página propia (`details`) enlaza a ella; si no, a su destino (`url`).
-const rank = (p: Project) => (p.screenshot ? 0 : isPending(p.description) ? 2 : 1);
-const sorted = (list: Project[]) => [...list].sort((a, b) => rank(a) - rank(b) || a.order - b.order);
-const groups = (
-    [
-        { id: "activo", title: "Activos", status: "Activo" },
-        { id: "en-desarrollo", title: "En desarrollo", status: "En desarrollo" },
-        { id: "pausados", title: "Pausados", status: "Pausado" },
-] as const
-).map((g) => ({ ...g, items: sorted(projects.filter((p) => p.status === g.status)) }))
-    .filter((g) => g.items.length > 0);
+const groupTitles: Record<ProjectStatus, { id: string; title: string }> = {
+    Activo: { id: "activo", title: "Activos" },
+    "En desarrollo": { id: "en-desarrollo", title: "En desarrollo" },
+    Pausado: { id: "pausados", title: "Pausados" },
+};
 
-// Orden del índice de la cabecera: el mismo que los grupos de abajo (activos, en desarrollo, pausados).
+// within each status, projects with a screenshot go first
+const rank = (p: Project) => (p.screenshot ? 0 : 1);
+const all: readonly (Project & { id: ProjectId })[] = projects;
+const groups = STATUSES.map((status) => ({
+    status,
+    ...groupTitles[status],
+    items: all.filter((p) => p.status === status).sort((a, b) => rank(a) - rank(b)),
+})).filter((g) => g.items.length > 0);
+
 const index = groups.flatMap((g) => g.items);
-// En escritorio, una columna por proyecto. En 2 y 3 columnas, el último se estira para no dejar huecos en la rejilla.
+// one column per project on desktop; on 2 and 3 columns the last one stretches to fill the row
 const n = index.length;
 const lastSpan = [
     n % 2 ? "col-span-2" : "",
@@ -43,10 +50,6 @@ const lastSpan = [
 const description =
     "Bots de Discord, una blacklist compartida y DisChord, un lenguaje para programar bots en español. Los proyectos de The Indie Brand, hechos por ether.";
 
-// Relaciones reales entre proyectos (fuentes en los informes de la tercera y la cuarta pasada; Amaya: dicho por ether
-// en diciembre de 2026 y README de DisChord Code Studio):
-// SP Agency depende del paquete `ubfb` (package.json, docs/malicious-members.md); SP Agency, UBFB-Server y
-// spaceflighter usan Seyfert; DisChord genera código Seyfert (README de DisChord-Org/DisChord).
 const links = [
     {
         from: "SP Agency",
@@ -87,12 +90,11 @@ const code = [
             <Button href={site.discord} icon="discord" external>Unirme al Discord</Button>
         </div>
 
-        {/* Índice rápido: todos los proyectos con su estado. Cada uno lleva a su ficha o a su página en esta web. */}
         <nav aria-label="Proyectos de The Indie Brand" class="mt-14 sm:mt-20">
             <ul class="grid grid-cols-2 border-t border-l border-line sm:grid-cols-3 lg:grid-cols-(--cols)" style={`--cols: repeat(${n}, minmax(0, 1fr))`}>
                 {index.map((p, i) => (
                     <li class:list={["border-r border-b border-line", i === n - 1 && lastSpan]}>
-                        <a href={hrefOf(p)} class="row-link group flex h-full min-h-11 flex-col gap-3 p-4 transition-colors hover:bg-surface">
+                        <a href={pageOf(p)} class="row-link group flex h-full min-h-11 flex-col gap-3 p-4 transition-colors hover:bg-surface">
                             <span aria-hidden="true" class="grid size-9 place-items-center rounded-md border border-line bg-surface">
                                 <Icon name={p.icon} class="size-4 text-muted" />
                             </span>
@@ -115,19 +117,18 @@ const code = [
                 </h3>
                 <ul>
                     {g.items.map((p) => {
-                        const href = hrefOf(p);
-                        const pending = isPending(p.description);
+                        const href = pageOf(p);
                         return p.screenshot ? (
                             <li class="grid gap-8 border-b border-line py-8 sm:py-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-14">
                                 <div>
                                     <h4 class="text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">{p.name}</h4>
                                     <p class="mt-1 text-muted">{p.type}</p>
-                                    {!pending && <p class="mt-5 max-w-[38ch] text-lg leading-snug">{p.description}</p>}
+                                    <p class="mt-5 max-w-[38ch] text-lg leading-snug">{summaries[p.id]}</p>
                                     <ul class="mt-6 flex flex-wrap gap-x-6 gap-y-0">
                                         <li>
-                                            <TextLink href={href}>{p.details ? `Ficha de ${p.name}` : `Abrir ${destination(href)}`}</TextLink>
+                                            <TextLink href={href}>Ficha de {p.name}</TextLink>
                                         </li>
-                                        {p.details && (
+                                        {p.url && (
                                             <li>
                                                 <TextLink href={p.url} muted><span class="addr text-inherit">{destination(p.url)}</span></TextLink>
                                             </li>
@@ -135,7 +136,7 @@ const code = [
                                     </ul>
                                 </div>
                                 <Shot
-                                    shot={p.screenshot}
+                                    src={p.screenshot}
                                     href={href}
                                     widths={[520, 780, 1040]}
                                     sizes="(min-width: 64rem) 40rem, 100vw"
@@ -143,7 +144,7 @@ const code = [
                                 />
                             </li>
                         ) : (
-                            <Row href={href} icon={p.icon} title={p.name} subtitle={p.type} description={pending ? undefined : p.description} addr={destination(href)} heading="h4" />
+                            <Row href={href} icon={p.icon} title={p.name} subtitle={p.type} description={summaries[p.id]} addr={destination(href)} heading="h4" />
                         );
                     })}
                 </ul>

@@ -1,0 +1,188 @@
+---
+import ProjectPage, { type ProjectLink } from "../../layouts/ProjectPage.astro";
+import Section from "../../components/Section.astro";
+import Features from "../../components/Features.astro";
+import Feature from "../../components/Feature.astro";
+import Steps from "../../components/Steps.astro";
+import Step from "../../components/Step.astro";
+import DataTable from "../../components/DataTable.astro";
+import Items from "../../components/Items.astro";
+import Item from "../../components/Item.astro";
+import CodeBlock from "../../components/CodeBlock.astro";
+
+const toc = {
+    funciones: "Qué hace",
+    ejemplo: "Así se escribe",
+    empezar: "Empezar",
+    terminal: "Solo con la terminal",
+    cli: "La CLI chord",
+    ecosistema: "Alrededor del lenguaje",
+};
+
+const exampleCode1 = `var nombre es "Mundo"
+var total es 10 mas 5
+
+consola.imprimir("¡Hola " mas nombre mas "!")
+
+si (total mayor 10) {
+    consola.imprimir("El total es mayor a 10")
+}`;
+
+const exampleCode2 = `encender bot {
+    token "TU_TOKEN_AQUÍ"
+    prefijo "!"
+    intenciones [ "MensajesDelServidor", "ContenidoDelMensaje" ]
+}`;
+
+const exampleCode3 = `nuevo comando Ping {
+    descripcion "¡Prueba la latencia del bot!"
+
+    enviar mensaje {
+        contenido "¡Pong!"
+    }
+}`;
+
+const terminalCode1 = `chord update compiler`;
+
+const terminalCode2 = `chord init mi-proyecto
+cd mi-proyecto`;
+
+const terminalCode3 = `chord run .`;
+
+const cliRows = [
+    ["chord init <ruta>", "Crea un proyecto nuevo con src/index.chord y Seyfert instalado."],
+    ["chord compile <ruta>", "Compila sin ejecutar."],
+    ["chord run <ruta>", "Compila y ejecuta el proyecto con Node.js."],
+    ["chord update cli|compiler|all", "Actualiza la CLI, el compilador o ambos, verificando el SHA-256 del release oficial."],
+    ["chord pkg install <nombre>", "Instala librerías en el almacén global. Las firmas PGP se verifican antes de instalar."],
+    ["chord pkg use · unuse · sync", "Enlaza o quita librerías del proyecto y sincroniza con dischord.lock.conf."],
+    ["chord pkg search [consulta]", "Busca en el registro oficial, o entre las instaladas con -i."],
+];
+
+const links: ProjectLink[] = [
+    { label: "Web y tutoriales", href: "https://dischord.theindiebrand.es", kind: "web" },
+    { label: "Guía de instalación", href: "https://dischord.theindiebrand.es/installation", kind: "docs", note: "Windows, Linux y macOS" },
+    { label: "DisChord Code Studio", href: "https://github.com/DisChord-Org/DisChord-Code-Studio/releases/latest", kind: "download", note: "Último release" },
+    { label: "Descargar la CLI chord", href: "https://github.com/DisChord-Org/DischordCLI/releases/latest", kind: "download", note: "Último release" },
+    { label: "Código del compilador", href: "https://github.com/DisChord-Org/DisChord", kind: "code" },
+    { label: "DisChord-Org", href: "https://github.com/DisChord-Org", kind: "code", note: "Organización en GitHub" },
+    { label: "Servidor de Discord", href: "https://discord.gg/NWwMAnqQg9", kind: "discord", note: "Servidor general de The Indie Brand; se llama DisChord" },
+];
+
+const sources = [
+    { label: "dischord.theindiebrand.es", href: "https://dischord.theindiebrand.es" },
+    { label: "Guía de instalación", href: "https://dischord.theindiebrand.es/installation" },
+    { label: "llms.txt de la web", href: "https://dischord.theindiebrand.es/llms.txt" },
+    { label: "README del compilador", href: "https://github.com/DisChord-Org/DisChord#readme" },
+    { label: "README de DischordCLI", href: "https://github.com/DisChord-Org/DischordCLI#readme" },
+    { label: "DischordCLI: src/Commands/update.ts", href: "https://github.com/DisChord-Org/DischordCLI/blob/HEAD/src/Commands/update.ts" },
+    { label: "README de DisChord Code Studio", href: "https://github.com/DisChord-Org/DisChord-Code-Studio#readme" },
+    { label: "README de TuToBot", href: "https://github.com/DisChord-Org/TuToBot#readme" },
+];
+---
+
+<ProjectPage
+    id="dischord"
+    lede="Un lenguaje de programación que cambia los símbolos por palabras en español y compila a JavaScript. Encima tiene una capa para bots de Discord que genera código Seyfert con muy poco texto."
+    stage="Experimental"
+    audience="Quien quiere programar, y sobre todo hacer bots de Discord, escribiendo en español."
+    license="Compilador: ISC. DisChord Code Studio: MIT."
+    screenshotAlt="Portada de dischord.theindiebrand.es en modo oscuro, con estética pixel art: el logotipo DisChord, el lema «Crea bots de Discord escribiendo casi como hablas», los botones Hacer mi primer bot e Instalar el editor, y el código de un comando Ping en un archivo ping.chord."
+    links={links}
+    sources={sources}
+    toc={toc}
+>
+    <Fragment slot="about">
+        <p>
+            El lenguaje base se llama chord; la capa de Discord, dischord. El compilador lee archivos .chord y produce JavaScript estándar (módulos ES) sin configuración. Si algún archivo del proyecto tiene errores, no se escribe nada.
+        </p>
+        <p>
+            Alrededor del compilador hay una herramienta de línea de comandos (chord), un editor de escritorio (DisChord Code Studio) y librerías oficiales. Todo está en la organización DisChord-Org de GitHub. La web tiene tutoriales en español por niveles, del informativo al experto, y el lenguaje es gratuito.
+        </p>
+    </Fragment>
+
+    <Section id="funciones" title={toc.funciones}>
+        <Features>
+            <Feature title="Operadores con palabras">
+                mas, menos, por, entre, y, o, no, igual, mayor, menor. Las variables se asignan con es.
+            </Feature>
+            <Feature title="Tipos opcionales">
+                Se anotan con tipo y ->, y el compilador los comprueba antes de generar código.
+            </Feature>
+            <Feature title="Bots casi sin código de relleno">
+                Comandos, eventos, mensajes, botones, embeds y canales, cada comando y cada evento en su propio archivo.
+            </Feature>
+            <Feature title="Archivos y carpetas">
+                Archivo, Directorio y Ruta para leer, escribir y listar desde el propio lenguaje, de forma asíncrona y con tipos.
+            </Feature>
+            <Feature title="Errores antes de ejecutar">
+                Rechaza valores de tipo imposible, miembros que no existen (con sugerencia), asignaciones donde va una condición y comandos fuera de su carpeta.
+            </Feature>
+            <Feature title="Barreras en la moderación">
+                Crear, editar o borrar canales, banear y expulsar llevan límites que el archivo .chord no puede quitar: nunca en bucles, razón obligatoria, permisos de quien ejecuta el comando y cupo por servidor.
+            </Feature>
+        </Features>
+    </Section>
+
+    <Section id="ejemplo" title={toc.ejemplo} lede="Ejemplos del README del compilador. Un bot necesita src/index.chord para encenderlo y un archivo por comando dentro de src/comandos/." side>
+        <div class="grid gap-5">
+            <CodeBlock code={exampleCode1} lang="js" label="src/index.chord" />
+            <CodeBlock code={exampleCode2} lang="js" label="Un bot: src/index.chord" />
+            <CodeBlock code={exampleCode3} lang="js" label="src/comandos/ping.chord" />
+        </div>
+    </Section>
+
+    <Section id="empezar" title={toc.empezar} lede="La web de DisChord recomienda empezar por el editor: DisChord Code Studio instala la CLI y el compilador por ti." side>
+        <Steps>
+            <Step title="Instala DisChord Code Studio">
+                Descárgalo de su último release: .msi para Windows, .dmg para Mac con Apple Silicon y .deb, .rpm o AppImage para Linux. La guía de instalación de la web explica cada sistema, incluidos los avisos de seguridad de Windows y macOS.
+            </Step>
+            <Step title="Ábrelo y deja que instale las herramientas">
+                La primera vez instala solo lo que le falte. En Windows, cuando termine, ciérralo y vuelve a abrirlo para que se apliquen las variables de entorno.
+            </Step>
+            <Step title="Haz tu primer bot">
+                Los tutoriales de la web empiezan por lo básico del lenguaje (consola, variables, condiciones, bucles y funciones) y siguen con cómo registrar y programar el bot.
+            </Step>
+        </Steps>
+    </Section>
+
+    <Section id="terminal" title={toc.terminal} lede="Sin el editor. Necesitas Node.js y pnpm." side>
+        <Steps>
+            <Step title="Descarga la CLI chord">
+                Hay binarios para Linux, macOS y Windows en los releases de DischordCLI.
+            </Step>
+            <Step title="Instala el compilador" code={terminalCode1}>
+                La CLI no incluye el compilador (dischord-compiler). Si no lo encuentra, este comando lo descarga del release oficial y comprueba su SHA-256. Con chord update all se actualiza también la CLI.
+            </Step>
+            <Step title="Crea un proyecto" code={terminalCode2}>
+                Genera package.json, .gitignore y un src/index.chord vacío, con Seyfert ya instalado.
+            </Step>
+            <Step title="Compila y ejecuta" code={terminalCode3}>
+                Compila el proyecto a dist/ y ejecuta src/index.chord. Si es un bot, lo enciende de verdad.
+            </Step>
+        </Steps>
+    </Section>
+
+    <Section id="cli" title={toc.cli} side>
+        <DataTable
+            label={toc.cli}
+            columns={["Comando", "Qué hace"]}
+            rows={cliRows}
+            mono={[0]}
+        />
+    </Section>
+
+    <Section id="ecosistema" title={toc.ecosistema} side>
+        <Items>
+            <Item title="DisChord Code Studio" href="https://github.com/DisChord-Org/DisChord-Code-Studio/releases/latest" linkLabel="Descargar Code Studio">
+                Editor de escritorio para archivos .chord: resaltado y autocompletado, errores del compilador en vivo, terminal integrada, gestor de paquetes y vista dividida. Para Linux, macOS y Windows. Licencia MIT.
+            </Item>
+            <Item title="Librerías oficiales" href="https://github.com/orgs/DisChord-Org/repositories" linkLabel="Ver repositorios">
+                sf (archivos), rutas, internet (HTTP y DNS), procesos, tiempo, ent (variables de entorno), bdlocal (base de datos JSON local) y encriptacion. Se instalan con chord pkg.
+            </Item>
+            <Item title="TuToBot" href="https://github.com/DisChord-Org/TuToBot" linkLabel="Ver TuToBot">
+                Bot de ejemplo hecho en DisChord para ver cómo queda un bot completo.
+            </Item>
+        </Items>
+    </Section>
+</ProjectPage>

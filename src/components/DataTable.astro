@@ -1,0 +1,53 @@
+---
+interface Props {
+    label: string;
+    columns: string[];
+    rows: string[][];
+    // columns drawn in monospace (commands, paths)
+    mono?: number[];
+    // column used as a group heading instead of a cell
+    groupBy?: number;
+}
+const { label, columns, rows, mono = [], groupBy } = Astro.props;
+
+const groups: { name?: string; rows: string[][] }[] = [];
+for (const row of rows) {
+    const name = groupBy === undefined ? undefined : row[groupBy];
+    const last = groups.at(-1);
+    if (last && last.name === name) last.rows.push(row);
+    else groups.push({ name, rows: [row] });
+}
+
+function cellClass(index: number, length: number): string {
+    if (mono.includes(index)) return "addr w-[42%] text-fg";
+    return index === length - 1 ? "" : "w-[42%] font-medium";
+}
+---
+
+<div class="sm:overflow-x-auto" tabindex="0" role="region" aria-label={`Tabla: ${label}`}>
+    <table class="w-full border-collapse text-left max-sm:block sm:min-w-[32rem]">
+        <thead>
+            <tr class="border-b border-line text-sm text-muted max-sm:sr-only">
+                {columns.map((column, i) => i !== groupBy && <th scope="col" class="py-2 pr-6 font-medium">{column}</th>)}
+            </tr>
+        </thead>
+        {groups.map((group) => (
+            <tbody class="max-sm:block">
+                {group.name && (
+                    <tr class="max-sm:block">
+                        <th scope="rowgroup" colspan={columns.length - 1} class="pt-7 pb-2 text-left text-sm font-semibold max-sm:block">{group.name}</th>
+                    </tr>
+                )}
+                {group.rows.map((row) => (
+                    <tr class="border-b border-line align-baseline max-sm:block max-sm:py-3">
+                        {row.map((cell, i) =>
+                            i === groupBy ? null : (
+                                <td class:list={["py-3 pr-6 [overflow-wrap:anywhere] max-sm:block max-sm:w-auto! max-sm:py-0.5 max-sm:pr-0", cellClass(i, row.length)]}>{mono.includes(i) ? cell.replaceAll(" · ", "\u00a0· ") : cell}</td>
+                            ),
+                        )}
+                    </tr>
+                ))}
+            </tbody>
+        ))}
+    </table>
+</div>
