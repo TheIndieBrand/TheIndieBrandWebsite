@@ -6,11 +6,13 @@ import { securityHeaders } from "./headers.ts";
 import { json } from "./http.ts";
 import { createStatic } from "./static.ts";
 import { createStripe } from "./stripe/index.ts";
+import { createBadges } from "./tbc/badges.ts";
 import { createTbc } from "./tbc/index.ts";
 
 const isAdminPath = (path: string) => path === "/admin" || path.startsWith("/admin/");
+const isBadgePath = (path: string) => /^\/api\/tbc\/badges(\/|$)/.test(path);
 const isApiPath = (path: string) => path === "/api" || path.startsWith("/api/");
-const noindex = (path: string) => /^\/(perfil|suscribirse)(\/|$)/.test(path) || isApiPath(path) || isAdminPath(path);
+const noindex = (path: string) => /^\/(perfil|suscribirse|gift)(\/|$)/.test(path) || isApiPath(path) || isAdminPath(path);
 
 function decoded(pathname: string): string {
     try {
@@ -38,6 +40,7 @@ export function createApp(config: Config) {
     const auth = createAuth(config, getDb);
     const tbc = createTbc({ config, auth, getDb });
     const stripe = createStripe({ config, auth, getDb });
+    const badges = createBadges(config.siteUrl, files);
     const discord = createDiscord(config.discordApiUrl);
 
     async function publicApi(req: Request, pathname: string): Promise<Response> {
@@ -69,7 +72,9 @@ export function createApp(config: Config) {
         if (isAdminPath(decoded(pathname))) return (await tbc.admin(req, url)) ?? files.notFound(req);
 
         // TBC api
-        if (pathname.startsWith("/api/tbc/")) return tbc.api(req, pathname);
+        const badge = await badges(req, url);
+        if (badge) return badge;
+        if (pathname.startsWith("/api/tbc/") || pathname.startsWith("/api/gift/")) return tbc.api(req, pathname);
         // TBC shop
         if (stripe && pathname.startsWith("/api/stripe/")) return stripe(req, pathname);
         // api
@@ -77,8 +82,11 @@ export function createApp(config: Config) {
 
         if (!isRead) return files.notFound(req);
         // session
-        if (pathname === "/login") return auth.login(url.searchParams.get("plan"));
+        if (pathname === "/login") return auth.login(url.searchParams.get("plan"), url.searchParams.get("gift"));
         if (pathname === "/logout") return auth.logout(req);
+
+        // every gift link is the same page, its script reads the code
+        if (/^\/gift\/[A-Za-z0-9_-]{22}\/?$/.test(pathname)) url = new URL("/gift/", url);
 
         return (await files.serve(req, url)) ?? files.notFound(req);
     }
@@ -93,6 +101,11 @@ export function createApp(config: Config) {
             res = new Response("Error interno", { status: 500, headers: { "Content-Type": "text/plain; charset=utf-8" } });
         }
         securityHeaders(res.headers);
+        // other sites can show the badges
+        if (isBadgePath(url.pathname)) {
+            res.headers.set("Cross-Origin-Resource-Policy", "cross-origin");
+            res.headers.set("Access-Control-Allow-Origin", "*");
+        }
         if (noindex(url.pathname)) res.headers.set("X-Robots-Tag", "noindex");
         return res;
     }

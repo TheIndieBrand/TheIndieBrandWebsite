@@ -36,7 +36,7 @@ async function user(tbc: number): Promise<string> {
 const balance = async (id: string) => Number((await sql`select tbc from users where discord_id = ${id}`)[0].tbc);
 const charges = async (id: string) => (await sql`select 1 from tbc_transactions where discord_id = ${id} and reference like 'sub:%'`).length;
 const only = async (id: string) => (await db.subscriptions.ofUser(id))[0]!;
-const day = (d: Date) => d.toISOString().slice(0, 10);
+const day = (d: Date | null) => d!.toISOString().slice(0, 10);
 
 const post = (p: string, body: unknown, opts: { kind?: string | null; origin?: string } = {}) =>
     app.fetch(
@@ -241,7 +241,7 @@ describe("rutas", () => {
 
         const ask = async (svc: string) => (await get(`/api/tbc/users/${id}/subscription`, { authorization: `Bearer ${keys[svc]}` })).json();
         expect(await ask("uno")).toMatchObject({ id, active: true, plan: "uno-plan", status: "active", cancelled: false });
-        expect(await ask("dos")).toEqual({ id, active: false, plan: null, status: null, until: null, cancelled: false });
+        expect(await ask("dos")).toEqual({ id, active: false, plan: null, status: null, until: null, cancelled: false, gift: false });
         expect((await get(`/api/tbc/users/${id}/subscription`)).status).toBe(401);
 
         const me = await (await get("/api/tbc/me", { cookie: `session=${tokenFor("ok2")}` })).json();

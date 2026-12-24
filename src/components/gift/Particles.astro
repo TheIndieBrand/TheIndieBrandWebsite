@@ -1,0 +1,119 @@
+---
+// what falls (or flies) over the scene, and the burst when the box opens. shape and colours come from the season
+const random = (n: number) => {
+    const x = Math.sin(n * 127.1) * 43758.5453;
+    return x - Math.floor(x);
+};
+const falling = Array.from({ length: 34 }, (_, i) => {
+    const [a, b, c, d] = [1, 2, 3, 4].map((k) => random(i * 7 + k));
+    return `--x:${(a! * 100).toFixed(1)}%;--y:${(b! * 100).toFixed(1)}%;--t:${(8 + c! * 9).toFixed(1)}s;--r:-${(d! * 17).toFixed(1)}s;--m:${(0.55 + c! * 0.9).toFixed(2)};--c:var(--p${(i % 3) + 1})`;
+});
+const burst = Array.from({ length: 36 }, (_, i) => {
+    const angle = (i / 36) * 2 * Math.PI;
+    const far = 130 + random(i + 90) * 230;
+    return `--dx:${(Math.cos(angle) * far).toFixed(0)}px;--dy:${(Math.sin(angle) * far - 90).toFixed(0)}px;--g:${(random(i + 5) * 720 - 360).toFixed(0)}deg;--c:var(--p${(i % 3) + 1})`;
+});
+---
+
+<div aria-hidden="true" class="lluvia">{falling.map((style) => <i style={style} />)}</div>
+<div aria-hidden="true" class="estallido">{burst.map((style) => <i style={style} />)}</div>
+
+<style>
+    .lluvia,
+    .estallido {
+        pointer-events: none;
+        position: absolute;
+        inset: 0;
+    }
+    /* fainter behind the text */
+    .lluvia {
+        mask: linear-gradient(to bottom, #0004 45%, #000 60%);
+        @media (width >= 64rem) {
+            mask: linear-gradient(to right, #0004 40%, #000 55%);
+        }
+    }
+    i {
+        position: absolute;
+        width: 1.25rem;
+        aspect-ratio: 1;
+        background: var(--c);
+        mask: var(--forma) center / contain no-repeat;
+    }
+    .lluvia i {
+        top: var(--y);
+        left: var(--x);
+        scale: var(--m);
+        opacity: 0.75;
+        animation: caer var(--t) linear var(--r) infinite;
+    }
+    :global([data-epoca="verano"]) .lluvia i {
+        animation-name: subir;
+    }
+    :global([data-epoca="halloween"]) .lluvia i {
+        width: 2.75rem;
+        animation-name: volar;
+    }
+    :global([data-quieto]) .lluvia i {
+        animation-play-state: paused;
+    }
+    .estallido {
+        inset: 55% auto auto 50%;
+    }
+    .estallido i {
+        opacity: 0;
+    }
+    :global([data-abierto]) .estallido i {
+        animation: estallar 1.6s var(--ease-out);
+    }
+    @keyframes caer {
+        from {
+            top: -8%;
+            transform: translateX(-1.5rem) rotate(0deg);
+        }
+        50% {
+            transform: translateX(1.5rem) rotate(170deg);
+        }
+        to {
+            top: 104%;
+            transform: translateX(-1.5rem) rotate(340deg);
+        }
+    }
+    @keyframes subir {
+        from {
+            top: 104%;
+        }
+        50% {
+            transform: translateX(1.25rem);
+        }
+        to {
+            top: -8%;
+        }
+    }
+    @keyframes volar {
+        from {
+            left: -6%;
+        }
+        25%,
+        75% {
+            transform: translateY(-1.5rem) scaleY(0.7);
+        }
+        50% {
+            transform: translateY(1rem);
+        }
+        to {
+            left: 104%;
+        }
+    }
+    @keyframes estallar {
+        0% {
+            opacity: 1;
+        }
+        70% {
+            opacity: 1;
+        }
+        100% {
+            opacity: 0;
+            transform: translate(var(--dx), var(--dy)) rotate(var(--g));
+        }
+    }
+</style>

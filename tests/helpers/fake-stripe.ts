@@ -40,7 +40,7 @@ export function startFakeStripe(secretKey: string): FakeStripe {
             const pay = /^\/pay\/(\w+)$/.exec(new URL(req.url).pathname);
             if (pay) {
                 const s = sessions.get(pay[1]!);
-                if (!s) return new Response("Este pago ya no existe: vuelve a la web y empieza otro.", { status: 404 });
+                if (!s || s.status === "expired") return new Response("Este pago ya no existe: vuelve a la web y empieza otro.", { status: 404 });
                 if (req.method === "POST") {
                     this_.pay(s.id);
                     return Response.redirect(s.success_url.replace("{CHECKOUT_SESSION_ID}", s.id), 303);
@@ -60,6 +60,7 @@ export function startFakeStripe(secretKey: string): FakeStripe {
                     success_url: p.get("success_url")!,
                     cancel_url: p.get("cancel_url")!,
                     name: p.get("line_items[0][price_data][product_data][name]")!,
+                    status: "open",
                     payment_status: "unpaid",
                     payment_intent: null,
                     amount_total: amount,
@@ -68,6 +69,14 @@ export function startFakeStripe(secretKey: string): FakeStripe {
                 };
                 sessions.set(s.id, s);
                 payments.set(`pi_${n}`, { id: `pi_${n}`, metadata: meta(p, "payment_intent_data[metadata]"), latest_charge: { amount, amount_refunded: 0 } });
+                return Response.json(s);
+            }
+            const closing = /^\/v1\/checkout\/sessions\/(\w+)\/expire$/.exec(url.pathname);
+            if (closing) {
+                const s = sessions.get(closing[1]!);
+                if (!s) return notFound();
+                if (s.status !== "open") return Response.json({ error: { type: "invalid_request_error" } }, { status: 400 });
+                s.status = "expired";
                 return Response.json(s);
             }
             let m = /^\/v1\/checkout\/sessions\/(\w+)$/.exec(url.pathname);
@@ -88,6 +97,7 @@ export function startFakeStripe(secretKey: string): FakeStripe {
         disputes,
         pay(id) {
             const s = sessions.get(id);
+            s.status = "complete";
             s.payment_status = "paid";
             s.payment_intent = id.replace("cs_test_", "pi_");
             return s;

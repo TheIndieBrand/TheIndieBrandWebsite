@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, bigserial, boolean, check, index, integer, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, bigserial, boolean, check, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 export const users = pgTable(
     "users",
@@ -60,6 +60,8 @@ export const services = pgTable(
         maxCharge: bigint("max_charge", { mode: "number" }),
         // without a cap a compromised service could create unlimited TBC
         maxCredit: bigint("max_credit", { mode: "number" }).notNull().default(0),
+        canXp: boolean("can_xp").notNull().default(false),
+        maxXp: bigint("max_xp", { mode: "number" }).notNull().default(0),
         createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
         createdBy: text("created_by").notNull(),
         disabledAt: timestamp("disabled_at", { withTimezone: true }),
@@ -69,6 +71,7 @@ export const services = pgTable(
         check("services_name_len", sql`char_length(${t.name}) between 1 and 64`),
         check("services_max_charge_pos", sql`${t.maxCharge} is null or ${t.maxCharge} > 0`),
         check("services_max_credit_non_negative", sql`${t.maxCredit} >= 0`),
+        check("services_max_xp_non_negative", sql`${t.maxXp} >= 0`),
     ],
 );
 
@@ -147,6 +150,49 @@ export const plans = pgTable(
     ],
 );
 
+// percentage off TBC purchases, subscriptions or both. never edited or deleted, only disabled
+export const discounts = pgTable(
+    "discounts",
+    {
+        code: text("code").primaryKey(),
+        percent: integer("percent").notNull(),
+        target: text("target", { enum: ["tbc", "subscriptions", "all"] }).notNull(),
+        planId: text("plan_id").references(() => plans.id, { onDelete: "restrict" }),
+        // discounted months of a subscription, null: all of them
+        months: integer("months"),
+        maxUses: integer("max_uses"),
+        expiresAt: timestamp("expires_at", { withTimezone: true }),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+        createdBy: text("created_by").notNull(),
+        disabledAt: timestamp("disabled_at", { withTimezone: true }),
+    },
+    (t) => [
+        check("discounts_code", sql`${t.code} ~ '^[A-Z0-9][A-Z0-9-]{2,31}$'`),
+        check("discounts_percent", sql`${t.percent} between 1 and 90`),
+        check("discounts_target", sql`${t.target} in ('tbc', 'subscriptions', 'all')`),
+        check("discounts_months", sql`${t.months} is null or ${t.months} > 0`),
+        check("discounts_max_uses", sql`${t.maxUses} is null or ${t.maxUses} > 0`),
+    ],
+);
+
+// once per person. a checkout holds its use until it is paid or reserved_until passes
+export const discountUses = pgTable(
+    "discount_uses",
+    {
+        code: text("code")
+            .notNull()
+            .references(() => discounts.code, { onDelete: "restrict" }),
+        discordId: text("discord_id")
+            .notNull()
+            .references(() => users.discordId, { onDelete: "restrict" }),
+        // `sub:<id>`, the stripe session, or a random token while the session is being created
+        reference: text("reference").notNull(),
+        reservedUntil: timestamp("reserved_until", { withTimezone: true }),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    },
+    (t) => [primaryKey({ columns: [t.code, t.discordId] })],
+);
+
 // monthly, counted from created_at. resuming a paused one ends it and starts another row
 export const subscriptions = pgTable(
     "subscriptions",
@@ -166,19 +212,96 @@ export const subscriptions = pgTable(
         status: text("status", { enum: ["active", "past_due", "paused", "ended"] }).notNull(),
         // months paid so far
         periods: integer("periods").notNull(),
-        periodEnd: timestamp("period_end", { withTimezone: true }).notNull(),
+        // null: a gift that lasts forever
+        periodEnd: timestamp("period_end", { withTimezone: true }),
         createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
         // set: it doesn't renew, and ends at period_end
         cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
         endedAt: timestamp("ended_at", { withTimezone: true }),
+        // gifts cost nothing and never renew
+        gift: boolean("gift").notNull().default(false),
+        discountCode: text("discount_code").references(() => discounts.code, { onDelete: "restrict" }),
+        discountPrice: bigint("discount_price", { mode: "number" }),
+        // months at the discounted price, null: all of them
+        discountPeriods: integer("discount_periods"),
     },
     (t) => [
         check("subscriptions_status", sql`${t.status} in ('active', 'past_due', 'paused', 'ended')`),
-        check("subscriptions_price_positive", sql`${t.price} > 0`),
+        check("subscriptions_price_positive", sql`(${t.gift} and ${t.price} = 0) or (not ${t.gift} and ${t.price} > 0)`),
+        check("subscriptions_forever_gift", sql`${t.gift} or ${t.periodEnd} is not null`),
+        check("subscriptions_discount", sql`(${t.discountCode} is null) = (${t.discountPrice} is null) and (${t.discountPrice} is null or ${t.discountPrice} > 0)`),
         check("subscriptions_periods_positive", sql`${t.periods} > 0`),
         check("subscriptions_ended", sql`(${t.status} = 'ended') = (${t.endedAt} is not null)`),
         uniqueIndex("subscriptions_live_uq").on(t.discordId, t.serviceId).where(sql`${t.status} <> 'ended'`),
         index("subscriptions_due_idx").on(t.periodEnd).where(sql`${t.status} in ('active', 'past_due')`),
         index("subscriptions_plan_idx").on(t.planId),
+    ],
+);
+
+// the code is the secret of the link /gift/<code>. direct gifts are created already claimed
+export const gifts = pgTable(
+    "gifts",
+    {
+        code: text("code").primaryKey(),
+        planId: text("plan_id")
+            .notNull()
+            .references(() => plans.id, { onDelete: "restrict" }),
+        // who can open it, null: the first one who does. no foreign key, they may not have an account yet
+        recipient: text("recipient"),
+        // both null: forever
+        months: integer("months"),
+        until: timestamp("until", { withTimezone: true }),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+        createdBy: text("created_by").notNull(),
+        claimedBy: text("claimed_by").references(() => users.discordId, { onDelete: "restrict" }),
+        claimedAt: timestamp("claimed_at", { withTimezone: true }),
+        subscriptionId: bigint("subscription_id", { mode: "number" }).references(() => subscriptions.id, { onDelete: "restrict" }),
+        revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    },
+    (t) => [
+        check("gifts_code", sql`${t.code} ~ '^[A-Za-z0-9_-]{22}$'`),
+        check("gifts_recipient", sql`${t.recipient} is null or ${t.recipient} ~ '^[0-9]{17,20}$'`),
+        check("gifts_duration", sql`(${t.months} is null or ${t.until} is null) and (${t.months} is null or ${t.months} > 0)`),
+        check("gifts_claimed", sql`(${t.claimedBy} is null) = (${t.claimedAt} is null) and (${t.claimedBy} is null) = (${t.subscriptionId} is null)`),
+        index("gifts_created_idx").on(t.createdAt),
+    ],
+);
+
+// community xp, the level comes from it (tbc/levels.ts)
+export const community = pgTable(
+    "community",
+    {
+        discordId: text("discord_id")
+            .primaryKey()
+            .references(() => users.discordId, { onDelete: "restrict" }),
+        xp: bigint("xp", { mode: "number" }).notNull().default(0),
+        updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    },
+    (t) => [check("community_xp_non_negative", sql`${t.xp} >= 0`)],
+);
+
+// xp ledger, append-only like the TBC one (triggers in migration 0006)
+export const xpEvents = pgTable(
+    "xp_events",
+    {
+        id: bigserial("id", { mode: "number" }).primaryKey(),
+        discordId: text("discord_id")
+            .notNull()
+            .references(() => users.discordId, { onDelete: "restrict" }),
+        delta: bigint("delta", { mode: "number" }).notNull(),
+        xpAfter: bigint("xp_after", { mode: "number" }).notNull(),
+        reason: text("reason").notNull(),
+        reference: text("reference").notNull(),
+        actor: text("actor").notNull(),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    },
+    (t) => [
+        check("xp_events_delta_nonzero", sql`${t.delta} <> 0`),
+        check("xp_events_after_non_negative", sql`${t.xpAfter} >= 0`),
+        check("xp_events_reason_len", sql`char_length(${t.reason}) between 1 and 64`),
+        check("xp_events_reference_len", sql`char_length(${t.reference}) between 1 and 160`),
+        check("xp_events_actor_len", sql`char_length(${t.actor}) between 1 and 64`),
+        uniqueIndex("xp_events_user_reference_uq").on(t.discordId, t.reference),
+        index("xp_events_user_idx").on(t.discordId, t.id),
     ],
 );

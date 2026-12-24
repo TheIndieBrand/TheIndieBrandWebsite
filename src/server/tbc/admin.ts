@@ -3,8 +3,9 @@ import type { Identity } from "../auth.ts";
 import { TbcError, type Db } from "../db/index.ts";
 import { hasContentType, SNOWFLAKE } from "../http.ts";
 import { hashKey, keyHint, newKey } from "./keys.ts";
+import { createOffers } from "./offers.ts";
 import type { KeyRow, ServiceRow, Store } from "./store.ts";
-import { esc, euros, nf, page, perms, planFields, planTable, purchaseTable, serviceFields, subscriptionTable, tbc, txTable, when, type AdminPage } from "./views.ts";
+import { esc, euros, levelLine, nf, page, perms, planFields, planTable, purchaseTable, serviceFields, subscriptionTable, tbc, txTable, when, xpTable, type AdminPage } from "./views.ts";
 
 const SERVICE_ID = /^[a-z0-9][a-z0-9-]{1,31}$/;
 const PLAN_ID = /^[a-z0-9][a-z0-9-]{1,47}$/;
@@ -22,6 +23,13 @@ const FLASH: Record<string, string> = {
     retirado: "Plan retirado. Nadie más puede suscribirse; quien ya lo tiene lo conserva.",
     ofrecido: "Plan a la venta.",
     terminada: "Suscripción terminada. No se han devuelto TBC: si hace falta, ajusta el saldo.",
+    regalo: "Regalo creado. Copia el enlace y mándaselo.",
+    entregado: "Regalo entregado. Ya lo tiene en su perfil.",
+    anulado: "Regalo anulado. Su enlace ya no funciona.",
+    codigo: "Código creado. Ya se puede usar.",
+    sincodigo: "Código desactivado.",
+    concodigo: "Código activado.",
+    xp: "XP ajustada.",
     repetido: "Ese ajuste ya estaba aplicado: no se ha repetido.",
 };
 
@@ -42,6 +50,8 @@ function parseService(f: FormData, id: string): ServiceInput | string {
     const maxCharge = int(f.get("max_charge"));
     const maxCredit = int(f.get("max_credit")) ?? 0;
     if (Number.isNaN(maxCharge) || maxCharge === 0) return "El máximo por cobro debe ser un entero mayor que 0, o quedar vacío.";
+    const maxXp = int(f.get("max_xp")) ?? 0;
+    if (Number.isNaN(maxXp)) return "El máximo de XP debe ser un entero (0 o más).";
     if (Number.isNaN(maxCredit)) return "El máximo por abono debe ser un entero (0 o más).";
     return {
         id,
@@ -51,6 +61,8 @@ function parseService(f: FormData, id: string): ServiceInput | string {
         canCredit: f.get("can_credit") === "1",
         maxCharge,
         maxCredit,
+        canXp: f.get("can_xp") === "1",
+        maxXp,
     };
 }
 
@@ -72,6 +84,7 @@ export function createAdmin(deps: {
 }) {
     const { db, store, siteUrl, render: html } = deps;
     const subs = db.subscriptions;
+    const offers = createOffers({ db, siteUrl, html });
 
     async function home(admin: Identity, flash?: string, error?: string, draft: Partial<ServiceRow> = {}): Promise<Response> {
         const [services, recent, purchases] = await Promise.all([
@@ -240,11 +253,13 @@ curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
     }
 
     async function userPage(admin: Identity, id: string, opts: { flash?: string; error?: string } = {}): Promise<Response> {
-        const [u, subscriptions, movements, purchases] = await Promise.all([
+        const [u, subscriptions, movements, purchases, xp, events] = await Promise.all([
             store.user(id),
             subs.ofUser(id),
             store.transactions({ discordId: id, limit: 100 }),
             store.purchases({ discordId: id, limit: 50 }),
+            db.community.xp(id),
+            db.community.events(id, 50),
         ]);
         const balance = u?.tbc ?? 0;
         const body = `
@@ -252,6 +267,7 @@ curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
 <h1 class="mono">${esc(id)}</h1>
 <dl class="facts">
     <div><dt>Saldo</dt><dd><strong>${tbc(balance)}</strong> <span class="muted">(${euros(balance)})</span></dd></div>
+    <div><dt>Nivel</dt><dd>${levelLine(xp)}</dd></div>
     <div><dt>Alta</dt><dd>${u ? when(u.createdAt) : `<span class="muted">Aún no existe: nunca entró en la web ni recibió TBC.</span>`}</dd></div>
     ${u ? `<div><dt>Última visita</dt><dd>${when(u.lastSeenAt)}</dd></div>` : ""}
 </dl>
@@ -265,6 +281,20 @@ curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
         <label class="check"><input type="checkbox" name="confirm" value="1" required> Confirmo el ajuste</label>
         <button class="primary">Aplicar ajuste</button>
     </form>
+</section>
+<section aria-labelledby="h-xp">
+    <h2 id="h-xp">Nivel de la comunidad</h2>
+    ${xpTable(events)}
+    <details class="box">
+        <summary>Ajustar XP</summary>
+        <form method="post" action="/admin/usuarios/${esc(id)}/xp" class="stack narrow">
+            <input type="hidden" name="nonce" value="${crypto.randomUUID()}">
+            <label>Cantidad <input name="delta" required inputmode="numeric" pattern="-?[0-9]{1,9}" placeholder="500 o -500" autocomplete="off"><small>Positiva suma, negativa resta.</small></label>
+            <label>Motivo <input name="reason" required maxlength="64" placeholder="ganó el evento"></label>
+            <label class="check"><input type="checkbox" name="confirm" value="1" required> Confirmo el ajuste</label>
+            <button class="primary">Ajustar XP</button>
+        </form>
+    </details>
 </section>
 <section aria-labelledby="h-usubs">
     <h2 id="h-usubs">Suscripciones</h2>
@@ -373,7 +403,7 @@ curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
             return serviceId ? redirect(`/admin/servicios/${serviceId}?ok=revocada`) : redirect("/admin");
         }
 
-        m = /^\/admin\/usuarios\/([0-9]{17,20})\/ajuste$/.exec(p);
+        m = /^\/admin\/usuarios\/([0-9]{17,20})\/(ajuste|xp)$/.exec(p);
         if (m) {
             const id = m[1]!;
             const rawDelta = String(f.get("delta") ?? "").trim();
@@ -386,6 +416,15 @@ curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
             if (reason.length < 1 || reason.length > 64) return userPage(admin, id, { error: "El motivo debe tener entre 1 y 64 caracteres." });
             if (!NONCE.test(nonce)) return userPage(admin, id, { error: "Formulario caducado: vuelve a intentarlo." });
             const delta = Number(rawDelta);
+            if (m[2] === "xp") {
+                try {
+                    const r = await db.community.addXp({ discordId: id, delta, reason, reference: `admin:${nonce}`, actor: `admin:${by}` });
+                    return redirect(`/admin/usuarios/${id}?ok=${r.applied ? "xp" : "repetido"}`);
+                } catch (e) {
+                    if (!(e instanceof TbcError)) throw e;
+                    return userPage(admin, id, { error: e.code === "insufficient" ? "No tiene tanta XP." : "No se ha podido ajustar. Recarga la página." });
+                }
+            }
             try {
                 // the reference comes from the form, so a double submit doesn't adjust twice
                 const r = await db.applyTbc(id, delta, reason, `admin:${nonce}`, { actor: `admin:${by}`, createUser: delta > 0 });
@@ -401,7 +440,8 @@ curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
                 return userPage(admin, id, { error: msg });
             }
         }
-        return null;
+        const next = await offers.post(p, admin, f);
+        return typeof next === "string" ? redirect(next) : next;
     }
 
     async function get(url: URL, admin: Identity): Promise<Response | null> {
@@ -419,7 +459,7 @@ curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
         if (m) return servicePage(admin, m[1]!, { flash });
         m = /^\/admin\/planes\/([a-z0-9-]+)$/.exec(p);
         if (m) return planPage(admin, m[1]!, { flash });
-        return null;
+        return offers.get(p, admin, flash);
     }
 
     return {

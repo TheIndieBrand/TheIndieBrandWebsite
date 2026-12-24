@@ -2,6 +2,9 @@ import { SQL } from "bun";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { tbcTransactions, users } from "./schema.ts";
+import { addXpIn, createCommunity } from "./community.ts";
+import { createDiscounts } from "./discounts.ts";
+import { createGifts } from "./gifts.ts";
 import { createSubscriptions } from "./subscriptions.ts";
 
 export interface UserRow {
@@ -19,7 +22,18 @@ export interface TbcChange {
 
 export class TbcError extends Error {
     constructor(
-        readonly code: "invalid" | "unknown_user" | "insufficient" | "conflict" | "unavailable" | "subscribed" | "price_changed",
+        readonly code:
+            | "invalid"
+            | "unknown_user"
+            | "insufficient"
+            | "conflict"
+            | "unavailable"
+            | "subscribed"
+            | "price_changed"
+            | "discount"
+            | "gift"
+            | "other_plan"
+            | "already",
         message: string,
     ) {
         super(message);
@@ -29,13 +43,19 @@ export class TbcError extends Error {
 const connect = (client: SQL) => drizzle({ client });
 export type Drizzle = ReturnType<typeof connect>;
 export type Tx = Parameters<Parameters<Drizzle["transaction"]>[0]>[0];
+export interface ApplyOptions {
+    actor?: string;
+    createUser?: boolean;
+    // spending: also adds 1 xp per TBC
+    xp?: boolean;
+}
 export type ApplyIn = (
     tx: Tx,
     discordId: string,
     delta: number,
     reason: string,
     reference: string | undefined,
-    opts: { actor?: string; createUser?: boolean },
+    opts: ApplyOptions,
 ) => Promise<TbcChange>;
 
 export function createDb(url: string) {
@@ -84,7 +104,7 @@ export function createDb(url: string) {
         delta: number,
         reason: string,
         reference?: string,
-        opts: { actor?: string; createUser?: boolean } = {},
+        opts: ApplyOptions = {},
     ): Promise<TbcChange> {
         if (!Number.isSafeInteger(delta) || delta === 0) throw new TbcError("invalid", "delta debe ser un entero distinto de cero");
         if (reason.length < 1 || reason.length > 64) throw new TbcError("invalid", "motivo inválido");
@@ -121,10 +141,16 @@ export function createDb(url: string) {
         await tx
             .insert(tbcTransactions)
             .values({ discordId, delta, balanceAfter: balance, reason, reference: reference ?? null, actor: opts.actor ?? null });
+        if (opts.xp && delta < 0 && reference !== undefined) {
+            await addXpIn(tx, { discordId, delta: -delta, reason, reference: `tbc:${reference}`, actor: opts.actor ?? "web" });
+        }
         return { balance, applied: true };
     };
 
-    async function recordPurchase(p: { sessionId: string; paymentIntent: string; discordId: string; cents: number; tbc: number }): Promise<void> {
+    const discounts = createDiscounts(db);
+    const subscriptions = createSubscriptions(db, applyIn, discounts);
+
+    async function recordPurchase(p: { sessionId: string; paymentIntent: string; discordId: string; cents: number; tbc: number; discount?: string }): Promise<void> {
         await db.transaction(async (tx) => {
             await tx.execute(sql`insert into ${users} (discord_id) values (${p.discordId}) on conflict (discord_id) do nothing`);
             // one at a time per user, two confirmations of the same purchase would collide on payment_intent
@@ -135,6 +161,8 @@ export function createDb(url: string) {
                 on conflict (session_id) do nothing returning session_id`);
             if (rows.length === 0) return;
             await applyIn(tx, p.discordId, p.tbc, "compra de TBC", `stripe:${p.sessionId}`, { actor: "stripe" });
+            // already paid: it counts even if the code ran out meanwhile
+            if (p.discount) await discounts.confirmIn(tx, p.discount, p.discordId, p.sessionId);
         });
     }
 
@@ -166,7 +194,10 @@ export function createDb(url: string) {
         applyTbc,
         recordPurchase,
         settlePurchase,
-        subscriptions: createSubscriptions(db, applyIn),
+        discounts,
+        subscriptions,
+        gifts: createGifts(db, subscriptions),
+        community: createCommunity(db),
         close: () => client.close(),
     };
 }

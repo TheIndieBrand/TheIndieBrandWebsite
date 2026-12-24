@@ -156,6 +156,24 @@ import Base from "../../layouts/Base.astro";
         & form.stack.narrow {
             max-width: 25rem;
         }
+        & form.stack.cols {
+            max-width: none;
+            align-items: start;
+            @media (width >= 48rem) {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                column-gap: 2.5rem;
+            }
+            @media (width >= 64rem) {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+            & button {
+                grid-column: 1 / -1;
+                justify-self: start;
+            }
+        }
+        & .after {
+            margin-top: 1.5rem;
+        }
         & form.inline {
             display: flex;
             flex-wrap: wrap;
@@ -194,6 +212,7 @@ import Base from "../../layouts/Base.astro";
             padding: 0 0.25rem;
             font-weight: 500;
         }
+        & select,
         & input:not([type="checkbox"]) {
             width: 100%;
             min-height: 2.75rem;

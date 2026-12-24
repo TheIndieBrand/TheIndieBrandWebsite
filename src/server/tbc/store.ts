@@ -10,6 +10,8 @@ export interface ServiceRow {
     canCredit: boolean;
     maxCharge: number | null;
     maxCredit: number;
+    canXp: boolean;
+    maxXp: number;
     createdAt: Date;
     disabledAt: Date | null;
 }
@@ -67,6 +69,8 @@ function service(r: Raw): ServiceRow {
         canCredit: r.can_credit,
         maxCharge: r.max_charge === null ? null : num(r.max_charge),
         maxCredit: num(r.max_credit),
+        canXp: r.can_xp,
+        maxXp: num(r.max_xp),
         createdAt: date(r.created_at),
         disabledAt: dateOrNull(r.disabled_at),
     };
@@ -98,7 +102,7 @@ function tx(r: Raw): TxRow {
     };
 }
 
-const SERVICE_COLS = sql`id, name, can_read, can_charge, can_credit, max_charge, max_credit, created_at, disabled_at`;
+const SERVICE_COLS = sql`id, name, can_read, can_charge, can_credit, max_charge, max_credit, can_xp, max_xp, created_at, disabled_at`;
 const TX_COLS = sql`id, discord_id, delta, balance_after, reason, reference, actor, created_at`;
 
 const KEY_TOUCH = sql`interval '5 minutes'`;
@@ -109,7 +113,7 @@ export function createStore(d: Db) {
     return {
         async findKey(hash: string): Promise<{ keyId: number; service: ServiceRow } | null> {
             const [r] = await q(sql`
-                select k.id as key_id, s.id, s.name, s.can_read, s.can_charge, s.can_credit, s.max_charge, s.max_credit,
+                select k.id as key_id, s.id, s.name, s.can_read, s.can_charge, s.can_credit, s.max_charge, s.max_credit, s.can_xp, s.max_xp,
                s.created_at, s.disabled_at
                 from service_keys k join services s on s.id = k.service_id
                 where k.key_hash = ${hash} and k.revoked_at is null`);
@@ -171,15 +175,16 @@ export function createStore(d: Db) {
 
         async createService(s: Omit<ServiceRow, "createdAt" | "disabledAt">, by: string): Promise<boolean> {
             const rows = await q(sql`
-                insert into services (id, name, can_read, can_charge, can_credit, max_charge, max_credit, created_by)
-                values (${s.id}, ${s.name}, ${s.canRead}, ${s.canCharge}, ${s.canCredit}, ${s.maxCharge}, ${s.maxCredit}, ${by})
+                insert into services (id, name, can_read, can_charge, can_credit, max_charge, max_credit, can_xp, max_xp, created_by)
+                values (${s.id}, ${s.name}, ${s.canRead}, ${s.canCharge}, ${s.canCredit}, ${s.maxCharge}, ${s.maxCredit}, ${s.canXp}, ${s.maxXp}, ${by})
                 on conflict (id) do nothing returning id`);
             return rows.length > 0;
         },
 
         async updateService(s: Omit<ServiceRow, "createdAt" | "disabledAt">): Promise<void> {
             await q(sql`update services set name = ${s.name}, can_read = ${s.canRead}, can_charge = ${s.canCharge},
-                can_credit = ${s.canCredit}, max_charge = ${s.maxCharge}, max_credit = ${s.maxCredit}
+                can_credit = ${s.canCredit}, max_charge = ${s.maxCharge}, max_credit = ${s.maxCredit},
+                can_xp = ${s.canXp}, max_xp = ${s.maxXp}
                 where id = ${s.id}`);
         },
 

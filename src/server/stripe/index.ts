@@ -3,16 +3,24 @@
 // the stripe account is shared with other projects: anything without APP in its metadata is ignored
 import type { createAuth } from "../auth.ts";
 import type { Config } from "../config.ts";
-import type { Db } from "../db/index.ts";
+import { discounted } from "../tbc/discounted.ts";
+import { cleanCode, DISCOUNT_CODE } from "../db/discounts.ts";
+import { TbcError, type Db } from "../db/index.ts";
 import { hasContentType, privateJson as json, SNOWFLAKE } from "../http.ts";
 import { createStripeClient, StripeError, validSignature } from "./client.ts";
-import { quote } from "./packs.ts";
+import { quote, type Quote } from "./packs.ts";
 
 const APP = "theindiebrand-web";
 const SESSION_ID = /^cs_[A-Za-z0-9_]{8,100}$/;
 const PAYMENT_INTENT = /^pi_[A-Za-z0-9_]{4,100}$/;
 // disputes where we no longer have the money
 const DISPUTE_TAKEN = new Set(["needs_response", "under_review", "lost"]);
+
+// stripe rejects smaller charges
+const MIN_CENTS = 50;
+// a discounted payment page closes after this (30 min is stripe's minimum), and the code is held a bit longer
+const SESSION_MS = 31 * 60 * 1000;
+const RESERVE_MS = 36 * 60 * 1000;
 
 const idOf = (v: any): string => (typeof v === "string" ? v : String(v?.id ?? ""));
 
@@ -40,7 +48,7 @@ export function createStripe(deps: { config: Config; auth: ReturnType<typeof cre
             throw new Error(`pago que no cuadra: ${session.id}`);
         }
         const db = await getDb();
-        await db.recordPurchase({ sessionId: session.id, paymentIntent, discordId: m.discord_id, cents, tbc });
+        await db.recordPurchase({ sessionId: session.id, paymentIntent, discordId: m.discord_id, cents, tbc, discount: DISCOUNT_CODE.test(m.discount ?? "") ? m.discount : undefined });
         return true;
     }
 
@@ -65,25 +73,72 @@ export function createStripe(deps: { config: Config; auth: ReturnType<typeof cre
         if (!hasContentType(req, "application/json")) return json(400, { error: "se esperaba JSON" });
         const who = await auth.requireIdentity(req);
         if (who instanceof Response) return who;
-        const q = quote(await req.json().catch(() => null));
+        const body = await req.json().catch(() => null);
+        const q = quote(body);
         if (!q) return json(400, { error: "cantidad no válida" });
         // without a database it couldn't be credited, better not to charge
-        await (await getDb()).upsertUser(who.id);
+        const db = await getDb();
+        await db.upsertUser(who.id);
+        const code = cleanCode((body as Record<string, unknown>).code);
+        if (!code) return json(200, { url: (await createSession(who.id, q)).url });
+        try {
+            return await discountedCheckout(db, who.id, q, code);
+        } catch (e) {
+            if (!(e instanceof TbcError)) throw e;
+            return json(409, { error: e.message, code: e.code });
+        }
+    }
 
-        const metadata = { app: APP, discord_id: who.id, tbc: String(q.tbc), cents: String(q.cents) };
-        const session = await stripe.post("/v1/checkout/sessions", {
+    // the code is held while they pay, and starting again closes the previous payment page: it can't be used twice
+    async function discountedCheckout(db: Db, user: string, q: Quote, code: string): Promise<Response> {
+        const { discount, own } = await db.discounts.check(code, user, "tbc");
+        const cents = discounted(q.cents, discount.percent);
+        if (cents < MIN_CENTS) throw new TbcError("discount", "Con ese código el pago es demasiado pequeño. Elige una cantidad mayor.");
+        if (own && SESSION_ID.test(own) && !(await closeSession(own))) throw new TbcError("discount", "Ya has usado ese código.");
+
+        const token = crypto.randomUUID();
+        await db.discounts.reserve(code, user, token, new Date(Date.now() + RESERVE_MS));
+        let session: any;
+        try {
+            session = await createSession(user, { cents, tbc: q.tbc }, discount);
+        } catch (e) {
+            await db.discounts.release(code, user, token);
+            throw e;
+        }
+        if (!(await db.discounts.attach(code, user, token, session.id))) {
+            await closeSession(session.id);
+            throw new TbcError("discount", "Ya hay otro pago abierto con ese código.");
+        }
+        return json(200, { url: session.url });
+    }
+
+    // false if it was already paid
+    async function closeSession(id: string): Promise<boolean> {
+        try {
+            await stripe.post(`/v1/checkout/sessions/${id}/expire`, {});
+            return true;
+        } catch (e) {
+            if (!(e instanceof StripeError) || e.status >= 500) throw e;
+            return (await stripe.get(`/v1/checkout/sessions/${id}`)).status === "expired";
+        }
+    }
+
+    async function createSession(user: string, q: Quote, discount?: { code: string; percent: number }): Promise<any> {
+        const metadata = { app: APP, discord_id: user, tbc: String(q.tbc), cents: String(q.cents), ...(discount ? { discount: discount.code } : {}) };
+        const amount = `${q.tbc.toLocaleString("es-ES", { useGrouping: "always" } as Intl.NumberFormatOptions)} TBC`;
+        return stripe.post("/v1/checkout/sessions", {
             mode: "payment",
             locale: "es",
             "line_items[0][quantity]": "1",
             "line_items[0][price_data][currency]": "eur",
             "line_items[0][price_data][unit_amount]": String(q.cents),
-            "line_items[0][price_data][product_data][name]": `${q.tbc.toLocaleString("es-ES", { useGrouping: "always" } as Intl.NumberFormatOptions)} TBC`,
+            "line_items[0][price_data][product_data][name]": discount ? `${amount} (${discount.code}, −${discount.percent} %)` : amount,
+            ...(discount ? { expires_at: String(Math.floor((Date.now() + SESSION_MS) / 1000)) } : {}),
             success_url: `${config.siteUrl}/perfil/?compra={CHECKOUT_SESSION_ID}`,
             cancel_url: `${config.siteUrl}/perfil/#comprar`,
             // also on the payment, to recognize it in a refund
             ...Object.fromEntries(Object.entries(metadata).flatMap(([k, v]) => [[`metadata[${k}]`, v], [`payment_intent_data[metadata][${k}]`, v]])),
         });
-        return json(200, { url: session.url });
     }
 
     async function purchase(req: Request, id: string): Promise<Response> {

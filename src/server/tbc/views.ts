@@ -1,6 +1,8 @@
 // html pieces of the /admin panel
 import type { Identity } from "../auth.ts";
-import type { PlanRow, SubscriptionRow } from "../db/subscriptions.ts";
+import type { XpEvent } from "../db/community.ts";
+import { nextPrice, type PlanRow, type SubscriptionRow } from "../db/subscriptions.ts";
+import { levelOf } from "./levels.ts";
 import type { PurchaseRow, ServiceRow, TxRow } from "./store.ts";
 
 export function esc(v: unknown): string {
@@ -33,6 +35,8 @@ export function page(title: string, admin: Identity, body: string, opts: { flash
     <a href="/admin">Resumen</a>
     <a href="/admin#usuarios">Usuarios</a>
     <a href="/admin#servicios">Servicios</a>
+    <a href="/admin/regalos">Regalos</a>
+    <a href="/admin/descuentos">Descuentos</a>
     <a href="/admin#compras">Compras</a>
     <a href="/admin#movimientos">Movimientos</a>
     <span class="who">${admin.avatarUrl ? `<img src="${esc(admin.avatarUrl)}" alt="" width="24" height="24">` : ""}${esc(admin.name)}</span>
@@ -95,20 +99,34 @@ ${opts.showUser ? `<td><a class="mono" href="/admin/usuarios/${esc(p.discordId)}
         .join("")}</tbody></table></div>`;
 }
 
+export function levelLine(xp: number): string {
+    const l = levelOf(xp);
+    return `${l.level}, ${esc(l.name)} <span class="muted">(${nf.format(xp)} XP)</span>`;
+}
+
+export function xpTable(rows: XpEvent[]): string {
+    if (rows.length === 0) return `<p class="muted">Sin XP.</p>`;
+    return `<div class="scroll"><table>
+<thead><tr><th>Fecha</th><th class="num">XP</th><th>Motivo</th><th>Quién</th></tr></thead>
+<tbody>${rows
+        .map((e) => `<tr><td>${when(e.createdAt)}</td><td class="num ${e.delta < 0 ? "neg" : "pos"}">${signed(e.delta)}</td><td>${esc(e.reason)}</td><td>${actorCell(e.actor)}</td></tr>`)
+        .join("")}</tbody></table></div>`;
+}
+
 const SUB_STATUS = { active: "Activa", past_due: "Sin renovar", paused: "Pausada", ended: "Terminada" } as const;
 
 export function subscriptionTable(rows: SubscriptionRow[]): string {
     if (rows.length === 0) return `<p class="muted">Sin suscripciones.</p>`;
     return `<div class="scroll"><table>
-<thead><tr><th>Plan</th><th>Servicio</th><th class="num">TBC al mes</th><th>Estado</th><th>Pagada hasta</th><th></th></tr></thead>
+<thead><tr><th>Plan</th><th>Servicio</th><th class="num">TBC al mes</th><th>Estado</th><th>Hasta</th><th></th></tr></thead>
 <tbody>${rows
         .map(
             (s) => `<tr>
 <td><a href="/admin/planes/${esc(s.planId)}">${esc(s.planName)}</a></td>
 <td><a href="/admin/servicios/${esc(s.serviceId)}">${esc(s.serviceName)}</a></td>
-<td class="num">${nf.format(s.price)}</td>
+<td class="num">${s.gift ? "Regalo" : nf.format(nextPrice(s))}${s.discount ? ` <span class="muted mono">${esc(s.discount.code)}</span>` : ""}</td>
 <td><span class="tag ${s.status === "active" ? "on" : "off"}">${SUB_STATUS[s.status]}</span>${s.cancelledAt ? " no se renueva" : ""}</td>
-<td>${when(s.periodEnd)}</td>
+<td>${s.periodEnd ? when(s.periodEnd) : "Para siempre"}</td>
 <td><form method="post" action="/admin/suscripciones/${s.id}/terminar" class="inline">
 <label class="check"><input type="checkbox" name="confirm" value="1" required> Confirmo</label>
 <button class="danger">Terminar</button></form></td>
@@ -142,7 +160,7 @@ ${isNew ? `<label>Id <input name="id" required pattern="[a-z0-9][a-z0-9\\-]{1,47
 }
 
 export function perms(s: ServiceRow): string {
-    const p = [s.canRead && "leer", s.canCharge && "cobrar", s.canCredit && "abonar"].filter(Boolean);
+    const p = [s.canRead && "leer", s.canCharge && "cobrar", s.canCredit && "abonar", s.canXp && "sumar XP"].filter(Boolean);
     return p.length ? p.join(", ") : `<span class="muted">ninguno</span>`;
 }
 
@@ -154,7 +172,9 @@ ${isNew ? `<label>Id <input name="id" required pattern="[a-z0-9][a-z0-9\\-]{1,31
     <label class="check"><input type="checkbox" name="can_read" value="1"${s.canRead ? " checked" : ""}> Leer saldos</label>
     <label class="check"><input type="checkbox" name="can_charge" value="1"${s.canCharge ? " checked" : ""}> Cobrar</label>
     <label class="check"><input type="checkbox" name="can_credit" value="1"${s.canCredit ? " checked" : ""}> Abonar</label>
+    <label class="check"><input type="checkbox" name="can_xp" value="1"${s.canXp ? " checked" : ""}> Sumar XP</label>
 </fieldset>
 <label>Máximo por cobro <input name="max_charge" inputmode="numeric" pattern="[0-9]*" value="${s.maxCharge ?? ""}" placeholder="sin tope"><small>En TBC. Vacío: sin tope.</small></label>
-<label>Máximo por abono <input name="max_credit" inputmode="numeric" pattern="[0-9]*" required value="${s.maxCredit ?? 0}"><small>En TBC. Con 0 no puede abonar nada aunque tenga el permiso.</small></label>`;
+<label>Máximo por abono <input name="max_credit" inputmode="numeric" pattern="[0-9]*" required value="${s.maxCredit ?? 0}"><small>En TBC. Con 0 no puede abonar nada aunque tenga el permiso.</small></label>
+<label>Máximo de XP por vez <input name="max_xp" inputmode="numeric" pattern="[0-9]*" required value="${s.maxXp ?? 0}"><small>Con 0 no puede sumar XP aunque tenga el permiso. 1 € gastado son 100 XP.</small></label>`;
 }

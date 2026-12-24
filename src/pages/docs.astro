@@ -17,13 +17,13 @@ const term = "font-mono text-[0.8125rem] font-medium";
 
 <Base
     title="API de TBC: The Indie Brand"
-    description="Documentación de la API de TBC: cómo leer el saldo de un usuario de Discord, cobrarle y abonarle TBC desde un bot u otro servicio."
+    description="Documentación de la API de TBC: cómo leer el saldo de un usuario de Discord, cobrarle, abonarle TBC y sumarle XP desde un bot u otro servicio."
     schema={[breadcrumbs("API de TBC", "/docs/")]}
 >
     <PageHeader
         title="API de TBC"
         size="md"
-        lede="Lee el saldo de un usuario, cóbrale o abónale TBC desde un bot u otro servicio. 1 TBC equivale a 0,01 €."
+        lede="Lee el saldo de un usuario, cóbrale, abónale TBC o súmale XP desde un bot u otro servicio. 1 TBC equivale a 0,01 €."
     />
 
     <div class="mt-12 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
@@ -34,6 +34,7 @@ const term = "font-mono text-[0.8125rem] font-medium";
                 <TocLink href="#rutas">Rutas</TocLink>
                 <TocLink href="#mover">Cobrar y abonar</TocLink>
                 <TocLink href="#suscripciones">Suscripciones</TocLink>
+                <TocLink href="#niveles">Niveles y XP</TocLink>
                 <TocLink href="#reintentos">Reintentar sin cobrar dos veces</TocLink>
                 <TocLink href="#errores">Errores</TocLink>
             </ul>
@@ -62,6 +63,10 @@ const term = "font-mono text-[0.8125rem] font-medium";
                     <ApiRoute method="GET" path="/users/:id/subscription" permission="ninguno">Suscripción del usuario a tu servicio.</ApiRoute>
                     <ApiRoute method="POST" path="/users/:id/charge" permission="cobrar">Resta TBC. Nunca deja el saldo por debajo de 0.</ApiRoute>
                     <ApiRoute method="POST" path="/users/:id/credit" permission="abonar">Suma TBC. Da de alta al usuario si no existía.</ApiRoute>
+                    <ApiRoute method="GET" path="/users/:id/level" permission="leer o sumar XP">Nivel de la comunidad, insignia y XP.</ApiRoute>
+                    <ApiRoute method="GET" path="/badges" permission="ninguno, sin clave">Lista de insignias, con sus niveles e imágenes.</ApiRoute>
+                    <ApiRoute method="GET" path="/badges/:id.png" permission="ninguno, sin clave">Imagen de una insignia. También en .svg.</ApiRoute>
+                    <ApiRoute method="POST" path="/users/:id/xp" permission="sumar XP">Suma XP. Da de alta al usuario si no existía.</ApiRoute>
                 </ul>
             </Section>
 
@@ -72,6 +77,7 @@ const term = "font-mono text-[0.8125rem] font-medium";
                             <Definition term="amount" mono>Entero mayor que 0, también al cobrar.</Definition>
                             <Definition term="reason" mono>De 1 a 64 caracteres. El usuario lo ve en su perfil.</Definition>
                             <Definition term="reference" mono>Obligatoria. De 1 a 80 caracteres: letras sin tilde, números y . _ : -</Definition>
+                            <Definition term="xp" mono>Opcional, solo al cobrar. Con false, el cobro no suma XP.</Definition>
                         </dl>
                         <p>Pide confirmación al usuario antes de cobrarle, con la cantidad a la vista. La API no le pregunta.</p>
                     </div>
@@ -95,8 +101,9 @@ const term = "font-mono text-[0.8125rem] font-medium";
                             <Definition term="active" mono>Si es true, dale el servicio. Es lo único que necesitas mirar.</Definition>
                             <Definition term="plan" mono>El plan contratado, o null si no hay ninguno.</Definition>
                             <Definition term="status" mono>active, past_due (no se pudo renovar y está en los 3 días de margen) o paused. Con past_due puedes avisar al usuario de que recargue.</Definition>
-                            <Definition term="until" mono>Hasta cuándo está asegurado ahora mismo. null si no está activa.</Definition>
+                            <Definition term="until" mono>Hasta cuándo está asegurado ahora mismo. null si no está activa, o si es un regalo para siempre.</Definition>
                             <Definition term="cancelled" mono>true si el usuario la canceló y no se va a renovar.</Definition>
+                            <Definition term="gift" mono>true si es un regalo. No se renueva ni se cobra.</Definition>
                         </dl>
                         <p>No hay avisos automáticos: pregunta cuando el usuario use algo de pago y guarda la respuesta unos minutos. Un usuario tiene como mucho una suscripción por servicio.</p>
                         <p>Si da error, no sabes si está suscrito: usa la última respuesta que tengas en vez de quitarle el servicio.</p>
@@ -107,7 +114,7 @@ const term = "font-mono text-[0.8125rem] font-medium";
   -H "Authorization: Bearer $TBC_KEY"
 
 # {"id":"ID_DE_DISCORD","active":true,"plan":"ID_DEL_PLAN","status":"active",
-#  "until":"2027-01-20T10:00:00.000Z","cancelled":false}`} lang="bash" label="Comprobar una suscripción" />
+#  "until":"2027-01-20T10:00:00.000Z","cancelled":false,"gift":false}`} lang="bash" label="Comprobar una suscripción" />
                         <CodeBlock code={`async function estaSuscrito(userId) {
     const r = await fetch(\`https://theindiebrand.es/api/tbc/users/\${userId}/subscription\`, {
         headers: { Authorization: \`Bearer \${process.env.TBC_KEY}\` },
@@ -116,6 +123,41 @@ const term = "font-mono text-[0.8125rem] font-medium";
     if (!r.ok) throw new Error(\`TBC \${r.status}\`);
     return (await r.json()).active;
 }`} lang="js" label="Desde un bot" />
+                    </div>
+                </div>
+            </Section>
+
+            <Section id="niveles" title="Niveles y XP">
+                <div class="grid items-start gap-x-10 gap-y-8 xl:grid-cols-2">
+                    <div class="grid min-w-0 gap-4">
+                        <p>Cada usuario tiene un nivel de la comunidad, común a todos los servicios. Los nombres y la XP de cada uno están en <a class="link" href="/niveles/">la lista de niveles</a>.</p>
+                        <p>Cada TBC cobrado con <code class={term}>charge</code> o en una suscripción ya suma 1 XP: no la añadas aparte. Envía <code class={term}>"xp": false</code> si no es una compra, por ejemplo una apuesta o algo que puedas devolver.</p>
+                        <p>Para premiar otra cosa, como un evento, usa <code class={term}>xp</code>. Lleva <code class={term}>amount</code>, <code class={term}>reason</code> y <code class={term}>reference</code>, igual que un cobro, y tiene un máximo por vez en cada servicio. La XP no se puede quitar por la API.</p>
+                        <dl class="mt-4 border-t border-line">
+                            <Definition term="level, name" mono>Número y nombre del nivel.</Definition>
+                            <Definition term="badge" mono>Insignia: id, nombre e imagen PNG de 512 px, que puedes poner en un embed.</Definition>
+                            <Definition term="levelXp" mono>XP con la que empieza el nivel actual.</Definition>
+                            <Definition term="nextXp" mono>XP total para el siguiente. null en el último.</Definition>
+                            <Definition term="levelUp" mono>Solo al sumar: true si acaba de subir de nivel. En un reintento siempre es false.</Definition>
+                        </dl>
+                    </div>
+                    <div class="grid min-w-0 gap-5">
+                        <CodeBlock code={`curl -X POST https://theindiebrand.es/api/tbc/users/ID_DE_DISCORD/xp \\
+  -H "Authorization: Bearer $TBC_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"amount": 50, "reason": "evento de Navidad", "reference": "evento-12"}'
+
+# {"id":"ID_DE_DISCORD","xp":320,"level":3,"name":"Flor de café",
+#  "badge":{"id":"semilla","name":"Semilla",
+#           "image":"https://theindiebrand.es/api/tbc/badges/semilla.png"},
+#  "levelXp":300,"nextXp":600,"levelUp":true,"applied":true}`} lang="bash" label="Sumar 50 XP" />
+                        <CodeBlock code={`curl https://theindiebrand.es/api/tbc/users/ID_DE_DISCORD/level \\
+  -H "Authorization: Bearer $TBC_KEY"`} lang="bash" label="Leer el nivel" />
+                        <CodeBlock code={`curl https://theindiebrand.es/api/tbc/badges
+
+# {"badges":[{"id":"semilla","name":"Semilla","fromLevel":1,"toLevel":4,
+#   "image":"https://theindiebrand.es/api/tbc/badges/semilla.png",
+#   "svg":"https://theindiebrand.es/api/tbc/badges/semilla.svg"}, …]}`} lang="bash" label="Todas las insignias, sin clave" />
                     </div>
                 </div>
             </Section>
@@ -137,7 +179,7 @@ const term = "font-mono text-[0.8125rem] font-medium";
                     <Definition term="403" mono short>La clave no tiene ese permiso o el servicio está desactivado.</Definition>
                     <Definition term="404, 405" mono short>Ruta o método equivocados.</Definition>
                     <Definition term="409" mono short>Esa reference ya se usó con otra cantidad.</Definition>
-                    <Definition term="422" mono short>Supera el máximo por movimiento del servicio.</Definition>
+                    <Definition term="422" mono short>Supera el máximo de TBC o de XP por vez del servicio.</Definition>
                     <Definition term="5xx" mono short>Fallo nuestro. Reintenta con la misma reference.</Definition>
                 </dl>
             </Section>

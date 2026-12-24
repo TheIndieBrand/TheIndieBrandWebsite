@@ -21,7 +21,7 @@ const list = "grid list-disc gap-2 pl-5";
         size="md"
         lede="Las condiciones para usar theindiebrand.es, tu cuenta y los TBC."
     />
-    <p class="mt-6 text-sm text-muted">Última actualización: 20 de diciembre de 2026</p>
+    <p class="mt-6 text-sm text-muted">Última actualización: 24 de diciembre de 2026</p>
 
     <Section id="servicio" title="El servicio" side>
         <div class={stack}>
@@ -54,7 +54,8 @@ const list = "grid list-disc gap-2 pl-5";
                 <li>Verás el precio en euros y los TBC que recibes antes de pagar. Es un pago único, sin renovaciones.</li>
                 <li>El pago se hace en la página de Stripe. Si eres menor de edad, necesitas permiso de tus padres o tutores.</li>
                 <li>Tienes 14 días desde la compra para pedir la devolución de los TBC que no hayas gastado. No hace falta dar un motivo.</li>
-                <li>Devolvemos la parte del importe que corresponde a esos TBC, al mismo medio de pago. Los TBC devueltos, incluidos los de regalo, se retiran de tu saldo.</li>
+                <li>Devolvemos la parte del importe que corresponde a esos TBC, al mismo medio de pago. Los TBC devueltos, incluidos los de regalo, se retiran de tu saldo. Si usaste un código de descuento, se devuelve lo que pagaste, no el precio sin rebajar.</li>
+                <li>Cada código de descuento se puede usar una vez por persona, y puede tener fecha límite o un número máximo de usos.</li>
                 <li>Si un cobro es un error nuestro o no recibes los TBC, lo arreglamos o te devolvemos el dinero, sin ese plazo.</li>
             </ul>
             <p>Las devoluciones se piden a ether en el <a class="link" href={site.discord} target="_blank" rel="noopener">servidor de Discord<NewTab /></a>. Si algo va mal, escríbenos antes de reclamar al banco: suele ser más rápido.</p>
@@ -69,8 +70,16 @@ const list = "grid list-disc gap-2 pl-5";
                 <li>Se renueva cada mes, el mismo día, con los TBC de tu saldo. Nunca se cobra a tu tarjeta.</li>
                 <li>Puedes cancelarla desde tu perfil cuando quieras. La conservas hasta el final del mes pagado, y los TBC de ese mes no se devuelven salvo que la ley diga lo contrario.</li>
                 <li>Si no tienes TBC suficientes al renovar, hay 3 días de margen. Después se pausa, sin deuda, hasta que tú la reanudes.</li>
+                <li>Si usas un código de descuento, antes de aceptar verás el precio rebajado, durante cuántos meses y el que se paga después.</li>
+                <li>Una suscripción regalada no se cobra ni se renueva. Dura lo que indique el regalo; «para siempre» significa mientras exista el servicio.</li>
                 <li>Si sube el precio de un plan, conservas el tuyo mientras no termines la suscripción.</li>
             </ul>
+        </div>
+    </Section>
+
+    <Section id="niveles" title="Nivel de la comunidad" side>
+        <div class={stack}>
+            <p>La XP y los <a class="link" href="/niveles/">niveles</a> reconocen que usas nuestros servicios. No son dinero: no se compran, no se canjean por TBC y no se pasan a otra persona. Podemos corregir la XP conseguida por un error o con trampas.</p>
         </div>
     </Section>
 

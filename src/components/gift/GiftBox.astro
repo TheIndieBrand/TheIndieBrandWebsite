@@ -1,0 +1,138 @@
+---
+// the box standing on its ground, with what goes around it in each season. the page opens it with [data-abierto]
+const tree = (x: number, s: number) => `translate(${x} 300) scale(${s})`;
+---
+
+<svg viewBox="0 0 480 400" aria-hidden="true" class="caja block h-auto w-full overflow-visible">
+    <defs>
+        <radialGradient id="rayo" gradientUnits="userSpaceOnUse" cx="240" cy="200" r="280"><stop stop-color="var(--brillo)" /><stop offset="1" stop-color="var(--brillo)" stop-opacity="0" /></radialGradient>
+        <g id="abeto"><path d="M-5 0h10v-16H-5z" fill="#5b3b22" /><path d="M0-130 26-88H14L36-52H18L46-14H-46L-18-52H-36L-14-88H-26z" fill="var(--verde)" /></g>
+        <g id="calabaza"><path d="M-3-44c0-8 3-12 9-14l3 5c-4 1-5 4-5 9z" fill="#4c6b2f" /><ellipse cx="-15" cy="-22" rx="17" ry="22" fill="#c9590f" /><ellipse cx="15" cy="-22" rx="17" ry="22" fill="#c9590f" /><ellipse cy="-22" rx="16" ry="23" fill="#e8762a" /><path d="M-16-25l5-9 5 9zM6-25l5-9 5 9zM-15-15l6 3 4-3 5 3 5-3 4 3 6-3c-3 9-9 12-15 12s-12-3-15-12z" fill="#ffd98a" /></g>
+        <g id="flor"><path d="M0 0c2-16-2-28 0-42" fill="none" stroke="#6d9a55" stroke-width="4" /><path d="M1-14c10-10 16-8 18-6-3 8-11 10-18 9z" fill="#6d9a55" /><g fill="var(--petalo)"><circle cy="-56" r="8" /><circle cx="11" cy="-48" r="8" /><circle cx="7" cy="-36" r="8" /><circle cx="-7" cy="-36" r="8" /><circle cx="-11" cy="-48" r="8" /></g><circle cy="-45" r="6" fill="#ffd76e" /></g>
+        <g id="corazon"><path d="M0 0C-26-18-34-32-34-46a18 18 0 0 1 34-8 18 18 0 0 1 34 8c0 14-8 28-34 46z" fill="var(--globo)" /><path d="M0 0c6 24-6 44 0 90" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2" /></g>
+        <g id="copa"><path d="M-6 0c3-26 2-40 0-64h12c-2 24-3 38 0 64z" fill="#5b3b22" /><circle cx="-24" cy="-74" r="28" fill="var(--hoja)" /><circle cx="24" cy="-76" r="30" fill="var(--hoja)" /><circle cy="-104" r="34" fill="var(--hoja)" /></g>
+        <g id="fuego" fill="none" stroke-width="5" stroke-linecap="round">{Array.from({ length: 12 }, (_, i) => <path d="M0-22V-52" transform={`rotate(${i * 30})`} />)}</g>
+    </defs>
+
+    <g data-de="navidad" style="--verde:#2f6b4a">
+        <use href="#abeto" transform={tree(52, 1.5)} /><use href="#abeto" transform={tree(432, 1.75)} /><use href="#abeto" transform={tree(112, 0.9)} style="--verde:#3d8059" />
+        <g fill="#f4cf6b"><path d="M432 60l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" /><circle cx="418" cy="190" r="5" /><circle cx="448" cy="222" r="5" /><circle cx="404" cy="260" r="5" /><circle cx="40" cy="220" r="5" /><circle cx="68" cy="256" r="5" /></g>
+        <g fill="#e2573a"><circle cx="444" cy="150" r="5" /><circle cx="420" cy="238" r="5" /><circle cx="56" cy="180" r="5" /><circle cx="28" cy="262" r="5" /></g>
+    </g>
+    <g data-de="invierno" style="--verde:#6f97b3">
+        <use href="#abeto" transform={tree(56, 1.6)} /><use href="#abeto" transform={tree(428, 1.4)} /><use href="#abeto" transform={tree(118, 0.8)} style="--verde:#8db0c7" /><use href="#abeto" transform={tree(376, 0.7)} style="--verde:#8db0c7" />
+    </g>
+    <g data-de="ano-nuevo">
+        <use href="#fuego" transform="translate(82 96) scale(1.35)" stroke="#f4cf6b" /><use href="#fuego" transform="translate(408 74) scale(1.1)" stroke="#ff8f70" /><use href="#fuego" transform="translate(430 206) scale(.7)" stroke="#8fd0ff" /><use href="#fuego" transform="translate(48 218) scale(.65)" stroke="#d7a6ff" />
+    </g>
+    <g data-de="san-valentin">
+        <use href="#corazon" transform="translate(70 170) rotate(-8) scale(1.25)" style="--globo:#ef6f92" /><use href="#corazon" transform="translate(420 130) rotate(7) scale(1.45)" style="--globo:#d8466b" /><use href="#corazon" transform="translate(376 206) scale(.8)" style="--globo:#ffb3c4" />
+    </g>
+    <g data-de="primavera">
+        <use href="#flor" transform="translate(56 306) scale(1.7)" style="--petalo:#f4a9c0" /><use href="#flor" transform="translate(110 312) scale(1.1)" style="--petalo:#fff1d6" /><use href="#flor" transform="translate(430 306) scale(1.9)" style="--petalo:#c9b3f0" /><use href="#flor" transform="translate(376 314) scale(1.1)" style="--petalo:#f4a9c0" />
+    </g>
+    <g data-de="verano">
+        <circle cx="400" cy="92" r="46" fill="#ffc94d" /><circle cx="400" cy="92" r="64" fill="#ffc94d" opacity=".22" />
+        <path d="M66 304c8-60 6-100-6-150l12-2c14 50 18 92 14 152z" fill="#7a5230" /><path d="M66 154c-30-26-56-20-70 4 24-8 46-8 70-4zm0 0c-14-36-42-42-62-26 28 0 46 10 62 26zm0 0c4-38 30-50 54-38-26 6-42 18-54 38zm0 0c30-22 58-12 68 12-22-12-44-14-68-12z" fill="#3f8f63" />
+    </g>
+    <g data-de="halloween">
+        <circle cx="394" cy="92" r="50" fill="#ffe3a8" /><circle cx="394" cy="92" r="68" fill="#ffe3a8" opacity=".12" />
+        <use href="#calabaza" transform="translate(70 312) scale(1.7)" /><use href="#calabaza" transform="translate(424 316) scale(1.25)" />
+    </g>
+    <g data-de="otono">
+        <use href="#copa" transform="translate(66 304) scale(1.4)" style="--hoja:#c96a26" /><use href="#copa" transform="translate(424 306) scale(1.15)" style="--hoja:#d99a35" />
+    </g>
+
+    <g class="rayos" fill="url(#rayo)">{Array.from({ length: 12 }, (_, i) => <path d="M240 200 218-90h44z" transform={`rotate(${i * 30} 240 200)`} />)}</g>
+    <ellipse cx="240" cy="350" rx="150" ry="16" fill="#000" opacity=".28" />
+    <g class="paquete">
+        <path d="M146 214h188v18H146z" fill="#000" opacity=".5" />
+        <g class="taza"><path transform="translate(182 100) scale(.52)" fill="#fff" fill-rule="evenodd" d="M0 22A94 22 0 0 1 188 22V40A71 71 0 0 1 188 182V237A94 22 0 0 1 0 237ZM16 26A78 13 0 0 0 172 26A78 13 0 0 0 16 26ZM188 75A36 36 0 0 1 188 147ZM52 94H136V126H112V197H76V126H52Z" /></g>
+        <path d="M146 222h188v120a8 8 0 0 1-8 8H154a8 8 0 0 1-8-8z" fill="var(--caja)" />
+        <path d="M146 222h188v20H146z" fill="#000" opacity=".16" />
+        <path d="M222 222h36v128h-36z" fill="var(--lazo)" />
+        <g class="tapa">
+            <path d="M136 184a8 8 0 0 1 8-8h192a8 8 0 0 1 8 8v40H136z" fill="var(--caja)" />
+            <path d="M136 184a8 8 0 0 1 8-8h192a8 8 0 0 1 8 8v8H136z" fill="#fff" opacity=".18" />
+            <path d="M222 176h36v48h-36z" fill="var(--lazo)" />
+            <path d="M240 176c-22-6-64-10-62-36 2-24 48-14 62 36zM240 176c22-6 64-10 62-36-2-24-48-14-62 36z" fill="none" stroke="var(--lazo)" stroke-width="13" stroke-linejoin="round" />
+            <circle cx="240" cy="172" r="13" fill="var(--lazo)" />
+        </g>
+    </g>
+</svg>
+
+<style>
+    [data-de] {
+        display: none;
+    }
+    :global([data-epoca="navidad"]) [data-de="navidad"],
+    :global([data-epoca="ano-nuevo"]) [data-de="ano-nuevo"],
+    :global([data-epoca="invierno"]) [data-de="invierno"],
+    :global([data-epoca="san-valentin"]) [data-de="san-valentin"],
+    :global([data-epoca="primavera"]) [data-de="primavera"],
+    :global([data-epoca="verano"]) [data-de="verano"],
+    :global([data-epoca="halloween"]) [data-de="halloween"],
+    :global([data-epoca="otono"]) [data-de="otono"] {
+        display: inline;
+    }
+    .rayos {
+        opacity: 0;
+        scale: 0.3;
+        transform-origin: 240px 200px;
+        transition:
+            opacity 500ms ease,
+            scale 900ms var(--ease-out);
+    }
+    .paquete {
+        transform-origin: 240px 350px;
+        animation: agitar 3.2s ease-in-out infinite;
+    }
+    .tapa {
+        transform-origin: 344px 224px;
+        transition:
+            transform 900ms var(--ease-out),
+            opacity 300ms ease 600ms;
+    }
+    .taza {
+        opacity: 0;
+        transform: translateY(110px);
+        transition:
+            transform 1s var(--ease-out) 150ms,
+            opacity 100ms ease 150ms;
+    }
+    :global([data-quieto]) .paquete {
+        animation-play-state: paused;
+    }
+    :global([data-abierto]) {
+        & .rayos {
+            opacity: 0.4;
+            scale: 1;
+        }
+        & .paquete {
+            animation: none;
+        }
+        & .tapa {
+            opacity: 0;
+            transform: translate(90px, -170px) rotate(48deg);
+        }
+        & .taza {
+            opacity: 1;
+            transform: none;
+        }
+    }
+    @keyframes agitar {
+        0%,
+        72%,
+        100% {
+            rotate: 0deg;
+        }
+        76%,
+        88% {
+            rotate: -2.5deg;
+        }
+        82%,
+        94% {
+            rotate: 2.5deg;
+        }
+    }
+</style>

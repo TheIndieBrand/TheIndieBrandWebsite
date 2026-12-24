@@ -1,0 +1,293 @@
+---
+import Base from "../layouts/Base.astro";
+import Button from "../components/ui/Button.astro";
+import GiftBox from "../components/gift/GiftBox.astro";
+import Particles from "../components/gift/Particles.astro";
+
+// static page for every /gift/<code>. looking never opens it, only the button does
+// /gift/?epoca=<season> previews a decoration
+const titulo = "display text-[clamp(2.5rem,6vw,4.5rem)] outline-none";
+const texto = "mt-4 max-w-[44ch] text-lg text-muted";
+---
+
+<Base title="Tienes un regalo: The Indie Brand" description="Ábrelo con tu cuenta de Discord." noindex share>
+    <section data-regalo data-epoca="invierno" aria-busy="true" class="escena relative mt-6 grid overflow-hidden rounded-xl lg:min-h-[min(46rem,100dvh-8rem)] lg:grid-cols-2">
+        <Particles />
+        <div class="relative z-10 self-center px-6 pt-12 sm:px-12 lg:py-16 lg:pr-0">
+            <div class="min-h-64" aria-live="polite">
+                <noscript><h1 class={titulo}>Tienes un regalo</h1><p class={texto}>Para abrirlo hace falta JavaScript. Actívalo y recarga la página.</p></noscript>
+
+                <div data-estado="cargando" class="cargando hidden [.js_&]:block"><p class="text-muted">Buscando tu regalo…</p></div>
+
+                <div data-estado="login" hidden>
+                    <h1 tabindex="-1" class={titulo}>Tienes un regalo</h1>
+                    <p class={texto}><span data-saludo="navidad">Feliz Navidad.</span><span data-saludo="ano-nuevo">Feliz año nuevo.</span><span data-saludo="san-valentin">Feliz San Valentín.</span><span data-saludo="primavera">Feliz primavera.</span><span data-saludo="verano">Feliz verano.</span><span data-saludo="halloween">Feliz Halloween.</span> <span data-si="cualquiera">Es para la primera persona que lo abra.</span><span data-si="personal">Es para una persona concreta. Entra para ver si eres tú.</span></p>
+                    <div class="mt-8"><Button href="/login" variant="primary" icon="discord" data-entrar>Entrar con Discord para abrirlo</Button></div>
+                </div>
+
+                <div data-estado="open" hidden>
+                    <h1 tabindex="-1" class={titulo}>Tienes un regalo</h1>
+                    <p class={texto}><span data-saludo="navidad">Feliz Navidad.</span><span data-saludo="ano-nuevo">Feliz año nuevo.</span><span data-saludo="san-valentin">Feliz San Valentín.</span><span data-saludo="primavera">Feliz primavera.</span><span data-saludo="verano">Feliz verano.</span><span data-saludo="halloween">Feliz Halloween.</span> <span>Ábrelo para ver qué hay dentro.</span></p>
+                    <p data-sustituye hidden class="mt-4 max-w-[44ch] text-muted">Es <span data-sustituye-plan></span>, que ya pagas. Al abrirlo dejas de pagarla, sin perder el tiempo ya pagado. Cuando acabe el regalo no se renueva sola.</p>
+                    <div class="mt-8"><Button variant="primary" data-abrir><span data-abrir-texto>Abrir regalo</span></Button></div>
+                    <p data-error role="alert" class="mt-4 max-w-[44ch] font-medium text-accent"></p>
+                </div>
+
+                <div data-estado="mine" hidden>
+                    <p data-campo="servicio" class="text-lg text-muted"></p>
+                    <h1 tabindex="-1" class={`${titulo} mt-1 [overflow-wrap:anywhere]`} data-campo="plan"></h1>
+                    <p class={texto}><span data-si="siempre">Es tuyo para siempre.</span><span data-si="meses">Es tuyo durante <span data-campo="meses"></span>.</span><span data-si="hasta">Es tuyo hasta el <time data-campo="hasta"></time>.</span> Ya está en tu cuenta.</p>
+                    <div class="mt-8"><Button href="/perfil/#suscripciones" variant="primary">Verlo en mi perfil</Button></div>
+                </div>
+
+                <div data-estado="other" hidden>
+                    <h1 tabindex="-1" class={titulo}>Este regalo es para otra persona</h1>
+                    <p class={texto}>Si es tuyo, puede que hayas entrado con otra cuenta de Discord.</p>
+                    <div class="mt-8"><Button href="/perfil/">Ver con qué cuenta he entrado</Button></div>
+                </div>
+
+                <div data-estado="claimed" hidden>
+                    <h1 tabindex="-1" class={titulo}>Este regalo ya se ha abierto</h1>
+                    <p class={texto}><span data-si="fuera">Si lo abriste tú, entra con tu cuenta para verlo.</span><span data-si="dentro">Alguien ha llegado antes.</span></p>
+                    <div class="mt-8" data-si="fuera"><Button href="/login" variant="primary" icon="discord" data-entrar>Entrar con Discord</Button></div>
+                    <div class="mt-8" data-si="dentro"><Button href="/#proyectos">Ver los proyectos</Button></div>
+                </div>
+
+                <div data-estado="gone" hidden>
+                    <h1 tabindex="-1" class={titulo}>Este regalo ya no está disponible</h1>
+                    <p class={texto}>El enlace está mal, ha caducado o se ha anulado. Pide otro a quien te lo mandó.</p>
+                    <div class="mt-8"><Button href="/#proyectos">Ver los proyectos</Button></div>
+                </div>
+
+                <div data-estado="error" hidden>
+                    <h1 tabindex="-1" class={titulo}>No se ha podido cargar el regalo</h1>
+                    <p class={texto}>Sigue esperándote. Vuelve a intentarlo en un momento.</p>
+                    <div class="mt-8"><Button data-reintentar>Reintentar</Button></div>
+                </div>
+            </div>
+        </div>
+        <div class="relative self-end px-4 pt-10 pb-6 sm:px-10 lg:pb-10"><div class="suelo" aria-hidden="true"></div><div class="relative mx-auto max-w-136"><GiftBox /></div></div>
+        <button type="button" data-parar class="absolute right-3 bottom-3 z-10 h-11 cursor-pointer rounded-md bg-bg/85 px-3 text-sm text-fg hover:bg-bg motion-reduce:hidden">Parar la animación</button>
+    </section>
+</Base>
+
+<style is:global>
+    /* the scene has its own colours in light and dark mode, the shared components take them from here */
+    .escena {
+        --color-bg: var(--cielo);
+        --color-fg: #fffaf0;
+        --color-muted: color-mix(in srgb, #fffaf0 80%, var(--cielo));
+        --color-line: color-mix(in srgb, #fffaf0 35%, var(--cielo));
+        --color-surface: color-mix(in srgb, #fffaf0 12%, var(--cielo));
+        --color-accent: var(--brillo);
+        --color-accent-fg: #17160f;
+        color: var(--color-fg);
+        background: radial-gradient(circle at 75% 45%, color-mix(in srgb, var(--brillo) 22%, var(--cielo)), var(--cielo) 60%);
+        & .suelo {
+            position: absolute;
+            inset: auto -20vw -9rem -110vw;
+            height: 19rem;
+            border-radius: 50%;
+            background: var(--tierra);
+        }
+        & [data-saludo] {
+            display: none;
+        }
+    }
+    [data-epoca="navidad"] {
+        --cielo: #10281d;
+        --tierra: #e9eff0;
+        --caja: #b3341a;
+        --lazo: #f6e3b4;
+        --brillo: #f4cf6b;
+        --p1: #ffffff;
+        --p2: #dcecf2;
+        --p3: #ffffff;
+        --forma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 2v20M3.300 7l17.400 10M20.700 7 3.300 17M9 3.500l3 3 3-3M9 20.500l3-3 3 3M3 11l4-1-1-4M21 13l-4 1 1 4M3 13l4 1-1 4M21 11l-4-1 1-4'/%3E%3C/svg%3E");
+    }
+    [data-epoca="ano-nuevo"] {
+        --cielo: #15152e;
+        --tierra: #23234a;
+        --caja: #3d3b86;
+        --lazo: #f4cf6b;
+        --brillo: #f4cf6b;
+        --p1: #f4cf6b;
+        --p2: #ff8f70;
+        --p3: #8fd0ff;
+        --forma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9h12v6H6z'/%3E%3C/svg%3E");
+    }
+    [data-epoca="invierno"] {
+        --cielo: #14283b;
+        --tierra: #dbe7ef;
+        --caja: #3f7ba6;
+        --lazo: #f2f7fa;
+        --brillo: #a9d6f2;
+        --p1: #ffffff;
+        --p2: #cfe4f1;
+        --p3: #ffffff;
+        --forma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3C/svg%3E");
+    }
+    [data-epoca="san-valentin"] {
+        --cielo: #3b0f20;
+        --tierra: #5c1a33;
+        --caja: #d8466b;
+        --lazo: #ffe3ea;
+        --brillo: #ffb3c4;
+        --p1: #ef6f92;
+        --p2: #ffb3c4;
+        --p3: #d8466b;
+        --forma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21C4 15 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-2 7-10 13z'/%3E%3C/svg%3E");
+    }
+    [data-epoca="primavera"] {
+        --cielo: #1f3a35;
+        --tierra: #4c7a4b;
+        --caja: #e58fab;
+        --lazo: #fff3dc;
+        --brillo: #ffd9e4;
+        --p1: #f7b9cc;
+        --p2: #fff1f5;
+        --p3: #f4a9c0;
+        --forma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3c6 4 6 13 0 18C6 16 6 7 12 3z'/%3E%3C/svg%3E");
+    }
+    [data-epoca="verano"] {
+        --cielo: #0c4152;
+        --tierra: #e8c98a;
+        --caja: #ee6c4d;
+        --lazo: #fff3dc;
+        --brillo: #ffc94d;
+        --p1: #ffe9b0;
+        --p2: #9fe0e6;
+        --p3: #ffffff;
+        --forma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M8.500 10a4 4 0 0 1 2.500-2.500'/%3E%3C/svg%3E");
+    }
+    [data-epoca="halloween"] {
+        --cielo: #1d1128;
+        --tierra: #33204a;
+        --caja: #6b3fa0;
+        --lazo: #f08a35;
+        --brillo: #ffb45e;
+        --p1: #a78bc4;
+        --p2: #8a6ea6;
+        --p3: #c3a9dc;
+        --forma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 9l1-2 1 2.500C17 9 19 7 23 7c-2 2-2 4-2 6-2-1-4 0-5 2-2-1-3 0-4 2-1-2-2-3-4-2-1-2-3-3-5-2 0-2 0-4-2-6 4 0 6 2 9 2.500L11 7z'/%3E%3C/svg%3E");
+    }
+    [data-epoca="otono"] {
+        --cielo: #33200f;
+        --tierra: #7a4a22;
+        --caja: #a8431f;
+        --lazo: #f3d193;
+        --brillo: #f0b45a;
+        --p1: #d9822b;
+        --p2: #b5491f;
+        --p3: #e6b04c;
+        --forma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 3C9 3 4 8 5 16l-2 4 1.500 1L7 18c8 1 13-4 13-15zM8 15l7-7'/%3E%3C/svg%3E");
+    }
+    [data-epoca="navidad"] [data-saludo="navidad"],
+    [data-epoca="ano-nuevo"] [data-saludo="ano-nuevo"],
+    [data-epoca="san-valentin"] [data-saludo="san-valentin"],
+    [data-epoca="primavera"] [data-saludo="primavera"],
+    [data-epoca="verano"] [data-saludo="verano"],
+    [data-epoca="halloween"] [data-saludo="halloween"] {
+        display: inline;
+    }
+    .escena .cargando {
+        animation: gift-aparecer 0s 400ms both;
+    }
+    @keyframes gift-aparecer {
+        from {
+            visibility: hidden;
+        }
+    }
+</style>
+
+<script>
+    import { seasonOf, SEASONS, type Season } from "../server/tbc/seasons";
+
+    const root = document.querySelector<HTMLElement>("[data-regalo]")!;
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const asked = new URLSearchParams(location.search).get("epoca") as Season | null;
+    const season = asked && SEASONS.includes(asked) ? asked : null;
+    root.dataset.epoca = season ?? seasonOf(new Date());
+
+    const code = /^\/gift\/([A-Za-z0-9_-]{22})\/?$/.exec(location.pathname)?.[1] ?? null;
+    const preview = !code && season !== null;
+    const abrir = q<HTMLButtonElement>("[data-abrir]");
+    const error = q("[data-error]");
+
+    function mostrar(estado: string, opts: { si?: string; enfocar?: boolean } = {}) {
+        for (const el of root.querySelectorAll<HTMLElement>("[data-estado]")) el.hidden = el.dataset.estado !== estado;
+        const caja = q(`[data-estado="${estado}"]`);
+        for (const el of caja.querySelectorAll<HTMLElement>("[data-si]")) el.hidden = el.dataset.si !== opts.si;
+        root.setAttribute("aria-busy", String(estado === "cargando"));
+        if (opts.enfocar) caja.querySelector("h1")?.focus({ preventScroll: true });
+    }
+
+    type Gift = { plan: string; service: string; months: number | null; until: string | null };
+    function entregado(g: Gift, enfocar = false) {
+        q('[data-campo="servicio"]').textContent = g.service;
+        q('[data-campo="plan"]').textContent = g.plan;
+        q('[data-campo="meses"]').textContent = g.months === 1 ? "1 mes" : `${g.months} meses`;
+        if (g.until) {
+            const t = q<HTMLTimeElement>('[data-campo="hasta"]');
+            t.dateTime = g.until;
+            // the limit is the midnight after the last day
+            t.textContent = new Date(new Date(g.until).getTime() - 1).toLocaleDateString("es-ES", { dateStyle: "long", timeZone: "Europe/Madrid" });
+        }
+        root.dataset.abierto = "";
+        mostrar("mine", { si: g.until ? "hasta" : g.months ? "meses" : "siempre", enfocar });
+    }
+
+    async function cargar(enfocar = false) {
+        if (preview) return mostrar("open");
+        if (!code) return mostrar("gone");
+        for (const a of root.querySelectorAll<HTMLAnchorElement>("[data-entrar]")) a.href = `/login?gift=${code}`;
+        try {
+            const r = await fetch(`/api/gift/${code}`, { credentials: "same-origin", cache: "no-store" });
+            if (r.status === 404) return mostrar("gone", { enfocar });
+            if (!r.ok) throw r.status;
+            const d = await r.json();
+            if (d.status === "mine") return entregado(d.gift, enfocar);
+            q("[data-sustituye]").hidden = !d.replaces;
+            q("[data-sustituye-plan]").textContent = d.replaces ?? "";
+            mostrar(d.status, { si: d.status === "login" ? (d.personal ? "personal" : "cualquiera") : d.login ? "fuera" : "dentro", enfocar });
+        } catch {
+            mostrar("error", { enfocar });
+        }
+    }
+
+    abrir.addEventListener("click", async () => {
+        if (preview) return entregado({ plan: "Vista previa", service: "Así se ve al abrirlo", months: null, until: null }, true);
+        if (abrir.ariaDisabled === "true") return;
+        const label = q("[data-abrir-texto]");
+        abrir.ariaDisabled = "true";
+        label.textContent = "Abriendo…";
+        error.textContent = "";
+        try {
+            const r = await fetch(`/api/gift/${code}`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
+            const d = await r.json();
+            if (r.ok) return entregado(d.gift, true);
+            if (d.code === "other_plan") error.textContent = "Ya tienes otro plan de este servicio. Cancélalo en tu perfil y, cuando acabe, vuelve a este enlace: el regalo te espera si nadie lo abre antes.";
+            else if (d.code === "already") error.textContent = "Ya tienes esta misma suscripción por más tiempo. El regalo sigue sin abrir.";
+            else if (d.code || r.status === 401) {
+                await cargar(true);
+                // still closed: its service is disabled
+                if (!q('[data-estado="open"]').hidden) error.textContent = "Ahora mismo no se puede abrir. El regalo sigue sin abrir: prueba más tarde.";
+            }
+            else throw r.status;
+        } catch {
+            error.textContent = "No se ha podido abrir. Vuelve a intentarlo: no se abre dos veces.";
+        } finally {
+            abrir.ariaDisabled = null;
+            label.textContent = "Abrir regalo";
+        }
+    });
+    q("[data-reintentar]").addEventListener("click", () => void cargar(true));
+
+    const parar = q<HTMLButtonElement>("[data-parar]");
+    parar.addEventListener("click", () => {
+        const quieto = root.toggleAttribute("data-quieto");
+        parar.textContent = quieto ? "Seguir la animación" : "Parar la animación";
+    });
+
+    void cargar();
+</script>

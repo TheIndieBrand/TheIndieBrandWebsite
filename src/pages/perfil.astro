@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import PageHeader from "../components/layout/PageHeader.astro";
 import Section from "../components/layout/Section.astro";
 import Button from "../components/ui/Button.astro";
+import DiscountField from "../components/ui/DiscountField.astro";
 import Icon from "../components/ui/Icon.astro";
 import { MAX_EUROS, MIN_EUROS, PACKS, TBC_PER_EURO } from "../server/stripe/packs";
 
@@ -32,12 +33,26 @@ const opcion =
         </div>
 
         <div data-estado="usuario" hidden>
-            <div class="flex items-center gap-4">
-                <span aria-hidden="true" class="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface text-2xl font-semibold text-muted">
-                    <span data-inicial><Icon name="person" class="size-7" /></span>
-                    <img data-avatar alt="" width="64" height="64" loading="eager" decoding="async" referrerpolicy="no-referrer" class="absolute inset-0 size-full object-cover" hidden />
-                </span>
-                <h2 tabindex="-1" data-campo="nombre" class="min-w-0 text-2xl font-semibold tracking-[-0.015em] [overflow-wrap:anywhere] outline-none"></h2>
+            <div class="grid items-center gap-x-16 gap-y-8 lg:grid-cols-2">
+                <div class="flex items-center gap-4">
+                    <span aria-hidden="true" class="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface text-2xl font-semibold text-muted">
+                        <span data-inicial><Icon name="person" class="size-7" /></span>
+                        <img data-avatar alt="" width="64" height="64" loading="eager" decoding="async" referrerpolicy="no-referrer" class="absolute inset-0 size-full object-cover" hidden />
+                    </span>
+                    <h2 tabindex="-1" data-campo="nombre" class="min-w-0 text-2xl font-semibold tracking-[-0.015em] [overflow-wrap:anywhere] outline-none"></h2>
+                </div>
+
+                <section data-nivel hidden aria-label="Nivel de la comunidad" class="flex items-center gap-4">
+                    <img data-nivel-insignia alt="" width="64" height="64" class="size-16 shrink-0" />
+                    <div class="min-w-0 flex-1">
+                        <p class="flex flex-wrap items-baseline justify-between gap-x-4">
+                            <span class="font-semibold"><span data-nivel-nombre></span> <span class="font-normal text-muted">nivel <span data-nivel-numero></span></span></span>
+                            <a class="link text-sm" href="/niveles/">Todos los niveles</a>
+                        </p>
+                        <progress data-nivel-barra aria-label="Progreso hasta el siguiente nivel" class="barra mt-2 block h-2 w-full"></progress>
+                        <p data-nivel-falta class="mt-1.5 text-sm text-muted"></p>
+                    </div>
+                </section>
             </div>
 
             <p data-aviso hidden role="status" tabindex="-1" class="mt-8 rounded-md border border-line bg-surface px-4 py-3 outline-none"></p>
@@ -70,6 +85,8 @@ const opcion =
                                 <div class="min-w-0 flex-1 basis-64">
                                     <p class="font-medium [overflow-wrap:anywhere]"><span data-sub-nombre></span> <span data-sub-servicio class="text-sm font-normal text-muted"></span></p>
                                     <p data-sub-detalle="renueva" hidden class="mt-1 text-sm text-muted">Se renueva el <time></time> por <span data-sub-precio></span> TBC.</p>
+                                    <p data-sub-detalle="regalo" hidden class="mt-1 text-sm text-muted">Regalo. La tienes hasta el <time></time>.</p>
+                                    <p data-sub-detalle="regalo-siempre" hidden class="mt-1 text-sm text-muted">Regalo. Es tuya para siempre.</p>
                                     <p data-sub-detalle="cancelada" hidden class="mt-1 text-sm text-muted">Cancelada. La conservas hasta el <time></time>.</p>
                                     <p data-sub-detalle="sin-renovar" hidden class="mt-1 text-sm text-accent">No se ha podido renovar por <span data-sub-precio></span> TBC. Ten saldo antes del <time></time> o se pausará.</p>
                                     <p data-sub-detalle="pausada" hidden class="mt-1 text-sm text-muted">En pausa. Al reanudarla pagas <span data-sub-precio></span> TBC por un mes.</p>
@@ -111,6 +128,7 @@ const opcion =
                                 </div>
                             </div>
                         </fieldset>
+                        <div class="mt-5"><DiscountField /></div>
                         <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
                             <button data-pagar class="inline-flex h-11 cursor-pointer items-center rounded-md bg-fg px-4.5 text-[0.9375rem] font-medium text-bg transition-[color,background-color,scale] duration-150 ease-(--ease-out) hover:bg-accent hover:text-accent-fg aria-disabled:cursor-progress aria-disabled:opacity-60 motion-safe:active:scale-[0.97]">Pagar</button>
                             <p class="text-sm text-muted">El pago se hace en la página de Stripe. Al pagar aceptas los <a class="link" href="/terminos/#compras">términos y las devoluciones</a>.</p>
@@ -150,11 +168,30 @@ const opcion =
             <p>Los TBC son las monedas de The Indie Brand: 1 TBC equivale a 0,01 €.</p>
             <p>Se compran con un pago a través de Stripe y se canjean por servicios de The Indie Brand, por ejemplo una suscripción mensual.</p>
             <p>Las suscripciones se pagan de tu saldo y se cancelan aquí, cuando quieras.</p>
+            <p>Cada TBC que gastas suma 1 XP a tu <a class="link" href="/niveles/">nivel de la comunidad</a>.</p>
         </div>
     </Section>
 </Base>
 
 <style>
+    .barra {
+        appearance: none;
+        overflow: hidden;
+        border: 0;
+        border-radius: 99px;
+        background: var(--color-line);
+        &::-webkit-progress-bar {
+            background: var(--color-line);
+        }
+        &::-webkit-progress-value {
+            border-radius: 99px;
+            background: var(--color-brand);
+        }
+        &::-moz-progress-bar {
+            border-radius: 99px;
+            background: var(--color-brand);
+        }
+    }
     /* the loading notice only shows if it takes a while, so it doesn't flash */
     .cargando {
         animation: aparecer 0s 400ms both;
@@ -175,6 +212,9 @@ const opcion =
 </style>
 
 <script>
+    import { discountField } from "../lib/discount";
+    import { discounted } from "../server/tbc/discounted";
+
     const root = document.querySelector<HTMLElement>("[data-perfil]")!;
     const anuncio = document.querySelector<HTMLElement>("[data-anuncio]")!;
     const reintentar = root.querySelector<HTMLButtonElement>("[data-reintentar]")!;
@@ -266,6 +306,7 @@ const opcion =
         const d = await r.json();
         campo("tbc").textContent = num(d.balance);
         q("[data-comprar]").hidden = !d.canBuy;
+        pintarNivel(d.level);
         pintarSuscripciones(d.subscriptions);
         const fila = q<HTMLTemplateElement>("template[data-fila]");
         const filas = (d.movements as { delta: number; reason: string; by: string | null; createdAt: string }[]).map((m) => {
@@ -282,7 +323,28 @@ const opcion =
         q("[data-movimientos]").hidden = filas.length === 0;
     }
 
-    type Sub = { id: number; name: string; service: string; price: number; status: string; cancelled: boolean; periodEnd: string; until: string | null };
+    function pintarNivel(l: { level: number; name: string; xp: number; badge: { id: string }; levelXp: number; nextXp: number | null }) {
+        q<HTMLImageElement>("[data-nivel-insignia]").src = `/insignias/${encodeURIComponent(l.badge.id)}.svg`;
+        q("[data-nivel-nombre]").textContent = l.name;
+        q("[data-nivel-numero]").textContent = String(l.level);
+        const barra = q<HTMLProgressElement>("[data-nivel-barra]");
+        barra.max = l.nextXp === null ? 1 : l.nextXp - l.levelXp;
+        barra.value = l.nextXp === null ? 1 : l.xp - l.levelXp;
+        q("[data-nivel-falta]").textContent = l.nextXp === null ? `${num(l.xp)} XP. Es el último nivel.` : `${num(l.xp)} XP. Faltan ${num(l.nextXp - l.xp)} para el nivel ${l.level + 1}.`;
+        q("[data-nivel]").hidden = false;
+    }
+
+    type Sub = {
+        id: number;
+        name: string;
+        service: string;
+        nextPrice: number;
+        gift: boolean;
+        status: string;
+        cancelled: boolean;
+        periodEnd: string | null;
+        until: string | null;
+    };
 
     function pintarSuscripciones(subs: Sub[]) {
         const molde = q<HTMLTemplateElement>("template[data-sub]");
@@ -290,20 +352,20 @@ const opcion =
             const li = molde.content.cloneNode(true) as DocumentFragment;
             li.querySelector("[data-sub-nombre]")!.textContent = s.name;
             li.querySelector("[data-sub-servicio]")!.textContent = s.service;
-            const caso = s.status === "paused" ? "pausada" : s.cancelled ? "cancelada" : s.status === "past_due" ? "sin-renovar" : "renueva";
+            const caso = s.gift ? (s.periodEnd ? "regalo" : "regalo-siempre") : s.status === "paused" ? "pausada" : s.cancelled ? "cancelada" : s.status === "past_due" ? "sin-renovar" : "renueva";
             const detalle = li.querySelector<HTMLElement>(`[data-sub-detalle="${caso}"]`)!;
             detalle.hidden = false;
             const precio = detalle.querySelector("[data-sub-precio]");
-            if (precio) precio.textContent = num(s.price);
+            if (precio) precio.textContent = num(s.nextPrice);
             const t = detalle.querySelector("time");
             if (t) {
-                t.dateTime = (caso === "sin-renovar" && s.until) || s.periodEnd;
-                t.textContent = new Date(t.dateTime).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
+                t.dateTime = (caso === "sin-renovar" && s.until) || s.periodEnd!;
+                t.textContent = new Date(t.dateTime).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: s.gift ? "numeric" : undefined });
             }
             for (const b of li.querySelectorAll<HTMLButtonElement>("[data-sub-accion]")) {
                 const accion = b.dataset.subAccion!;
-                b.hidden = accion === "resume" ? caso !== "pausada" && caso !== "cancelada" : caso === "cancelada";
-                if (caso === "pausada") b.querySelector("[data-sub-texto]")!.textContent = accion === "cancel" ? "Quitar" : `Reanudar por ${num(s.price)} TBC`;
+                b.hidden = s.gift || (accion === "resume" ? caso !== "pausada" && caso !== "cancelada" : caso === "cancelada");
+                if (caso === "pausada") b.querySelector("[data-sub-texto]")!.textContent = accion === "cancel" ? "Quitar" : `Reanudar por ${num(s.nextPrice)} TBC`;
                 b.addEventListener("click", () => void cambiarSuscripcion(b, s.id, accion));
             }
             return li;
@@ -337,9 +399,13 @@ const opcion =
         if (r.value !== "libre") return { cuerpo: { pack: r.value }, euros: Number(r.dataset.euros) };
         return euros.value && euros.validity.valid ? { cuerpo: { euros: euros.valueAsNumber }, euros: euros.valueAsNumber } : null;
     }
+    const descuento = discountField(q("[data-descuento]"), { onChange: () => pintarBoton() });
     function pintarBoton() {
         const e = elegido();
-        pagar.textContent = e ? `Pagar ${e.euros} €` : "Pagar";
+        const centimos = e && (descuento.value ? discounted(e.euros * 100, descuento.value.percent) : e.euros * 100);
+        pagar.textContent = centimos
+            ? `Pagar ${(centimos / 100).toLocaleString("es-ES", { minimumFractionDigits: centimos % 100 ? 2 : 0 })} €`
+            : "Pagar";
         errorCompra.textContent = "";
     }
     for (const ev of ["focus", "input"]) {
@@ -361,6 +427,8 @@ const opcion =
             errorCompra.textContent = `Escribe una cantidad entera entre ${euros.min} y ${euros.max} €.`;
             return;
         }
+        // show the new price first, they pay with the next click
+        if (descuento.pending) return void descuento.apply();
         pagar.ariaDisabled = "true";
         pagar.textContent = "Abriendo Stripe…";
         try {
@@ -368,9 +436,14 @@ const opcion =
                 method: "POST",
                 credentials: "same-origin",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(e.cuerpo),
+                body: JSON.stringify({ ...e.cuerpo, code: descuento.value?.code }),
             });
-            const { url } = await r.json();
+            const { url, code, error } = await r.json();
+            if (code === "discount") {
+                soltar();
+                descuento.reject(error);
+                return descuento.focus();
+            }
             if (!r.ok || !/^https?:\/\//.test(String(url))) throw r.status;
             location.assign(url);
         } catch {

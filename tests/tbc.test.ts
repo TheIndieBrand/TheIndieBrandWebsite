@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { createApp } from "../src/server/app.ts";
 import { loadConfig, parseAdmins, type Config } from "../src/server/config.ts";
+import { newGiftCode } from "../src/server/db/gifts.ts";
 import { createDb } from "../src/server/db/index.ts";
 import { ADMIN_SLOT } from "../src/server/tbc/index.ts";
 import { bearerKey, hashKey, keyHint, newKey } from "../src/server/tbc/keys.ts";
@@ -460,8 +461,14 @@ describe("permisos de PostgreSQL para la API y el panel", () => {
             grant select, insert on tbc_transactions to ${webRole};
             grant usage on sequence tbc_transactions_id_seq to ${webRole};
             grant select, insert, update (to_recover, recovered) on purchases to ${webRole};
+            grant select, insert, update (disabled_at) on discounts to ${webRole};
+            grant select, insert, update (reference, reserved_until) on discount_uses to ${webRole};
+            grant select, insert (discord_id), update (xp, updated_at) on community to ${webRole};
+            grant select, insert on xp_events to ${webRole};
+            grant usage on sequence xp_events_id_seq to ${webRole};
+            grant select, insert, update (claimed_by, claimed_at, subscription_id, revoked_at) on gifts to ${webRole};
             grant select, insert on services to ${webRole};
-            grant update (name, can_read, can_charge, can_credit, max_charge, max_credit, disabled_at) on services to ${webRole};
+            grant update (name, can_read, can_charge, can_credit, max_charge, max_credit, can_xp, max_xp, disabled_at) on services to ${webRole};
             grant select, insert on plans to ${webRole};
             grant update (name, description, price, disabled_at) on plans to ${webRole};
             grant select, insert on subscriptions to ${webRole};
@@ -499,8 +506,26 @@ describe("permisos de PostgreSQL para la API y el panel", () => {
         expect((await adminPost(a, `/admin/usuarios/${u}/ajuste`, { delta: "-5", reason: "c", nonce: crypto.randomUUID(), confirm: "1" })).status).toBe(303);
         expect((await adminPost(a, "/admin/servicios/con-rol/planes", { id: "con-rol", name: "Plan", description: "", price: "10" })).status).toBe(303);
         expect((await adminPost(a, "/admin/planes/con-rol", { name: "Plan", description: "x", price: "10" })).status).toBe(303);
+        expect((await adminPost(a, "/admin/servicios/con-rol", { name: "Con rol", can_read: "1", can_charge: "1", can_credit: "1", can_xp: "1", max_credit: "100", max_xp: "50" })).status).toBe(303);
+        expect((await api(a, `/api/tbc/users/${u}/xp`, { key, body: { amount: 5, reason: "x", reference: "3" } })).status).toBe(200);
+        expect((await adminPost(a, `/admin/usuarios/${u}/xp`, { delta: "-5", reason: "c", nonce: crypto.randomUUID(), confirm: "1" })).status).toBe(303);
+        expect((await adminPost(a, "/admin/descuentos", { code: "conrol", percent: "50", target: "all", months: "1" })).status).toBe(303);
+        for (const p of ["/admin/regalos", "/admin/descuentos", "/admin/descuentos/CONROL"]) expect((await adminGet(a, p)).status).toBe(200);
+        expect((await adminPost(a, "/admin/descuentos/CONROL/estado", { disabled: "1", confirm: "1" })).status).toBe(303);
+        const [toOpen, toRevoke] = [newGiftCode(), newGiftCode()];
+        for (const code of [toOpen, toRevoke]) {
+            expect((await adminPost(a, "/admin/regalos", { code, plan: "con-rol", how: "first", duration: "forever" })).status).toBe(303);
+        }
+        expect((await adminPost(a, `/admin/regalos/${toRevoke}/anular`, { confirm: "1" })).status).toBe(303);
         const own = createDb(urlAs(webRole));
         try {
+            await own.discounts.setDisabled("CONROL", false);
+            const buyer = uid(21);
+            await own.upsertUser(buyer);
+            await own.discounts.reserve("CONROL", buyer, "t", new Date(Date.now() + 60_000));
+            await own.discounts.attach("CONROL", buyer, "t", "cs_test_rol");
+            await own.recordPurchase({ sessionId: "cs_test_rol", paymentIntent: "pi_rol", discordId: buyer, cents: 250, tbc: 525, discount: "CONROL" });
+            await own.gifts.claim(toOpen, buyer);
             await own.subscriptions.subscribe(u, "con-rol", 10, new Date("2027-01-10"));
             await own.subscriptions.renewDue(new Date("2027-02-11"));
             const [s] = await own.subscriptions.ofUser(u);
@@ -523,6 +548,10 @@ describe("permisos de PostgreSQL para la API y el panel", () => {
         if (skip()) return;
         await denied(webSql`delete from services`);
         await denied(webSql`delete from subscriptions`);
+        await denied(webSql`delete from gifts`);
+        await denied(webSql`update gifts set recipient = null`);
+        await denied(webSql`update discounts set percent = 90`);
+        await denied(webSql`update xp_events set delta = 1`);
         await denied(webSql`update subscriptions set price = 1`);
         await denied(webSql`delete from service_keys`);
         await denied(webSql`update service_keys set key_hash = repeat('0', 64)`);

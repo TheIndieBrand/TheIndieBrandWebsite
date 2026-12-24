@@ -268,9 +268,9 @@ export function createAuth(config: Config, getDb: () => Promise<Db>) {
         me,
         identify,
         requireIdentity,
-        // only a plan id is accepted, never a path, so it can't be used to send people elsewhere
-        login: (plan: string | null = null) => {
-            const back = plan && /^[a-z0-9-]{1,48}$/.test(plan) ? `/suscribirse/?plan=${plan}` : "/perfil";
+        // only a plan id or a gift code is accepted, never a path, so it can't be used to send people elsewhere
+        login: (plan: string | null = null, gift: string | null = null) => {
+            const back = plan && /^[a-z0-9-]{1,48}$/.test(plan) ? `/suscribirse/?plan=${plan}` : gift && /^[A-Za-z0-9_-]{22}$/.test(gift) ? `/gift/${gift}` : "/perfil";
             return redirect(`${config.loginUrl}/login?redirect=${encodeURIComponent(`${config.siteUrl}${back}`)}`);
         },
         logout,

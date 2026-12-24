@@ -1,0 +1,14 @@
+---
+import Button from "./Button.astro";
+
+// its behaviour is in lib/discount.ts
+---
+
+<div data-descuento>
+    <label for="codigo" class="text-sm font-medium">Código de descuento</label>
+    <div class="mt-1.5 flex gap-3">
+        <input id="codigo" data-codigo autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" aria-describedby="codigo-mensaje" class="h-11 w-full max-w-56 min-w-0 rounded-md border border-muted/70 bg-bg px-3 uppercase" />
+        <Button data-aplicar>Aplicar</Button>
+    </div>
+    <p id="codigo-mensaje" data-codigo-mensaje role="status" class="mt-2 text-sm empty:hidden"></p>
+</div>

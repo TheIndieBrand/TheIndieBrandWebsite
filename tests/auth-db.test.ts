@@ -474,6 +474,11 @@ describe("permisos mínimos de PostgreSQL", () => {
             grant select, insert on tbc_transactions to ${web};
             grant usage on sequence tbc_transactions_id_seq to ${web};
             grant select, insert, update (to_recover, recovered) on purchases to ${web};
+            grant select, insert, update (disabled_at) on discounts to ${web};
+            grant select, insert, update (reference, reserved_until) on discount_uses to ${web};
+            grant select, insert (discord_id), update (xp, updated_at) on community to ${web};
+            grant select, insert on xp_events to ${web};
+            grant usage on sequence xp_events_id_seq to ${web};
         `);
         webDb = createDb(urlAs(web));
         webSql = new SQL({ url: urlAs(web), max: 1 });

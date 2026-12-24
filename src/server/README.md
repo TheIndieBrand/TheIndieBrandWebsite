@@ -150,6 +150,10 @@ Cada servicio (Nagatoro, SP Agency…) se crea en el panel con sus permisos (lee
 | --- | --- | --- |
 | `GET /api/tbc/users/:id` | leer | `{"id","balance"}`. Un usuario que no existe tiene saldo 0. |
 | `POST /api/tbc/users/:id/charge` | cobrar | `{"id","balance","applied"}` |
+| `GET /api/tbc/users/:id/level` | leer o sumar XP | `{"id","xp","level","name","badge":{"id","name","image"},"levelXp","nextXp"}` |
+| `GET /api/tbc/badges` | cualquiera | `{"badges":[{"id","name","fromLevel","toLevel","image","svg"}]}` |
+| `GET /api/tbc/badges/:id.png` y `.svg` | cualquiera | La imagen (PNG de 512 px o SVG). Se puede usar desde otras webs. |
+| `POST /api/tbc/users/:id/xp` | sumar XP | Lo mismo, más `levelUp` y `applied`. Mismo cuerpo que un cobro. |
 | `POST /api/tbc/users/:id/credit` | abonar | `{"id","balance","applied"}`. Da de alta al usuario si no existía. |
 | `GET /api/tbc/me` | sesión del usuario | `{"balance","canBuy","movements":[{"delta","balanceAfter","reason","by","createdAt"}],"subscriptions":[…]}` (50 últimos; `by` es el servicio, `"ajuste"` o `"stripe"`; `canBuy` dice si la compra está activa) |
 
@@ -206,6 +210,32 @@ Mensuales y pagadas con TBC. Los planes se crean en `/admin`, dentro de cada ser
 - Cambiar el precio de un plan o retirarlo no afecta a quien ya lo tiene. Con el servicio desactivado no se renueva.
 - Terminar una suscripción desde el panel es inmediato y no devuelve TBC.
 
+## Regalos
+
+Suscripciones que regala el administrador desde `/admin/regalos`. Código en `db/gifts.ts`; la página es `src/pages/gift.astro`.
+
+- Tres formas: enlace para el primero que lo abra, enlace para un id de Discord concreto, o directo sin enlace. Duran para siempre (`period_end` nulo), unos meses desde que se abren, o hasta un día incluido (hora de Madrid; el enlace caduca con él).
+- `/gift/<código>` sirve siempre la misma página estática. `GET /api/gift/:código` solo mira; abrirlo es un `POST` con sesión y `Origin`, para que la vista previa de Discord no lo gaste. No dice para quién es ni qué lleva antes de abrirlo. `/login?gift=<código>` vuelve a él.
+- El código son 128 bits al azar. Se guarda tal cual para poder copiar el enlace otra vez desde el panel.
+- Una suscripción regalada (`gift`) tiene precio 0 y no se cobra, renueva, cancela ni reanuda. El administrador la termina desde la página del usuario.
+- Si ya tiene ese mismo plan, el regalo lo sustituye: si es por meses, se suman al tiempo que quedaba; si es hasta un día, ese día tiene que ser posterior. Al acabar no vuelve la suscripción de pago. Si tiene otro plan del mismo servicio, se rechaza y el regalo queda sin abrir.
+- La decoración sale de la fecha en Madrid (`tbc/seasons.ts`). `/gift/?epoca=halloween` enseña una cualquiera.
+
+## Códigos de descuento
+
+Se crean en `/admin/descuentos`; código en `db/discounts.ts`. Porcentaje de 1 a 90 para comprar TBC, para suscripciones o para las dos cosas, con plan, meses rebajados, usos totales y último día opcionales. Un uso por persona. No se editan: se desactivan y se crea otro.
+
+- `GET /api/tbc/discounts/:código` (con sesión; `?plan=` para una suscripción) dice cuánto rebaja. El precio lo calcula siempre el servidor.
+- Suscripciones: `{"plan","price","code"}`. `price` sigue siendo el precio sin rebajar que vio el usuario.
+- TBC: `{"pack":"5","code":"…"}`. El uso queda reservado 36 minutos mientras se paga (la página de Stripe caduca a los 31) y es definitivo al pagar. Empezar otro pago con el mismo código cierra el anterior. Un pago hecho siempre se abona. Mínimo 0,50 €, el de Stripe.
+
+## Nivel de la comunidad
+
+Niveles, nombres, insignias y curva en `tbc/levels.ts`; dibujos en `src/lib/badges.ts`. Pasar del nivel n al siguiente cuesta n × 100 XP. En la base de datos solo está la XP (`community`) y su libro (`xp_events`, de solo añadir): cambiar la curva cambia los niveles de todos.
+
+- Cada TBC gastado suma 1 XP en la misma transacción del cobro (`charge` y suscripciones), salvo que el servicio mande `"xp": false`. Comprar TBC, los abonos y los ajustes no suman. Devolver un cobro con un abono no quita la XP: el administrador la corrige desde la página del usuario.
+- Lo gastado antes de la migración 0006 no cuenta.
+
 ## Compra de TBC con Stripe
 
 Los precios están en `stripe/packs.ts`, el único sitio donde cambiarlos: los usan `/perfil` y el servidor. La cantidad libre va a 100 TBC por euro; los packs cuestan lo mismo y traen TBC de regalo. No hacen falta productos ni precios creados en Stripe (`price_…`).
@@ -241,7 +271,7 @@ GRANT SELECT, INSERT ON tbc_transactions TO tib_web;
 GRANT USAGE ON SEQUENCE tbc_transactions_id_seq TO tib_web;
 -- Servicios y claves: crear, editar, desactivar y revocar; nunca borrar ni cambiar un hash.
 GRANT SELECT, INSERT ON services TO tib_web;
-GRANT UPDATE (name, can_read, can_charge, can_credit, max_charge, max_credit, disabled_at) ON services TO tib_web;
+GRANT UPDATE (name, can_read, can_charge, can_credit, max_charge, max_credit, can_xp, max_xp, disabled_at) ON services TO tib_web;
 GRANT SELECT, INSERT ON service_keys TO tib_web;
 GRANT UPDATE (last_used_at, revoked_at, revoked_by) ON service_keys TO tib_web;
 GRANT USAGE ON SEQUENCE service_keys_id_seq TO tib_web;
@@ -251,6 +281,13 @@ GRANT SELECT, INSERT, UPDATE (to_recover, recovered) ON purchases TO tib_web;
 GRANT SELECT, INSERT, UPDATE (name, description, price, disabled_at) ON plans TO tib_web;
 GRANT SELECT, INSERT, UPDATE (status, periods, period_end, cancelled_at, ended_at) ON subscriptions TO tib_web;
 GRANT USAGE ON SEQUENCE subscriptions_id_seq TO tib_web;
+-- Regalos, descuentos y XP (migración 0006): nunca borrar, ni cambiar a quién va un regalo o cuánto rebaja un código.
+GRANT SELECT, INSERT, UPDATE (claimed_by, claimed_at, subscription_id, revoked_at) ON gifts TO tib_web;
+GRANT SELECT, INSERT, UPDATE (disabled_at) ON discounts TO tib_web;
+GRANT SELECT, INSERT, UPDATE (reference, reserved_until) ON discount_uses TO tib_web;
+GRANT SELECT, INSERT (discord_id), UPDATE (xp, updated_at) ON community TO tib_web;
+GRANT SELECT, INSERT ON xp_events TO tib_web;
+GRANT USAGE ON SEQUENCE xp_events_id_seq TO tib_web;
 ```
 
 Si una migración nueva crea tablas, hay que repetir sus `GRANT`. Ninguno de los dos debe ser superusuario ni tener `BYPASSRLS`; solo `tib_owner` puede `ALTER TABLE … DISABLE TRIGGER`.

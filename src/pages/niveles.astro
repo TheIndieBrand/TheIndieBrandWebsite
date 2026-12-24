@@ -1,0 +1,35 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHeader from "../components/layout/PageHeader.astro";
+import Section from "../components/layout/Section.astro";
+import Button from "../components/ui/Button.astro";
+import Features from "../components/content/Features.astro";
+import Item from "../components/content/Item.astro";
+import BadgeTier from "../components/community/BadgeTier.astro";
+import { breadcrumbs } from "../lib/seo";
+import { BADGES, MAX_LEVEL } from "../server/tbc/levels";
+---
+
+<Base
+    title="Nivel de la comunidad: The Indie Brand"
+    description="Los niveles de la comunidad de The Indie Brand: cómo se gana XP, cuánta hace falta para cada nivel y qué insignia le toca."
+    schema={[breadcrumbs("Nivel de la comunidad", "/niveles/")]}
+>
+    <PageHeader title="Nivel de la comunidad" size="md" lede="Usa los servicios de The Indie Brand y sube de nivel. Hay 30 niveles y 7 insignias.">
+        <Button href="/perfil/" variant="primary">Ver mi nivel</Button>
+    </PageHeader>
+
+    <Section id="xp" title="Cómo se gana XP" side>
+        <div class="lg:-mt-6.25"><Features>
+            <Item title="Gastando TBC">Cada TBC que gastas en un servicio o en una suscripción suma 1 XP. Comprar TBC no suma hasta que los usas.</Item>
+            <Item title="Participando">Los bots y servicios de The Indie Brand también pueden darte XP, por ejemplo en un evento.</Item>
+            <Item title="Cada nivel cuesta más">Del nivel 1 al 2 hacen falta 100 XP, del 2 al 3 hacen falta 200, y así hasta el último.</Item>
+        </Features></div>
+    </Section>
+
+    <Section id="niveles" title="Niveles e insignias">
+        <ul class="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-4">
+            {BADGES.map((b, i) => <BadgeTier badge={b} to={(BADGES[i + 1]?.from ?? MAX_LEVEL + 1) - 1} />)}
+        </ul>
+    </Section>
+</Base>

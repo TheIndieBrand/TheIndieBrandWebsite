@@ -1,0 +1,31 @@
+---
+// a badge and the levels that have it
+import { LEVEL_NAMES, xpAt, type Badge } from "../../server/tbc/levels";
+
+interface Props {
+    badge: Badge;
+    // last level that has it
+    to: number;
+}
+const { badge, to } = Astro.props;
+const levels = LEVEL_NAMES.map((name, i) => ({ level: i + 1, name, xp: xpAt(i + 1) })).slice(badge.from - 1, to);
+---
+
+<li class="border-t border-line py-6">
+    <div class="flex items-center gap-4">
+        <img src={`/insignias/${badge.id}.svg`} alt="" width="64" height="64" class="size-16" />
+        <div>
+            <h3 class="font-semibold">{badge.name}</h3>
+            <p class="text-sm text-muted">{badge.from === to ? `Nivel ${to}` : `Niveles ${badge.from} a ${to}`}</p>
+        </div>
+    </div>
+    <ol start={badge.from} class="mt-4">
+        {levels.map((l) => (
+            <li class="flex items-baseline gap-3 py-1.5">
+                <span class="w-6 text-sm text-muted tabular-nums">{l.level}</span>
+                <span class="min-w-0 flex-1">{l.name}</span>
+                <span class="text-sm text-muted tabular-nums">{l.xp.toLocaleString("es-ES", { useGrouping: "always" } as Intl.NumberFormatOptions)} XP</span>
+            </li>
+        ))}
+    </ol>
+</li>

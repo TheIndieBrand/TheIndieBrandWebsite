@@ -2,9 +2,13 @@
 // it's stored as `svc:<service>:<reference>` so two services never collide
 import type { createAuth } from "../auth.ts";
 import { TbcError, type Db } from "../db/index.ts";
-import { accessUntil, type SubscriptionRow } from "../db/subscriptions.ts";
+import { cleanCode } from "../db/discounts.ts";
+import { GIFT_CODE, giftState, type GiftRow } from "../db/gifts.ts";
+import { accessUntil, hasAccess, nextPrice, type SubscriptionRow } from "../db/subscriptions.ts";
 import { hasContentType, privateJson as json, SNOWFLAKE } from "../http.ts";
 import { bearerKey, hashKey } from "./keys.ts";
+import { badgeUrl } from "./badges.ts";
+import { levelOf } from "./levels.ts";
 import type { Store, TxRow } from "./store.ts";
 
 const REFERENCE = /^[A-Za-z0-9._:-]{1,80}$/;
@@ -36,14 +40,20 @@ function publicSubscription(s: SubscriptionRow) {
         name: s.planName,
         service: s.serviceName,
         price: s.price,
+        nextPrice: nextPrice(s),
+        gift: s.gift,
         status: s.status,
         cancelled: s.cancelledAt !== null,
-        periodEnd: s.periodEnd.toISOString(),
+        periodEnd: s.periodEnd?.toISOString() ?? null,
         until: accessUntil(s, new Date())?.toISOString() ?? null,
     };
 }
 
-type Movement = { amount: number; reason: string; reference: string };
+function publicGift(g: GiftRow) {
+    return { plan: g.planName, service: g.serviceName, months: g.months, until: g.until?.toISOString() ?? null };
+}
+
+type Movement = { amount: number; reason: string; reference: string; xp: boolean };
 
 async function readMovement(req: Request): Promise<Movement | string> {
     if (!hasContentType(req, "application/json")) return "Content-Type debe ser application/json";
@@ -57,16 +67,30 @@ async function readMovement(req: Request): Promise<Movement | string> {
         return "JSON no válido";
     }
     if (typeof body !== "object" || body === null || Array.isArray(body)) return "se esperaba un objeto JSON";
-    const { amount, reason, reference } = body as Record<string, unknown>;
+    const { amount, reason, reference, xp } = body as Record<string, unknown>;
     if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0) return "amount debe ser un entero mayor que 0";
     if (typeof reason !== "string" || reason.trim().length < 1 || reason.trim().length > 64) return "reason debe tener entre 1 y 64 caracteres";
     if (typeof reference !== "string" || !REFERENCE.test(reference)) return "reference debe tener entre 1 y 80 caracteres (letras, números y . _ : -)";
-    return { amount, reason: reason.trim(), reference };
+    if (xp !== undefined && typeof xp !== "boolean") return "xp debe ser true o false";
+    return { amount, reason: reason.trim(), reference, xp: xp !== false };
 }
 
 export function createTbcApi(deps: { db: Db; store: Store; auth: ReturnType<typeof createAuth>; canBuy: boolean; siteUrl: string }) {
     const { db, store, auth, canBuy, siteUrl } = deps;
     const subs = db.subscriptions;
+
+    // `image` is a png so bots can show it in discord
+    function publicLevel(xp: number) {
+        const l = levelOf(xp);
+        return {
+            xp,
+            level: l.level,
+            name: l.name,
+            badge: { id: l.badge.id, name: l.badge.name, image: badgeUrl(siteUrl, l.badge.id) },
+            levelXp: l.levelXp,
+            nextXp: l.nextXp,
+        };
+    }
 
     async function me(req: Request): Promise<Response> {
         const identity = await auth.requireIdentity(req);
@@ -74,7 +98,59 @@ export function createTbcApi(deps: { db: Db; store: Store; auth: ReturnType<type
         const balance = (await store.balance(identity.id)) ?? 0;
         const movements = await store.transactions({ discordId: identity.id, limit: 50 });
         const subscriptions = await subs.ofUser(identity.id);
-        return json(200, { balance, canBuy, movements: movements.map(publicTx), subscriptions: subscriptions.map(publicSubscription) });
+        const xp = await db.community.xp(identity.id);
+        return json(200, {
+            balance,
+            canBuy,
+            level: publicLevel(xp),
+            movements: movements.map(publicTx),
+            subscriptions: subscriptions.map(publicSubscription),
+        });
+    }
+
+    // only with a session, so codes can't be guessed anonymously
+    async function discount(req: Request, code: string): Promise<Response> {
+        const who = await auth.requireIdentity(req);
+        if (who instanceof Response) return who;
+        const planId = new URL(req.url).searchParams.get("plan");
+        try {
+            const { discount: d } = await db.discounts.check(cleanCode(code), who.id, planId === null ? "tbc" : { plan: planId });
+            return json(200, { code: d.code, percent: d.percent, months: d.months });
+        } catch (e) {
+            if (!(e instanceof TbcError)) throw e;
+            return json(404, { error: e.message, code: e.code });
+        }
+    }
+
+    // looking never opens it: discord and other apps visit the link to preview it
+    async function gift(req: Request, code: string): Promise<Response> {
+        const isRead = req.method === "GET" || req.method === "HEAD";
+        if (!isRead && req.method !== "POST") return json(405, { error: "método no permitido" }, { Allow: "GET, POST" });
+        if (!isRead && req.headers.get("origin") !== siteUrl) return json(403, { error: "origen no permitido" });
+        if (!GIFT_CODE.test(code)) return json(404, { error: "No encontrado" });
+        const who = await auth.requireIdentity(req);
+        if (who instanceof Response && (!isRead || who.status !== 401)) return who;
+        const me = who instanceof Response ? null : who.id;
+
+        if (!isRead) {
+            try {
+                return json(200, { status: "mine", gift: publicGift(await db.gifts.claim(code, me!)) });
+            } catch (e) {
+                if (!(e instanceof TbcError)) throw e;
+                return json(e.code === "unavailable" ? 404 : 409, { error: e.message, code: e.code });
+            }
+        }
+        const g = await db.gifts.get(code);
+        if (!g) return json(404, { error: "No encontrado" });
+        const state = giftState(g, new Date());
+        if (state === "claimed" && g.claimedBy === me) return json(200, { status: "mine", gift: publicGift(g) });
+        if (state === "claimed") return json(200, { status: "claimed", login: !me });
+        if (state !== "open") return json(200, { status: "gone" });
+        if (!me) return json(200, { status: "login", personal: g.recipient !== null });
+        if (g.recipient && g.recipient !== me) return json(200, { status: "other" });
+        const s = await subs.ofService(me, g.serviceId);
+        // they pay for it now: say what happens before opening
+        return json(200, { status: "open", replaces: s && !s.gift && s.planId === g.planId ? s.planName : null });
     }
 
     async function plan(id: string): Promise<Response> {
@@ -99,7 +175,8 @@ export function createTbcApi(deps: { db: Db; store: Store; auth: ReturnType<type
             if (typeof body?.plan !== "string" || !PLAN_ID.test(body.plan) || !Number.isSafeInteger(body.price)) {
                 return json(400, { error: "plan no válido" });
             }
-            await subs.subscribe(who.id, body.plan, body.price as number);
+            const code = cleanCode(body.code);
+            await subs.subscribe(who.id, body.plan, body.price as number, new Date(), code || null);
             return json(200, { ok: true });
         } catch (e) {
             if (!(e instanceof TbcError)) throw e;
@@ -109,9 +186,9 @@ export function createTbcApi(deps: { db: Db; store: Store; auth: ReturnType<type
     }
 
     async function service(req: Request, pathname: string): Promise<Response> {
-        const m = /^\/api\/tbc\/users\/([^/]+)(?:\/(charge|credit|subscription))?$/.exec(pathname);
+        const m = /^\/api\/tbc\/users\/([^/]+)(?:\/(charge|credit|subscription|level|xp))?$/.exec(pathname);
         if (!m) return json(404, { error: "No encontrado" });
-        const [, userId, action] = m as unknown as [string, string, "charge" | "credit" | "subscription" | undefined];
+        const [, userId, action] = m as unknown as [string, string, "charge" | "credit" | "subscription" | "level" | "xp" | undefined];
 
         // check the key before anything else, to give no hints without it
         const key = bearerKey(req.headers.get("authorization"));
@@ -133,20 +210,29 @@ export function createTbcApi(deps: { db: Db; store: Store; auth: ReturnType<type
         if (action === "subscription") {
             if (req.method !== "GET" && req.method !== "HEAD") return json(405, { error: "método no permitido" }, { Allow: "GET" });
             const s = await subs.ofService(userId, svc.id);
-            const until = s && accessUntil(s, new Date());
+            const now = new Date();
+            const until = s && accessUntil(s, now);
             return json(200, {
                 id: userId,
-                active: !!until,
+                active: !!s && hasAccess(s, now),
                 plan: s?.planId ?? null,
                 status: s?.status ?? null,
                 until: until?.toISOString() ?? null,
                 cancelled: !!s?.cancelledAt,
+                gift: !!s?.gift,
             });
+        }
+
+        if (action === "level") {
+            if (req.method !== "GET" && req.method !== "HEAD") return json(405, { error: "método no permitido" }, { Allow: "GET" });
+            if (!svc.canRead && !svc.canXp) return json(403, { error: "este servicio no puede leer niveles" });
+            return json(200, { id: userId, ...publicLevel(await db.community.xp(userId)) });
         }
 
         if (req.method !== "POST") return json(405, { error: "método no permitido" }, { Allow: "POST" });
         if (action === "charge" && !svc.canCharge) return json(403, { error: "este servicio no puede cobrar" });
         if (action === "credit" && !svc.canCredit) return json(403, { error: "este servicio no puede abonar" });
+        if (action === "xp" && !svc.canXp) return json(403, { error: "este servicio no puede sumar XP" });
 
         const mv = await readMovement(req);
         if (typeof mv === "string") return json(400, { error: mv });
@@ -157,11 +243,32 @@ export function createTbcApi(deps: { db: Db; store: Store; auth: ReturnType<type
             return json(422, { error: `supera el máximo por abono de este servicio (${svc.maxCredit})` });
         }
 
+        if (action === "xp" && mv.amount > svc.maxXp) {
+            return json(422, { error: `supera el máximo de XP por vez de este servicio (${svc.maxXp})` });
+        }
+
+        if (action === "xp") {
+            try {
+                const r = await db.community.addXp({
+                    discordId: userId,
+                    delta: mv.amount,
+                    reason: mv.reason,
+                    reference: `svc:${svc.id}:${mv.reference}`,
+                    actor: `svc:${svc.id}`,
+                });
+                return json(200, { id: userId, ...publicLevel(r.xp), levelUp: levelOf(r.xp).level > levelOf(r.before).level, applied: r.applied });
+            } catch (e) {
+                if (!(e instanceof TbcError)) throw e;
+                return json(e.code === "conflict" ? 409 : 400, { error: e.message });
+            }
+        }
+
         const delta = action === "charge" ? -mv.amount : mv.amount;
         try {
             const r = await db.applyTbc(userId, delta, mv.reason, `svc:${svc.id}:${mv.reference}`, {
                 actor: `svc:${svc.id}`,
                 createUser: action === "credit",
+                xp: mv.xp,
             });
             return json(200, { id: userId, balance: r.balance, applied: r.applied });
         } catch (e) {
@@ -180,12 +287,19 @@ export function createTbcApi(deps: { db: Db; store: Store; auth: ReturnType<type
                 if (req.method !== "GET" && req.method !== "HEAD") return json(405, { error: "método no permitido" }, { Allow: "GET" });
                 return me(req);
             }
+            const g = /^\/api\/gift\/([^/]+)$/.exec(pathname);
+            if (g) return gift(req, g[1]!);
             let m = /^\/api\/tbc\/me\/subscriptions(?:\/([0-9]{1,15})\/(cancel|resume))?$/.exec(pathname);
             if (m) return mySubscriptions(req, m[1], m[2]);
             m = /^\/api\/tbc\/plans\/([^/]+)$/.exec(pathname);
             if (m) {
                 if (req.method !== "GET" && req.method !== "HEAD") return json(405, { error: "método no permitido" }, { Allow: "GET" });
                 return plan(m[1]!);
+            }
+            m = /^\/api\/tbc\/discounts\/([^/]+)$/.exec(pathname);
+            if (m) {
+                if (req.method !== "GET" && req.method !== "HEAD") return json(405, { error: "método no permitido" }, { Allow: "GET" });
+                return discount(req, m[1]!);
             }
             return service(req, pathname);
         },
