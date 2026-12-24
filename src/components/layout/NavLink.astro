@@ -17,7 +17,7 @@ const path = Astro.url.pathname.replace(/\/$/, "");
         target={external ? "_blank" : undefined}
         rel={external ? "noopener" : undefined}
         aria-current={path === href.replace(/\/$/, "") ? "page" : undefined}
-        class="group/nav flex min-h-11 items-center justify-between gap-1.5 px-3 text-muted transition-colors hover:text-fg aria-[current=page]:font-medium aria-[current=page]:text-fg max-sm:[.js_&]:px-0 max-sm:[.js_&]:py-2 max-sm:[.js_&]:text-lg max-sm:[.js_&]:text-fg"
+        class="group/nav flex min-h-11 items-center justify-between gap-1.5 px-3 text-muted sm:max-md:px-1.5 transition-colors hover:text-fg aria-[current=page]:font-medium aria-[current=page]:text-fg max-sm:[.js_&]:px-0 max-sm:[.js_&]:py-2 max-sm:[.js_&]:text-lg max-sm:[.js_&]:text-fg"
     >
         <span class="nav-label"><slot /></span>
         {external && <Icon name="arrow-up-right" class="size-3 opacity-70 max-sm:[.js_&]:hidden" />}

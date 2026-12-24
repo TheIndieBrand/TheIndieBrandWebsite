@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import PageHeader from "../components/layout/PageHeader.astro";
 import Button from "../components/ui/Button.astro";
+import PlanLogo from "../components/community/PlanLogo.astro";
 import DiscountField from "../components/ui/DiscountField.astro";
 
 // static page, /suscribirse/?plan=<id>. everything from the api is written with textContent
@@ -16,7 +17,7 @@ import DiscountField from "../components/ui/DiscountField.astro";
         <div data-estado="no-existe" hidden>
             <h2 tabindex="-1" class="text-lg font-semibold tracking-[-0.01em] outline-none">Este plan no está disponible</h2>
             <p class="mt-1 max-w-[46ch] text-muted">Puede que el enlace esté mal o que el plan ya no se ofrezca.</p>
-            <div class="mt-6"><Button href="/#proyectos">Ver los proyectos</Button></div>
+            <div class="mt-6"><Button href="/planes/">Ver los planes</Button></div>
         </div>
 
         <div data-estado="error" hidden>
@@ -33,9 +34,14 @@ import DiscountField from "../components/ui/DiscountField.astro";
 
         <div data-estado="plan" hidden class="grid gap-x-14 gap-y-8 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
             <div>
-                <p data-campo="servicio" class="text-muted"></p>
-                <h2 tabindex="-1" data-campo="nombre" class="mt-1 text-2xl font-semibold tracking-[-0.015em] [overflow-wrap:anywhere] outline-none"></h2>
-                <p data-campo="descripcion" class="mt-3 max-w-[60ch] [overflow-wrap:anywhere]"></p>
+                <div class="flex items-center gap-4">
+                    <PlanLogo class="size-16 text-2xl" />
+                    <div class="min-w-0">
+                        <p data-campo="servicio" class="text-muted"></p>
+                        <h2 tabindex="-1" data-campo="nombre" class="text-2xl font-semibold tracking-[-0.015em] [overflow-wrap:anywhere] outline-none"></h2>
+                    </div>
+                </div>
+                <p data-campo="descripcion" class="mt-5 max-w-[60ch] [overflow-wrap:anywhere]"></p>
                 <p class="display mt-6 text-[clamp(2.25rem,8vw,3.5rem)]"><span data-campo="precio"></span> <span data-campo="unidad" class="text-[0.4em] text-muted tracking-normal">TBC al mes</span></p>
                 <p data-campo="despues" hidden class="mt-2 text-muted"></p>
             </div>
@@ -86,6 +92,7 @@ import DiscountField from "../components/ui/DiscountField.astro";
 
 <script>
     import { discountField } from "../lib/discount";
+    import { paintLogo } from "../lib/plan-logo";
     import { discounted } from "../server/tbc/discounted";
 
     const root = document.querySelector<HTMLElement>("[data-suscribirse]")!;
@@ -134,6 +141,7 @@ import DiscountField from "../components/ui/DiscountField.astro";
             if (!rp.ok || (!ru.ok && ru.status !== 401)) throw rp.status;
             const p = await rp.json();
             precio = p.price;
+            paintLogo(root, p.name, p.logo);
             q('[data-campo="servicio"]').textContent = p.service;
             q('[data-campo="nombre"]').textContent = p.name;
             q('[data-campo="descripcion"]').textContent = p.description;

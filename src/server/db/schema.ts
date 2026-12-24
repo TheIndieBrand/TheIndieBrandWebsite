@@ -140,8 +140,15 @@ export const plans = pgTable(
         createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
         createdBy: text("created_by").notNull(),
         disabledAt: timestamp("disabled_at", { withTimezone: true }),
+        // base64
+        logo: text("logo"),
+        logoType: text("logo_type"),
+        logoHash: text("logo_hash"),
     },
     (t) => [
+        check("plans_logo_whole", sql`num_nulls(${t.logo}, ${t.logoType}, ${t.logoHash}) in (0, 3)`),
+        check("plans_logo_len", sql`char_length(${t.logo}) <= 65536`),
+        check("plans_logo_type", sql`${t.logoType} in ('image/png', 'image/jpeg', 'image/webp')`),
         check("plans_id_slug", sql`${t.id} ~ '^[a-z0-9][a-z0-9-]{1,47}$'`),
         check("plans_name_len", sql`char_length(${t.name}) between 1 and 48`),
         check("plans_description_len", sql`char_length(${t.description}) <= 280`),
@@ -303,5 +310,31 @@ export const xpEvents = pgTable(
         check("xp_events_actor_len", sql`char_length(${t.actor}) between 1 and 64`),
         uniqueIndex("xp_events_user_reference_uq").on(t.discordId, t.reference),
         index("xp_events_user_idx").on(t.discordId, t.id),
+    ],
+);
+
+// messages waiting to be sent by discord, and what happened with them
+export const notices = pgTable(
+    "notices",
+    {
+        id: bigserial("id", { mode: "number" }).primaryKey(),
+        discordId: text("discord_id")
+            .notNull()
+            .references(() => users.discordId, { onDelete: "restrict" }),
+        kind: text("kind").notNull(),
+        reference: text("reference").notNull(),
+        text: text("text").notNull(),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+        attempts: integer("attempts").notNull().default(0),
+        retryAt: timestamp("retry_at", { withTimezone: true }),
+        doneAt: timestamp("done_at", { withTimezone: true }),
+        result: text("result"),
+    },
+    (t) => [
+        check("notices_kind", sql`${t.kind} in ('renewal', 'paused', 'level')`),
+        check("notices_result", sql`${t.result} in ('sent', 'blocked', 'failed')`),
+        check("notices_text_len", sql`char_length(${t.text}) between 1 and 1000`),
+        uniqueIndex("notices_user_reference_uq").on(t.discordId, t.reference),
+        index("notices_waiting_idx").on(t.id).where(sql`${t.doneAt} is null`),
     ],
 );

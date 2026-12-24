@@ -31,7 +31,13 @@ const renew = () => app.renewSubscriptions().catch((e) => console.error(`[suscri
 void renew();
 const timer = setInterval(renew, 10 * 60 * 1000);
 
+// discord messages, once a minute
+const notify = () => app.sendNotices().catch((e) => console.error(`[bot] ${(e as Error)?.name ?? "error"}`));
+const botTimer = config.bot && setInterval(notify, 60 * 1000);
+if (!config.bot) console.warn("Sin bot de Discord: no se envían avisos (DISCORD_BOT_TOKEN).");
+
 async function shutdown() {
+    clearInterval(botTimer);
     clearInterval(timer);
     await server.stop();
     await app.close();

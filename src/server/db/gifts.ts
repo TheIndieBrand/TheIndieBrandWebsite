@@ -11,6 +11,7 @@ export interface GiftRow {
     planName: string;
     serviceId: string;
     serviceName: string;
+    logoHash: string | null;
     recipient: string | null;
     months: number | null;
     until: Date | null;
@@ -28,7 +29,7 @@ type Raw = Record<string, any>;
 const date = (v: unknown) => (v === null || v === undefined ? null : new Date(v as string));
 
 const GIFT = sql`
-    select g.*, p.name as plan_name, p.service_id, s.name as service_name
+    select g.*, p.name as plan_name, p.service_id, p.logo_hash, s.name as service_name
     from gifts g join plans p on p.id = g.plan_id join services s on s.id = p.service_id`;
 
 const gift = (r: Raw): GiftRow => ({
@@ -37,6 +38,7 @@ const gift = (r: Raw): GiftRow => ({
     planName: r.plan_name,
     serviceId: r.service_id,
     serviceName: r.service_name,
+    logoHash: r.logo_hash,
     recipient: r.recipient,
     months: r.months === null ? null : Number(r.months),
     until: date(r.until),

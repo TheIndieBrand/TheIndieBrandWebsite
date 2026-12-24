@@ -1,4 +1,5 @@
 import { createAuth } from "./auth.ts";
+import { createBot } from "./bot.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db/index.ts";
 import { createDiscord } from "./discord.ts";
@@ -10,7 +11,7 @@ import { createBadges } from "./tbc/badges.ts";
 import { createTbc } from "./tbc/index.ts";
 
 const isAdminPath = (path: string) => path === "/admin" || path.startsWith("/admin/");
-const isBadgePath = (path: string) => /^\/api\/tbc\/badges(\/|$)/.test(path);
+const isPublicImage = (path: string) => /^\/api\/tbc\/(badges(\/|$)|plans\/[^/]+\/logo$)/.test(path);
 const isApiPath = (path: string) => path === "/api" || path.startsWith("/api/");
 const noindex = (path: string) => /^\/(perfil|suscribirse|gift)(\/|$)/.test(path) || isApiPath(path) || isAdminPath(path);
 
@@ -101,8 +102,8 @@ export function createApp(config: Config) {
             res = new Response("Error interno", { status: 500, headers: { "Content-Type": "text/plain; charset=utf-8" } });
         }
         securityHeaders(res.headers);
-        // other sites can show the badges
-        if (isBadgePath(url.pathname)) {
+        // other sites can show the badges and logos
+        if (isPublicImage(url.pathname)) {
             res.headers.set("Cross-Origin-Resource-Policy", "cross-origin");
             res.headers.set("Access-Control-Allow-Origin", "*");
         }
@@ -114,9 +115,14 @@ export function createApp(config: Config) {
         if (config.databaseUrl) await (await getDb()).subscriptions.renewDue();
     }
 
+    const bot = config.bot && createBot(config.bot, config.siteUrl);
+    async function sendNotices() {
+        if (bot && config.databaseUrl) await bot((await getDb()).notices);
+    }
+
     async function close() {
         if (dbPromise) await (await dbPromise.catch(() => null))?.close();
     }
 
-    return { fetch, close, renewSubscriptions, cacheSize: auth.cacheSize };
+    return { fetch, close, renewSubscriptions, sendNotices, cacheSize: auth.cacheSize };
 }

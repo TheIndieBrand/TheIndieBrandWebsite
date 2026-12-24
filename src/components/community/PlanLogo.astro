@@ -1,0 +1,12 @@
+---
+interface Props {
+    class?: string;
+}
+// painted by src/lib/plan-logo.ts. without a logo it shows the first letter of the name
+const { class: size = "size-12 text-lg" } = Astro.props;
+---
+
+<span data-logo-plan aria-hidden="true" class:list={["relative grid shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-surface font-semibold text-muted select-none", size]}>
+    <span data-logo-letra></span>
+    <img data-logo-img hidden alt="" width="96" height="96" class="absolute inset-0 size-full object-contain" />
+</span>

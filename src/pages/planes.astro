@@ -1,0 +1,131 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHeader from "../components/layout/PageHeader.astro";
+import Section from "../components/layout/Section.astro";
+import Button from "../components/ui/Button.astro";
+import Features from "../components/content/Features.astro";
+import Item from "../components/content/Item.astro";
+import PlanLogo from "../components/community/PlanLogo.astro";
+import { breadcrumbs } from "../lib/seo";
+
+// static page, the plans come from /api/tbc/plans and are written with textContent
+---
+
+<Base
+    title="Planes: The Indie Brand"
+    description="Todas las suscripciones de The Indie Brand: qué incluye cada una y cuánto cuesta al mes. Se pagan con TBC y se cancelan cuando quieras."
+    schema={[breadcrumbs("Planes", "/planes/")]}
+>
+    <PageHeader title="Planes" size="md" lede="Suscripciones a los servicios de The Indie Brand. Se pagan con TBC, sin permanencia.">
+        <Button href="/perfil/#comprar" variant="primary">Conseguir TBC</Button>
+    </PageHeader>
+
+    <div data-planes aria-busy="true" class="mt-12 hidden min-h-60 [.js_&]:block">
+        <p data-estado="cargando" class="cargando text-muted">Cargando los planes…</p>
+
+        <div data-estado="vacio" hidden>
+            <h2 tabindex="-1" class="text-lg font-semibold tracking-[-0.01em] outline-none">Todavía no hay planes a la venta</h2>
+            <p class="mt-1 max-w-[46ch] text-muted">Cuando haya uno, aparecerá aquí.</p>
+            <div class="mt-6"><Button href="/#proyectos">Ver los proyectos</Button></div>
+        </div>
+
+        <div data-estado="error" hidden>
+            <h2 tabindex="-1" class="text-lg font-semibold tracking-[-0.01em] outline-none">No se han podido cargar los planes</h2>
+            <p class="mt-1 max-w-[46ch] text-muted">Puede ser un fallo de conexión o del servicio. Vuelve a intentarlo en un momento.</p>
+            <div class="mt-6"><Button data-reintentar>Reintentar</Button></div>
+        </div>
+
+        <div data-estado="lista" hidden>
+            <h2 tabindex="-1" class="sr-only">A la venta</h2>
+            <ul data-lista class="grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3"></ul>
+        </div>
+
+        <template data-molde>
+            <li class="flex flex-col border-t border-line pt-6">
+                <div class="flex items-center gap-4">
+                    <PlanLogo class="size-14 text-xl" />
+                    <div class="min-w-0">
+                        <h3 data-campo="nombre" class="text-lg font-semibold tracking-[-0.01em] [overflow-wrap:anywhere]"></h3>
+                        <p data-campo="servicio" class="text-sm text-muted [overflow-wrap:anywhere]"></p>
+                    </div>
+                </div>
+                <p data-campo="descripcion" class="mt-4 max-w-[46ch] [overflow-wrap:anywhere]"></p>
+                <div class="mt-auto pt-6">
+                    <p class="display text-3xl"><span data-campo="precio"></span> <span class="text-base tracking-normal text-muted">TBC al mes</span></p>
+                    <p class="mt-1 text-sm text-muted">Equivale a <span data-campo="euros"></span> €.</p>
+                    <div class="mt-5"><Button href="/suscribirse/" data-enlace>Suscribirme<span class="sr-only"> a <span data-campo="nombre-enlace"></span></span></Button></div>
+                </div>
+            </li>
+        </template>
+    </div>
+
+    <noscript>
+        <p class="mt-12 max-w-[46ch] text-muted">Para ver los planes hace falta JavaScript. Actívalo y recarga la página.</p>
+    </noscript>
+
+    <Section id="como" title="Cómo funcionan" side>
+        <div class="lg:-mt-6.25"><Features>
+            <Item title="Se pagan con TBC">Compras TBC en tu perfil y el plan se cobra de ese saldo. 100 TBC son 1 €.</Item>
+            <Item title="Se renuevan cada mes">El mismo día, si tienes saldo. Si no te llega, hay 3 días de margen y después se pausa, sin deudas.</Item>
+            <Item title="Se cancelan cuando quieras">Desde tu perfil. Conservas el plan hasta el final del mes que ya has pagado.</Item>
+        </Features></div>
+    </Section>
+</Base>
+
+<style>
+    /* the loading notice only shows if it takes a while, so it doesn't flash */
+    .cargando {
+        animation: aparecer 0s 400ms both;
+    }
+    @keyframes aparecer {
+        from {
+            visibility: hidden;
+        }
+    }
+</style>
+
+<script>
+    import { paintLogo } from "../lib/plan-logo";
+
+    type Plan = { id: string; name: string; description: string; price: number; service: string; logo: string | null };
+
+    const root = document.querySelector<HTMLElement>("[data-planes]")!;
+    const molde = root.querySelector<HTMLTemplateElement>("template[data-molde]")!;
+    const num = (v: number, decimals = 0) => v.toLocaleString("es-ES", { useGrouping: "always", minimumFractionDigits: decimals } as Intl.NumberFormatOptions);
+
+    function mostrar(estado: string, enfocar = false) {
+        for (const el of root.querySelectorAll<HTMLElement>("[data-estado]")) el.hidden = el.dataset.estado !== estado;
+        root.setAttribute("aria-busy", String(estado === "cargando"));
+        if (enfocar) root.querySelector<HTMLElement>(`[data-estado="${estado}"] h2`)?.focus();
+    }
+
+    function fila(p: Plan) {
+        const li = molde.content.cloneNode(true) as DocumentFragment;
+        const campo = (k: string) => li.querySelector<HTMLElement>(`[data-campo="${k}"]`)!;
+        paintLogo(li, p.name, p.logo);
+        campo("nombre").textContent = p.name;
+        campo("nombre-enlace").textContent = p.name;
+        campo("servicio").textContent = p.service;
+        campo("descripcion").textContent = p.description;
+        campo("descripcion").hidden = !p.description;
+        campo("precio").textContent = num(p.price);
+        campo("euros").textContent = num(p.price / 100, p.price % 100 ? 2 : 0);
+        li.querySelector<HTMLAnchorElement>("[data-enlace]")!.href = `/suscribirse/?plan=${encodeURIComponent(p.id)}`;
+        return li;
+    }
+
+    async function cargar(enfocar = false) {
+        try {
+            const r = await fetch("/api/tbc/plans");
+            if (!r.ok) throw r.status;
+            const { plans } = (await r.json()) as { plans: Plan[] };
+            root.querySelector("[data-lista]")!.replaceChildren(...plans.map(fila));
+            mostrar(plans.length ? "lista" : "vacio", enfocar);
+        } catch {
+            mostrar("error", enfocar);
+        }
+    }
+
+    root.querySelector("[data-reintentar]")!.addEventListener("click", () => void cargar(true));
+    void cargar();
+</script>

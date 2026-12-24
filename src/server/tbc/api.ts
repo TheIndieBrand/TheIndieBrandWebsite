@@ -4,11 +4,12 @@ import type { createAuth } from "../auth.ts";
 import { TbcError, type Db } from "../db/index.ts";
 import { cleanCode } from "../db/discounts.ts";
 import { GIFT_CODE, giftState, type GiftRow } from "../db/gifts.ts";
-import { accessUntil, hasAccess, nextPrice, type SubscriptionRow } from "../db/subscriptions.ts";
+import { accessUntil, hasAccess, nextPrice, type PlanRow, type SubscriptionRow } from "../db/subscriptions.ts";
 import { hasContentType, privateJson as json, SNOWFLAKE } from "../http.ts";
 import { bearerKey, hashKey } from "./keys.ts";
 import { badgeUrl } from "./badges.ts";
 import { levelOf } from "./levels.ts";
+import { logoUrl } from "./logos.ts";
 import type { Store, TxRow } from "./store.ts";
 
 const REFERENCE = /^[A-Za-z0-9._:-]{1,80}$/;
@@ -33,12 +34,13 @@ function publicTx(t: TxRow) {
     };
 }
 
-function publicSubscription(s: SubscriptionRow) {
+function publicSubscription(s: SubscriptionRow, siteUrl: string) {
     return {
         id: s.id,
         plan: s.planId,
         name: s.planName,
         service: s.serviceName,
+        logo: logoUrl(siteUrl, s.planId, s.logoHash),
         price: s.price,
         nextPrice: nextPrice(s),
         gift: s.gift,
@@ -49,8 +51,8 @@ function publicSubscription(s: SubscriptionRow) {
     };
 }
 
-function publicGift(g: GiftRow) {
-    return { plan: g.planName, service: g.serviceName, months: g.months, until: g.until?.toISOString() ?? null };
+function publicGift(g: GiftRow, siteUrl: string) {
+    return { plan: g.planName, service: g.serviceName, logo: logoUrl(siteUrl, g.planId, g.logoHash), months: g.months, until: g.until?.toISOString() ?? null };
 }
 
 type Movement = { amount: number; reason: string; reference: string; xp: boolean };
@@ -104,7 +106,7 @@ export function createTbcApi(deps: { db: Db; store: Store; auth: ReturnType<type
             canBuy,
             level: publicLevel(xp),
             movements: movements.map(publicTx),
-            subscriptions: subscriptions.map(publicSubscription),
+            subscriptions: subscriptions.map((s) => publicSubscription(s, siteUrl)),
         });
     }
 
@@ -134,7 +136,7 @@ export function createTbcApi(deps: { db: Db; store: Store; auth: ReturnType<type
 
         if (!isRead) {
             try {
-                return json(200, { status: "mine", gift: publicGift(await db.gifts.claim(code, me!)) });
+                return json(200, { status: "mine", gift: publicGift(await db.gifts.claim(code, me!), siteUrl) });
             } catch (e) {
                 if (!(e instanceof TbcError)) throw e;
                 return json(e.code === "unavailable" ? 404 : 409, { error: e.message, code: e.code });
@@ -143,7 +145,7 @@ export function createTbcApi(deps: { db: Db; store: Store; auth: ReturnType<type
         const g = await db.gifts.get(code);
         if (!g) return json(404, { error: "No encontrado" });
         const state = giftState(g, new Date());
-        if (state === "claimed" && g.claimedBy === me) return json(200, { status: "mine", gift: publicGift(g) });
+        if (state === "claimed" && g.claimedBy === me) return json(200, { status: "mine", gift: publicGift(g, siteUrl) });
         if (state === "claimed") return json(200, { status: "claimed", login: !me });
         if (state !== "open") return json(200, { status: "gone" });
         if (!me) return json(200, { status: "login", personal: g.recipient !== null });
@@ -153,10 +155,34 @@ export function createTbcApi(deps: { db: Db; store: Store; auth: ReturnType<type
         return json(200, { status: "open", replaces: s && !s.gift && s.planId === g.planId ? s.planName : null });
     }
 
+    const publicPlan = (p: PlanRow) => ({
+        id: p.id,
+        name: p.name,
+        description: p.description,
+        price: p.price,
+        service: p.serviceName,
+        logo: logoUrl(siteUrl, p.id, p.logoHash),
+    });
+
+    async function plans(): Promise<Response> {
+        const all = await subs.allPlans();
+        return json(200, { plans: all.filter((p) => !p.retired && !p.serviceDisabled).map(publicPlan) }, { "Cache-Control": "public, max-age=60" });
+    }
+
+    // also of a retired plan: whoever has it still sees it
+    async function planLogo(req: Request, id: string): Promise<Response> {
+        const logo = PLAN_ID.test(id) ? await subs.planLogo(id) : null;
+        if (!logo) return json(404, { error: "No encontrado" });
+        const exact = new URL(req.url).searchParams.get("v") === logo.hash;
+        return new Response(Buffer.from(logo.data, "base64"), {
+            headers: { "Content-Type": logo.type, "Cache-Control": exact ? "public, max-age=31536000, immutable" : "public, max-age=300" },
+        });
+    }
+
     async function plan(id: string): Promise<Response> {
         const p = PLAN_ID.test(id) ? await subs.plan(id) : null;
         if (!p || p.retired || p.serviceDisabled) return json(404, { error: "No encontrado" });
-        return json(200, { id: p.id, name: p.name, description: p.description, price: p.price, service: p.serviceName });
+        return json(200, publicPlan(p));
     }
 
     // the user's own clicks: subscribe, cancel and resume
@@ -291,10 +317,11 @@ export function createTbcApi(deps: { db: Db; store: Store; auth: ReturnType<type
             if (g) return gift(req, g[1]!);
             let m = /^\/api\/tbc\/me\/subscriptions(?:\/([0-9]{1,15})\/(cancel|resume))?$/.exec(pathname);
             if (m) return mySubscriptions(req, m[1], m[2]);
-            m = /^\/api\/tbc\/plans\/([^/]+)$/.exec(pathname);
+            m = /^\/api\/tbc\/plans(?:\/([^/]+?)(\/logo)?)?$/.exec(pathname);
             if (m) {
                 if (req.method !== "GET" && req.method !== "HEAD") return json(405, { error: "método no permitido" }, { Allow: "GET" });
-                return plan(m[1]!);
+                if (!m[1]) return plans();
+                return m[2] ? planLogo(req, m[1]) : plan(m[1]);
             }
             m = /^\/api\/tbc\/discounts\/([^/]+)$/.exec(pathname);
             if (m) {

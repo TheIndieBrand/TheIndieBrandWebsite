@@ -8,6 +8,12 @@ export interface StripeConfig {
     apiUrl?: string;
 }
 
+export interface BotConfig {
+    token: string;
+    // fake discord for `bun run local`, ignored on the public site
+    apiUrl?: string;
+}
+
 export interface Config {
     port: number;
     host?: string;
@@ -22,6 +28,7 @@ export interface Config {
     discordApiUrl?: string;
     admins: ReadonlySet<string>;
     stripe?: StripeConfig;
+    bot?: BotConfig;
 }
 
 function origin(value: string | undefined, fallback: string, name: string): string {
@@ -72,6 +79,16 @@ export function parseStripe(env: Record<string, string | undefined>, siteUrl: st
     return { secretKey, webhookSecret, apiUrl };
 }
 
+// from http://localhost real people are never messaged
+export function parseBot(env: Record<string, string | undefined>, siteUrl: string): BotConfig | undefined {
+    const token = env.DISCORD_BOT_TOKEN?.trim();
+    if (!token) return undefined;
+    if (siteUrl.startsWith("https://")) return { token };
+    const apiUrl = env.DISCORD_BOT_API_URL?.trim();
+    if (!apiUrl) console.warn(`[bot] Avisos desactivados: en ${siteUrl} no se escribe a gente real.`);
+    return apiUrl ? { token, apiUrl } : undefined;
+}
+
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
     const siteUrl = origin(env.SITE_URL, "https://theindiebrand.es", "SITE_URL");
     return {
@@ -85,5 +102,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
         loginTimeoutMs: 3000,
         admins: parseAdmins(env.ADMIN_DISCORD_IDS),
         stripe: parseStripe(env, siteUrl),
+        bot: parseBot(env, siteUrl),
     };
 }

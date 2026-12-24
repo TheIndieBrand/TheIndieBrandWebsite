@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import PageHeader from "../components/layout/PageHeader.astro";
 import Section from "../components/layout/Section.astro";
 import Button from "../components/ui/Button.astro";
+import PlanLogo from "../components/community/PlanLogo.astro";
 import DiscountField from "../components/ui/DiscountField.astro";
 import Icon from "../components/ui/Icon.astro";
 import { MAX_EUROS, MIN_EUROS, PACKS, TBC_PER_EURO } from "../server/stripe/packs";
@@ -82,14 +83,17 @@ const opcion =
                         <p data-sub-error role="alert" class="mt-3 text-accent"></p>
                         <template data-sub>
                             <li class="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line py-4">
-                                <div class="min-w-0 flex-1 basis-64">
-                                    <p class="font-medium [overflow-wrap:anywhere]"><span data-sub-nombre></span> <span data-sub-servicio class="text-sm font-normal text-muted"></span></p>
-                                    <p data-sub-detalle="renueva" hidden class="mt-1 text-sm text-muted">Se renueva el <time></time> por <span data-sub-precio></span> TBC.</p>
-                                    <p data-sub-detalle="regalo" hidden class="mt-1 text-sm text-muted">Regalo. La tienes hasta el <time></time>.</p>
-                                    <p data-sub-detalle="regalo-siempre" hidden class="mt-1 text-sm text-muted">Regalo. Es tuya para siempre.</p>
-                                    <p data-sub-detalle="cancelada" hidden class="mt-1 text-sm text-muted">Cancelada. La conservas hasta el <time></time>.</p>
-                                    <p data-sub-detalle="sin-renovar" hidden class="mt-1 text-sm text-accent">No se ha podido renovar por <span data-sub-precio></span> TBC. Ten saldo antes del <time></time> o se pausará.</p>
-                                    <p data-sub-detalle="pausada" hidden class="mt-1 text-sm text-muted">En pausa. Al reanudarla pagas <span data-sub-precio></span> TBC por un mes.</p>
+                                <div class="flex min-w-0 flex-1 basis-64 items-center gap-4">
+                                    <PlanLogo />
+                                    <div class="min-w-0">
+                                        <p class="font-medium [overflow-wrap:anywhere]"><span data-sub-nombre></span> <span data-sub-servicio class="text-sm font-normal text-muted"></span></p>
+                                        <p data-sub-detalle="renueva" hidden class="mt-1 text-sm text-muted">Se renueva el <time></time> por <span data-sub-precio></span> TBC.</p>
+                                        <p data-sub-detalle="regalo" hidden class="mt-1 text-sm text-muted">Regalo. La tienes hasta el <time></time>.</p>
+                                        <p data-sub-detalle="regalo-siempre" hidden class="mt-1 text-sm text-muted">Regalo. Es tuya para siempre.</p>
+                                        <p data-sub-detalle="cancelada" hidden class="mt-1 text-sm text-muted">Cancelada. La conservas hasta el <time></time>.</p>
+                                        <p data-sub-detalle="sin-renovar" hidden class="mt-1 text-sm text-accent">No se ha podido renovar por <span data-sub-precio></span> TBC. Ten saldo antes del <time></time> o se pausará.</p>
+                                        <p data-sub-detalle="pausada" hidden class="mt-1 text-sm text-muted">En pausa. Al reanudarla pagas <span data-sub-precio></span> TBC por un mes.</p>
+                                    </div>
                                 </div>
                                 <div class="flex flex-wrap gap-3">
                                     <Button data-sub-accion="resume"><span data-sub-texto>Reanudar</span></Button>
@@ -167,7 +171,7 @@ const opcion =
         <div class="grid max-w-[60ch] gap-4">
             <p>Los TBC son las monedas de The Indie Brand: 1 TBC equivale a 0,01 €.</p>
             <p>Se compran con un pago a través de Stripe y se canjean por servicios de The Indie Brand, por ejemplo una suscripción mensual.</p>
-            <p>Las suscripciones se pagan de tu saldo y se cancelan aquí, cuando quieras.</p>
+            <p>Los <a class="link" href="/planes/">planes</a> se pagan de tu saldo y se cancelan aquí, cuando quieras.</p>
             <p>Cada TBC que gastas suma 1 XP a tu <a class="link" href="/niveles/">nivel de la comunidad</a>.</p>
         </div>
     </Section>
@@ -213,6 +217,7 @@ const opcion =
 
 <script>
     import { discountField } from "../lib/discount";
+    import { paintLogo } from "../lib/plan-logo";
     import { discounted } from "../server/tbc/discounted";
 
     const root = document.querySelector<HTMLElement>("[data-perfil]")!;
@@ -338,6 +343,7 @@ const opcion =
         id: number;
         name: string;
         service: string;
+        logo: string | null;
         nextPrice: number;
         gift: boolean;
         status: string;
@@ -350,6 +356,7 @@ const opcion =
         const molde = q<HTMLTemplateElement>("template[data-sub]");
         const filas = subs.map((s) => {
             const li = molde.content.cloneNode(true) as DocumentFragment;
+            paintLogo(li, s.name, s.logo);
             li.querySelector("[data-sub-nombre]")!.textContent = s.name;
             li.querySelector("[data-sub-servicio]")!.textContent = s.service;
             const caso = s.gift ? (s.periodEnd ? "regalo" : "regalo-siempre") : s.status === "paused" ? "pausada" : s.cancelled ? "cancelada" : s.status === "past_due" ? "sin-renovar" : "renueva";

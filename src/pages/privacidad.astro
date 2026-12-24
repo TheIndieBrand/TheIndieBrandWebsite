@@ -43,6 +43,7 @@ const list = "grid list-disc gap-2 pl-5";
                 <li>Tu saldo de TBC y sus movimientos: cantidad, motivo, fecha y qué servicio lo hizo.</li>
                 <li>Tus suscripciones: plan, precio, estado y fechas. Cada servicio solo ve las suyas.</li>
                 <li>Tu XP de la comunidad: cantidad, motivo, fecha y qué servicio la dio.</li>
+                <li>Los avisos que te mandamos por Discord: texto, fecha y si llegaron.</li>
                 <li>Los regalos que abres y los códigos de descuento que usas. Si alguien te prepara un regalo a tu nombre, guardamos tu id de Discord aunque aún no hayas entrado.</li>
             </ul>
             <p>No pedimos a Discord tu correo, tus mensajes ni tu lista de servidores, y nunca vemos tu contraseña.</p>
@@ -54,6 +55,7 @@ const list = "grid list-disc gap-2 pl-5";
     <Section id="uso" title="Para qué los usamos" side>
         <ul class={`${list} max-w-[68ch]`}>
             <li>Darte el servicio que pides: iniciar sesión, ver tu perfil y usar tus TBC. La base legal es el acuerdo contigo, los <a class="link" href="/terminos/">términos del servicio</a>.</li>
+            <li>Avisarte por mensaje directo de Discord cuando una suscripción no se renueva o se pausa, y cuando subes de nivel. Si no los quieres, bloquea al bot: en tu perfil verás lo mismo.</li>
             <li>Proteger la web y evitar fraudes con los TBC. La base legal es nuestro interés legítimo en que funcione con seguridad.</li>
             <li>Cumplir obligaciones legales, por ejemplo sobre las compras.</li>
         </ul>
@@ -73,7 +75,7 @@ const list = "grid list-disc gap-2 pl-5";
         <div class="max-w-[68ch]">
             <p>No vendemos tus datos. Intervienen estos proveedores:</p>
             <dl class="mt-4 border-t border-line">
-                <Definition term="Discord">Inicio de sesión. Tu navegador también carga de Discord tu avatar.</Definition>
+                <Definition term="Discord">Inicio de sesión y avisos por mensaje directo. Tu navegador también carga de Discord tu avatar.</Definition>
                 <Definition term="Google Fonts">Tipografía de la web. Google recibe la IP de tu navegador al cargarla.</Definition>
                 <Definition term="Cloudflare">Dominio y tráfico de algunas direcciones, como la de inicio de sesión.</Definition>
                 <Definition term="Alojamiento">El servidor alquilado donde están la web y la base de datos.</Definition>

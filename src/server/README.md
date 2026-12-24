@@ -11,6 +11,7 @@
 | `headers.ts` | Cabeceras de seguridad y CSP (hashes de los scripts en línea, de `dist/.csp.json`). Si el manifiesto falta, no es válido o no incluye una página, cae a `'unsafe-inline'` y lo avisa en el registro. |
 | `auth.ts` | `/api/me`: valida la cookie `session`, la reenvía a `${LOGIN_URL}/me` y da de alta al usuario. Caché de identidades (60 s), caché de rechazos (10 s), una consulta por token a la vez y 32 como mucho en total. |
 | `db/` | Esquema de Drizzle y cliente PostgreSQL nativo de Bun (`drizzle-orm/bun-sql`). |
+| `bot.ts` | Avisos por mensaje directo de Discord. Ver «Avisos por Discord». |
 | `stripe/` | Compra de TBC. Ver «Compra de TBC con Stripe». |
 | `tbc/` | API de TBC para servicios (`/api/tbc/*`) y contenido del panel `/admin`. Ver «TBC: API para servicios y panel». |
 
@@ -38,6 +39,7 @@ Bun carga `.env` del directorio de trabajo. Copia `.env.example`.
 | `AMAYA_DOWNLOAD_URL` | (vacía) | |
 | `STRIPE_SECRET_KEY` | (vacía) | Sin ella no se puede comprar. `sk_test_…` solo con `SITE_URL` en http; `sk_live_…` solo en https. |
 | `STRIPE_WEBHOOK_SECRET` | (vacía) | Firma de los avisos. Obligatoria con la clave real. |
+| `DISCORD_BOT_TOKEN` | (vacía) | Bot que manda los avisos. Sin ella no se mandan. En producción se pone desde el PC con `bash scripts/bot-produccion.sh`, que lo guarda en el servidor por SSH. Con `SITE_URL` en http solo funciona con un Discord simulado (`DISCORD_BOT_API_URL`, lo pone `bun run local`). |
 | `ADMIN_DISCORD_IDS` | (vacía) | Ids de Discord con acceso a `/admin`, separados por comas. Vacía: nadie entra. |
 
 ## Desplegar
@@ -139,6 +141,7 @@ Forma parte de la web: mismo servidor, misma base de datos y misma sesión.
 | `tbc/admin.ts` | Rutas y acciones del panel. |
 | `tbc/views.ts` | HTML de tablas, formularios y cabecera del panel. |
 | `tbc/store.ts` | Consultas de servicios, claves, saldos y movimientos. |
+| `tbc/logos.ts` | Logos de los planes: comprueba la imagen y da su dirección. |
 | `tbc/keys.ts` | Claves: se guarda solo su SHA-256. |
 | `src/pages/admin/index.astro` | La página del panel: cabecera, pie y estilos, con un hueco `data-admin-slot` para el contenido. |
 
@@ -174,7 +177,7 @@ Cuerpo de `charge` y `credit` (JSON, 8 KB como mucho): `{"amount": 100, "reason"
 - Nada se borra. Los servicios se desactivan, las claves se revocan y los saldos se corrigen con un movimiento contrario, que queda como `admin:<tu id>`. Revocar, desactivar y ajustar piden marcar «Confirmo».
 - Cada POST exige `Origin` igual a `SITE_URL` (y `Sec-Fetch-Site: same-origin` si el navegador lo envía): un formulario de otra web no puede usar la sesión del administrador. No depende del `SameSite` de la cookie, que pone el LoginServer.
 - Un ajuste lleva una referencia aleatoria del formulario: un doble clic o recargar no lo aplica dos veces.
-- Misma CSP que el resto de la web, `no-store` y `noindex`. Funciona con formularios normales, sin JavaScript propio.
+- Misma CSP que el resto de la web, `no-store` y `noindex`. Funciona con formularios normales; solo el botón de copiar y subir un logo usan JavaScript.
 
 ### nginx
 
@@ -187,7 +190,7 @@ limit_req_zone $binary_remote_addr zone=tbc_admin:10m rate=5r/s;
 
 # En el server {} de theindiebrand.es (PUERTO: el PORT de la web):
 location ^~ /api/tbc/ { limit_req zone=tbc_api burst=40 nodelay; client_max_body_size 16k; proxy_pass http://127.0.0.1:PUERTO; }
-location ^~ /admin    { limit_req zone=tbc_admin burst=20 nodelay; client_max_body_size 16k; proxy_pass http://127.0.0.1:PUERTO; }
+location ^~ /admin    { limit_req zone=tbc_admin burst=20 nodelay; client_max_body_size 64k; proxy_pass http://127.0.0.1:PUERTO; }
 ```
 
 ## Suscripciones
@@ -196,7 +199,9 @@ Mensuales y pagadas con TBC. Los planes se crean en `/admin`, dentro de cada ser
 
 | Ruta | Quién | Qué hace |
 | --- | --- | --- |
-| `GET /api/tbc/plans/:id` | cualquiera | Datos de un plan a la venta. |
+| `GET /api/tbc/plans` | cualquiera | `{"plans":[{"id","name","description","price","service","logo"}]}`, solo los que están a la venta. Es lo que pinta `/planes`. |
+| `GET /api/tbc/plans/:id` | cualquiera | Lo mismo de un solo plan. |
+| `GET /api/tbc/plans/:id/logo` | cualquiera | Su logo, también si está retirado. Se puede usar desde otras webs. |
 | `POST /api/tbc/me/subscriptions` | sesión | `{"plan","price"}`. Cobra el primer mes. `price` es el que vio el usuario: si ha cambiado, 409 y no cobra. |
 | `POST /api/tbc/me/subscriptions/:id/cancel` y `/resume` | sesión | Cancelar y reanudar. |
 | `GET /api/tbc/users/:id/subscription` | clave del servicio | `{"id","active","plan","status","until","cancelled"}`, solo de su propia suscripción. No pide ningún permiso. |
@@ -208,7 +213,17 @@ Mensuales y pagadas con TBC. Los planes se crean en `/admin`, dentro de cada ser
 - Sin saldo: `past_due` 3 días (`GRACE_DAYS`), con servicio. Si entra saldo, se cobra y sigue desde el día original. Después, `paused`: sin servicio ni deuda, y solo la reanuda el usuario.
 - Servidor caído más de 3 días tras una renovación: se pausa sin cobrar.
 - Cambiar el precio de un plan o retirarlo no afecta a quien ya lo tiene. Con el servicio desactivado no se renueva.
+- El logo se pone en la página del plan, en `/admin`. El navegador lo encoge a 256 px como mucho y el servidor acepta PNG, JPG o WebP de hasta 48 KB, mirando los bytes. Va en la base de datos porque cada despliegue cambia la carpeta entera.
 - Terminar una suscripción desde el panel es inmediato y no devuelve TBC.
+
+## Avisos por Discord
+
+Mensajes directos cuando una suscripción no se renueva por falta de saldo, cuando se pausa y al subir de nivel. No hay proceso aparte ni conexión permanente con Discord: el mismo servidor mira una vez por minuto si hay algo pendiente y, si lo hay, llama a la API de Discord.
+
+- El aviso se apunta en `notices` en la misma transacción que lo que cuenta, una vez por mes no renovado, pausa o nivel (`db/notices.ts`).
+- Cada aviso lo coge un solo servidor. Si Discord pide esperar, se espera; si falla, se reintenta hasta 5 veces; a las 24 horas se descarta.
+- Solo llega a quien comparte un servidor con el bot y admite mensajes directos. Si no, queda como `blocked` y no se insiste. Bloquear al bot es la forma de no recibirlos.
+- El bot no necesita permisos ni intents: basta con que esté en el servidor de The Indie Brand.
 
 ## Regalos
 
@@ -288,6 +303,10 @@ GRANT SELECT, INSERT, UPDATE (reference, reserved_until) ON discount_uses TO tib
 GRANT SELECT, INSERT (discord_id), UPDATE (xp, updated_at) ON community TO tib_web;
 GRANT SELECT, INSERT ON xp_events TO tib_web;
 GRANT USAGE ON SEQUENCE xp_events_id_seq TO tib_web;
+-- Logos y avisos (migración 0007): el texto de un aviso no se cambia ni se borra.
+GRANT UPDATE (logo, logo_type, logo_hash) ON plans TO tib_web;
+GRANT SELECT, INSERT, UPDATE (attempts, retry_at, done_at, result) ON notices TO tib_web;
+GRANT USAGE ON SEQUENCE notices_id_seq TO tib_web;
 ```
 
 Si una migración nueva crea tablas, hay que repetir sus `GRANT`. Ninguno de los dos debe ser superusuario ni tener `BYPASSRLS`; solo `tib_owner` puede `ALTER TABLE … DISABLE TRIGGER`.

@@ -133,7 +133,7 @@ ${
         ? `<section aria-labelledby="h-enlace">
     <h2 id="h-enlace">Enlace del regalo</h2>
     <p class="muted">${g.recipient ? "Solo puede abrirlo esa persona, con su cuenta de Discord." : "Se lo queda la primera persona que lo abra con su cuenta de Discord. Verlo sin pulsar «Abrir» no lo gasta."}</p>
-    <pre class="key"><code>${esc(siteUrl)}/gift/${esc(g.code)}</code></pre>
+    <div data-copy><pre class="key"><code>${esc(siteUrl)}/gift/${esc(g.code)}</code></pre></div>
 </section>
 <section aria-labelledby="h-anular">
     <h2 id="h-anular">Anular</h2>

@@ -1,8 +1,9 @@
 // /admin panel. it only exists for ADMIN_DISCORD_IDS, and nothing is ever deleted
 import type { Identity } from "../auth.ts";
 import { TbcError, type Db } from "../db/index.ts";
-import { hasContentType, SNOWFLAKE } from "../http.ts";
+import { hasContentType, privateJson, SNOWFLAKE } from "../http.ts";
 import { hashKey, keyHint, newKey } from "./keys.ts";
+import { logoUrl, readLogo } from "./logos.ts";
 import { createOffers } from "./offers.ts";
 import type { KeyRow, ServiceRow, Store } from "./store.ts";
 import { esc, euros, levelLine, nf, page, perms, planFields, planTable, purchaseTable, serviceFields, subscriptionTable, tbc, txTable, when, xpTable, type AdminPage } from "./views.ts";
@@ -19,7 +20,9 @@ const FLASH: Record<string, string> = {
     activado: "Servicio activado.",
     revocada: "Clave revocada. Deja de funcionar ya.",
     ajustado: "Saldo ajustado.",
-    plan: "Plan creado.",
+    plan: "Plan creado. Puedes ponerle un logo aquí abajo.",
+    logo: "Logo guardado.",
+    sinlogo: "Logo quitado.",
     retirado: "Plan retirado. Nadie más puede suscribirse; quien ya lo tiene lo conserva.",
     ofrecido: "Plan a la venta.",
     terminada: "Suscripción terminada. No se han devuelto TBC: si hace falta, ajusta el saldo.",
@@ -213,7 +216,17 @@ export function createAdmin(deps: {
 <section aria-labelledby="h-enlace">
     <h2 id="h-enlace">Enlace para suscribirse</h2>
     <p class="muted">Ponlo en el botón del servicio.</p>
-    <pre><code>${esc(siteUrl)}/suscribirse/?plan=${esc(p.id)}</code></pre>
+    <div data-copy><pre><code>${esc(siteUrl)}/suscribirse/?plan=${esc(p.id)}</code></pre></div>
+</section>
+<section aria-labelledby="h-logo">
+    <h2 id="h-logo">Logo</h2>
+    <p class="muted">Se ve en la página de planes, al suscribirse y en el perfil. Mejor cuadrado y con fondo propio, para que se vea en claro y en oscuro.</p>
+    <div class="logo">
+        ${p.logoHash ? `<img src="${esc(logoUrl(siteUrl, p.id, p.logoHash))}" alt="Logo actual" width="96" height="96">` : ""}
+        <label>${p.logoHash ? "Cambiar logo" : "Elegir logo"} <input type="file" accept="image/png,image/jpeg,image/webp" data-logo="/admin/planes/${esc(p.id)}/logo"><small>PNG, JPG o WebP. Se guarda al elegirlo.</small></label>
+        ${p.logoHash ? `<form method="post" action="/admin/planes/${esc(p.id)}/sin-logo" class="inline"><button>Quitar logo</button></form>` : ""}
+    </div>
+    <p data-logo-error role="alert" class="neg"></p>
 </section>
 <section aria-labelledby="h-plan">
     <h2 id="h-plan">Editar</h2>
@@ -239,7 +252,7 @@ export function createAdmin(deps: {
 <p class="crumbs"><a href="/admin/servicios/${esc(s.id)}">${esc(s.name)}</a></p>
 <h1>Clave nueva para ${esc(s.name)}</h1>
 <p class="warn" role="alert">Cópiala ahora: no se volverá a mostrar. Guárdala como secreto en el servicio (variable de entorno), nunca en el código.</p>
-<pre class="key"><code>${esc(key)}</code></pre>
+<div data-copy><pre class="key"><code>${esc(key)}</code></pre></div>
 <h2>Ejemplo</h2>
 <pre><code>curl ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt; \\
   -H "Authorization: Bearer $TBC_KEY"
@@ -327,7 +340,18 @@ curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
         }
     }
 
+    // the image itself is the body, sent by the script of the page
+    async function uploadLogo(req: Request, id: string): Promise<Response | null> {
+        if (!(await subs.plan(id))) return null;
+        const logo = readLogo(await req.arrayBuffer());
+        if (typeof logo === "string") return privateJson(400, { error: logo });
+        await subs.setPlanLogo(id, logo);
+        return privateJson(200, { ok: true });
+    }
+
     async function post(req: Request, url: URL, admin: Identity): Promise<Response | null> {
+        const upload = /^\/admin\/planes\/([a-z0-9-]+)\/logo$/.exec(url.pathname);
+        if (upload) return uploadLogo(req, upload[1]!);
         const by = admin.id;
         const p = url.pathname;
         const f = await form(req);
@@ -373,10 +397,14 @@ curl -X POST ${esc(siteUrl)}/api/tbc/users/&lt;id de Discord&gt;/charge \\
             return keyCreated(admin, s, key);
         }
 
-        m = /^\/admin\/planes\/([a-z0-9-]+)(\/estado)?$/.exec(p);
+        m = /^\/admin\/planes\/([a-z0-9-]+)(\/estado|\/sin-logo)?$/.exec(p);
         if (m) {
             const id = m[1]!;
             if (!(await subs.plan(id))) return null;
+            if (m[2] === "/sin-logo") {
+                await subs.setPlanLogo(id, null);
+                return redirect(`/admin/planes/${id}?ok=sinlogo`);
+            }
             if (m[2]) {
                 if (f.get("confirm") !== "1") return planPage(admin, id, { error: "Marca «Confirmo» para cambiar el plan." });
                 const retire = f.get("retired") === "1";

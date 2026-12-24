@@ -47,6 +47,17 @@ const login = startFakeLogin(3001);
 const testKey = /^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY?.trim() ?? "");
 const stripe = testKey ? null : startFakeStripe("sk_test_simulada");
 
+// fake discord: the messages are printed here, nobody gets them
+const discord = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    async fetch(req) {
+        const body = (await req.json().catch(() => null)) as { content?: string } | null;
+        if (body?.content) console.log(`[aviso de Discord simulado] ${body.content}`);
+        return Response.json({ id: "100000000000000001" });
+    },
+});
+
 const web = Bun.spawn([process.execPath, "--smol", path.join(root, "src", "server", "index.ts")], {
     cwd: root,
     stdio: ["ignore", "inherit", "inherit"],
@@ -57,6 +68,8 @@ const web = Bun.spawn([process.execPath, "--smol", path.join(root, "src", "serve
         LOGIN_URL: "http://localhost:3001",
         DATABASE_URL: databaseUrl,
         ADMIN_DISCORD_IDS: USERS.ok.id,
+        DISCORD_BOT_TOKEN: "simulado",
+        DISCORD_BOT_API_URL: discord.url.origin,
         ...(stripe ? { STRIPE_SECRET_KEY: "sk_test_simulada", STRIPE_WEBHOOK_SECRET: "", STRIPE_API_URL: stripe.url } : {}),
     },
 });
@@ -70,6 +83,7 @@ async function stop(code = 0) {
     web.kill();
     await web.exited;
     login.stop();
+    await discord.stop(true);
     stripe?.stop();
     await run(["docker", "stop", PG]).catch((e) => console.error((e as Error).message));
     process.exit(code);

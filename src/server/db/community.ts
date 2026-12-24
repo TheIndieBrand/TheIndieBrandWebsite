@@ -1,6 +1,8 @@
 // community xp. like the TBC ledger: one row per change, and the same reference never counts twice
 import { sql } from "drizzle-orm";
+import { levelOf } from "../tbc/levels.ts";
 import { TbcError, type Drizzle, type Tx } from "./index.ts";
+import { noticeIn } from "./notices.ts";
 
 export interface XpChange {
     xp: number;
@@ -42,6 +44,15 @@ export async function addXpIn(tx: Tx, e: XpInput): Promise<XpChange> {
     await tx.execute(sql`
         insert into xp_events (discord_id, delta, xp_after, reason, reference, actor)
         values (${e.discordId}, ${e.delta}, ${xp}, ${e.reason}, ${e.reference}, ${e.actor})`);
+    const level = levelOf(xp);
+    if (level.level > levelOf(before).level) {
+        await noticeIn(tx, {
+            discordId: e.discordId,
+            kind: "level",
+            reference: `level:${level.level}`,
+            text: `Has subido al nivel ${level.level} de la comunidad de The Indie Brand: **${level.name}**.`,
+        });
+    }
     return { xp, before, applied: true };
 }
 

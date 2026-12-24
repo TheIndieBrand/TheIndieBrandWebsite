@@ -5,6 +5,7 @@ import { tbcTransactions, users } from "./schema.ts";
 import { addXpIn, createCommunity } from "./community.ts";
 import { createDiscounts } from "./discounts.ts";
 import { createGifts } from "./gifts.ts";
+import { createNotices } from "./notices.ts";
 import { createSubscriptions } from "./subscriptions.ts";
 
 export interface UserRow {
@@ -198,6 +199,7 @@ export function createDb(url: string) {
         subscriptions,
         gifts: createGifts(db, subscriptions),
         community: createCommunity(db),
+        notices: createNotices(db),
         close: () => client.close(),
     };
 }

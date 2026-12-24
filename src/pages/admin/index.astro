@@ -8,6 +8,71 @@ import Base from "../../layouts/Base.astro";
     <div data-admin-slot></div>
 </Base>
 
+<script>
+    // the panel is written by the server (src/server/tbc), here is only what needs javascript
+    for (const box of document.querySelectorAll<HTMLElement>("[data-copy]")) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "Copiar";
+        button.setAttribute("aria-live", "polite");
+        let timer: number | undefined;
+        button.addEventListener("click", async () => {
+            const code = box.querySelector("code")!;
+            try {
+                await navigator.clipboard.writeText(code.textContent!.trim());
+                button.textContent = "Copiado";
+            } catch {
+                // leave it selected, to copy it by hand
+                getSelection()?.selectAllChildren(code);
+                button.textContent = "Cópialo a mano";
+            }
+            clearTimeout(timer);
+            timer = window.setTimeout(() => (button.textContent = "Copiar"), 1800);
+        });
+        box.append(button);
+    }
+
+    const MAX = 48 * 1024;
+
+    // fits it in a transparent square, smaller until it weighs little
+    async function shrink(file: File): Promise<Blob | null> {
+        const image = await createImageBitmap(file);
+        for (const size of [256, 192, 128, 96]) {
+            const canvas = document.createElement("canvas");
+            canvas.width = canvas.height = size;
+            const scale = size / Math.max(image.width, image.height);
+            const [w, h] = [image.width * scale, image.height * scale];
+            const context = canvas.getContext("2d")!;
+            context.imageSmoothingQuality = "high";
+            context.drawImage(image, (size - w) / 2, (size - h) / 2, w, h);
+            // browsers without webp give a png
+            const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/webp", 0.9));
+            if (blob && blob.size <= MAX) return blob;
+        }
+        return null;
+    }
+
+    const input = document.querySelector<HTMLInputElement>("input[data-logo]");
+    input?.addEventListener("change", async () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const error = document.querySelector<HTMLElement>("[data-logo-error]")!;
+        error.textContent = "";
+        input.disabled = true;
+        try {
+            const blob = await shrink(file).catch(() => null);
+            if (!blob) throw new Error("Esa imagen no se puede leer. Prueba con otra en PNG, JPG o WebP.");
+            const r = await fetch(input.dataset.logo!, { method: "POST", credentials: "same-origin", body: blob });
+            if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? "No se ha podido guardar. Recarga la página y vuelve a probar.");
+            location.href = "?ok=logo";
+        } catch (e) {
+            error.textContent = e instanceof TypeError ? "Se ha cortado la conexión. Vuelve a probar." : (e as Error).message;
+            input.disabled = false;
+            input.value = "";
+        }
+    });
+</script>
+
 <style is:global>
     .admin {
         --ok: #2f6b3a;
@@ -296,6 +361,34 @@ import Base from "../../layouts/Base.astro";
             border-radius: 0.5rem;
             background: var(--color-surface);
             font-size: 0.8125rem;
+        }
+        & [data-copy] {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem;
+            margin: 1rem 0 2rem;
+            & pre {
+                min-width: 0;
+                margin: 0;
+            }
+        }
+        & .logo {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1rem 1.5rem;
+            & img {
+                border: 1px solid var(--color-line);
+                border-radius: 0.5rem;
+                background: var(--color-surface);
+            }
+            & input[type="file"] {
+                padding: 0.5rem 0.75rem;
+            }
+            & form {
+                margin: 0;
+            }
         }
         & pre.key {
             font-size: 1rem;

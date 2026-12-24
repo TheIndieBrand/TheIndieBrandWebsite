@@ -1,4 +1,5 @@
 ---
+import PlanLogo from "../components/community/PlanLogo.astro";
 import Base from "../layouts/Base.astro";
 import Button from "../components/ui/Button.astro";
 import GiftBox from "../components/gift/GiftBox.astro";
@@ -34,6 +35,7 @@ const texto = "mt-4 max-w-[44ch] text-lg text-muted";
                 </div>
 
                 <div data-estado="mine" hidden>
+                    <PlanLogo class="mb-5 size-16 text-2xl" />
                     <p data-campo="servicio" class="text-lg text-muted"></p>
                     <h1 tabindex="-1" class={`${titulo} mt-1 [overflow-wrap:anywhere]`} data-campo="plan"></h1>
                     <p class={texto}><span data-si="siempre">Es tuyo para siempre.</span><span data-si="meses">Es tuyo durante <span data-campo="meses"></span>.</span><span data-si="hasta">Es tuyo hasta el <time data-campo="hasta"></time>.</span> Ya está en tu cuenta.</p>
@@ -203,6 +205,8 @@ const texto = "mt-4 max-w-[44ch] text-lg text-muted";
 <script>
     import { seasonOf, SEASONS, type Season } from "../server/tbc/seasons";
 
+    import { paintLogo } from "../lib/plan-logo";
+
     const root = document.querySelector<HTMLElement>("[data-regalo]")!;
     const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
     const asked = new URLSearchParams(location.search).get("epoca") as Season | null;
@@ -222,8 +226,9 @@ const texto = "mt-4 max-w-[44ch] text-lg text-muted";
         if (opts.enfocar) caja.querySelector("h1")?.focus({ preventScroll: true });
     }
 
-    type Gift = { plan: string; service: string; months: number | null; until: string | null };
+    type Gift = { plan: string; service: string; logo: string | null; months: number | null; until: string | null };
     function entregado(g: Gift, enfocar = false) {
+        paintLogo(root, g.plan, g.logo);
         q('[data-campo="servicio"]').textContent = g.service;
         q('[data-campo="plan"]').textContent = g.plan;
         q('[data-campo="meses"]').textContent = g.months === 1 ? "1 mes" : `${g.months} meses`;
@@ -256,7 +261,7 @@ const texto = "mt-4 max-w-[44ch] text-lg text-muted";
     }
 
     abrir.addEventListener("click", async () => {
-        if (preview) return entregado({ plan: "Vista previa", service: "Así se ve al abrirlo", months: null, until: null }, true);
+        if (preview) return entregado({ plan: "Vista previa", service: "Así se ve al abrirlo", logo: null, months: null, until: null }, true);
         if (abrir.ariaDisabled === "true") return;
         const label = q("[data-abrir-texto]");
         abrir.ariaDisabled = "true";

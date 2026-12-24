@@ -253,7 +253,7 @@ describe("rutas", () => {
     });
 
     test("el plan es público mientras se ofrece", async () => {
-        expect(await (await get("/api/tbc/plans/uno-plan")).json()).toEqual({ id: "uno-plan", name: "Plan uno", description: "", price: 100, service: "uno" });
+        expect(await (await get("/api/tbc/plans/uno-plan")).json()).toEqual({ id: "uno-plan", name: "Plan uno", description: "", price: 100, service: "uno", logo: null });
         expect((await get("/api/tbc/plans/nada")).status).toBe(404);
     });
 

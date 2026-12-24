@@ -3,7 +3,9 @@
 import { sql } from "drizzle-orm";
 import { discounted } from "../tbc/discounted.ts";
 import type { Discounts } from "./discounts.ts";
+import type { Logo } from "../tbc/logos.ts";
 import { TbcError, type ApplyIn, type Drizzle, type Tx } from "./index.ts";
+import { noticeIn } from "./notices.ts";
 
 export const GRACE_DAYS = 3;
 const GRACE_MS = GRACE_DAYS * 24 * 60 * 60 * 1000;
@@ -14,6 +16,7 @@ export interface PlanRow {
     id: string;
     serviceId: string;
     serviceName: string;
+    logoHash: string | null;
     name: string;
     description: string;
     price: number;
@@ -30,6 +33,7 @@ export interface SubscriptionRow {
     planName: string;
     serviceId: string;
     serviceName: string;
+    logoHash: string | null;
     price: number;
     status: SubscriptionStatus;
     periods: number;
@@ -49,16 +53,18 @@ export interface SubDiscount {
 }
 
 type Raw = Record<string, any>;
+const nf = new Intl.NumberFormat("es-ES", { useGrouping: "always" });
+const dayFormat = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", timeZone: "Europe/Madrid" });
 const date = (v: unknown) => (v instanceof Date ? v : new Date(String(v)));
 
 const PLAN = sql`
-    select p.id, p.service_id, s.name as service_name, p.name, p.description, p.price,
+    select p.id, p.service_id, s.name as service_name, p.name, p.description, p.price, p.logo_hash,
            p.disabled_at is not null as retired, s.disabled_at is not null as service_disabled,
            (select count(*) from subscriptions x where x.plan_id = p.id and x.status in ('active', 'past_due')) as subscribers
     from plans p join services s on s.id = p.service_id`;
 
 const SUB = sql`
-    select x.id, x.discord_id, x.plan_id, p.name as plan_name, x.service_id, s.name as service_name, x.price,
+    select x.id, x.discord_id, x.plan_id, p.name as plan_name, p.logo_hash, x.service_id, s.name as service_name, x.price,
            x.status, x.periods, x.period_end, x.created_at, x.cancelled_at, x.gift,
            x.discount_code, x.discount_price, x.discount_periods, s.disabled_at is not null as service_disabled
     from subscriptions x join plans p on p.id = x.plan_id join services s on s.id = x.service_id`;
@@ -67,6 +73,7 @@ const plan = (r: Raw): PlanRow => ({
     id: r.id,
     serviceId: r.service_id,
     serviceName: r.service_name,
+    logoHash: r.logo_hash,
     name: r.name,
     description: r.description,
     price: Number(r.price),
@@ -82,6 +89,7 @@ const subscription = (r: Raw): SubscriptionRow => ({
     planName: r.plan_name,
     serviceId: r.service_id,
     serviceName: r.service_name,
+    logoHash: r.logo_hash,
     price: Number(r.price),
     status: r.status,
     periods: Number(r.periods),
@@ -238,6 +246,15 @@ export function createSubscriptions(db: Drizzle, applyIn: ApplyIn, discounts: Di
             // also after a long outage: a month that nobody could use is not charged
             if (now.getTime() >= s.periodEnd.getTime() + GRACE_MS) {
                 await tx.execute(sql`update subscriptions set status = 'paused' where id = ${id}`);
+                // with the service off they can't resume it, so there is nothing to do
+                if (!r.service_disabled) {
+                    await noticeIn(tx, {
+                        discordId,
+                        kind: "paused",
+                        reference: `paused:${id}`,
+                        text: `Tu suscripción a **${s.planName}** (${s.serviceName}) está en pausa porque no se pudo renovar. No debes nada: puedes reanudarla cuando quieras desde tu perfil.`,
+                    }, now);
+                }
                 return;
             }
             let paid = false;
@@ -248,6 +265,13 @@ export function createSubscriptions(db: Drizzle, applyIn: ApplyIn, discounts: Di
                 } catch (e) {
                     // thrown before writing anything, the transaction is still good
                     if (!(e instanceof TbcError) || e.code !== "insufficient") throw e;
+                    const limit = dayFormat.format(new Date(s.periodEnd.getTime() + GRACE_MS));
+                    await noticeIn(tx, {
+                        discordId,
+                        kind: "renewal",
+                        reference: `renewal:${id}:${s.periods + 1}`,
+                        text: `No se ha podido renovar tu suscripción a **${s.planName}** (${s.serviceName}): cuesta ${nf.format(nextPrice(s))} TBC y no te llega el saldo. Si recargas antes del ${limit} se renueva sola; si no, se pausará.`,
+                    }, now);
                 }
             }
             await tx.execute(
@@ -317,6 +341,16 @@ export function createSubscriptions(db: Drizzle, applyIn: ApplyIn, discounts: Di
 
         async updatePlan(p: Pick<PlanRow, "id" | "name" | "description" | "price">): Promise<void> {
             await q(sql`update plans set name = ${p.name}, description = ${p.description}, price = ${p.price} where id = ${p.id}`);
+        },
+
+        // null removes it
+        async setPlanLogo(id: string, logo: Logo | null): Promise<void> {
+            await q(sql`update plans set logo = ${logo?.data ?? null}, logo_type = ${logo?.type ?? null}, logo_hash = ${logo?.hash ?? null} where id = ${id}`);
+        },
+
+        async planLogo(id: string): Promise<Logo | null> {
+            const [r] = await q(sql`select logo, logo_type, logo_hash from plans where id = ${id} and logo is not null`);
+            return r ? { data: r.logo, type: r.logo_type, hash: r.logo_hash } : null;
         },
 
         async setPlanRetired(id: string, retired: boolean): Promise<void> {
