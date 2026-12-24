@@ -9,7 +9,7 @@ interface Props {
 const { title, href, linkLabel = "Abrir" } = Astro.props;
 ---
 
-<li class="grid gap-x-8 gap-y-2 border-b border-line py-5 first:pt-0 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline">
+<li class="flex flex-col items-start gap-2 border-t border-line py-5">
     <div>
         <h3 class="font-semibold">{title}</h3>
         <p class="mt-1 max-w-[60ch] text-muted"><slot /></p>

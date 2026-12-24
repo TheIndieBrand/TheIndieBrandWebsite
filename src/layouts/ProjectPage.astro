@@ -1,6 +1,7 @@
 ---
 import { getImage } from "astro:assets";
 import Base from "./Base.astro";
+import Pair from "../components/layout/Pair.astro";
 import Section from "../components/layout/Section.astro";
 import Icon from "../components/ui/Icon.astro";
 import Row from "../components/ui/Row.astro";
@@ -43,44 +44,40 @@ const schema = [
 ---
 
 <Base title={`${project.name}: ${project.type} · The Indie Brand`} description={lede} image={share} schema={schema}>
-    <header class="pt-10 sm:pt-16">
+    <header class="pt-10 sm:pt-12">
         <nav aria-label="Ruta" class="text-sm text-muted">
             <a href="/#proyectos" class="row-link inline-flex min-h-11 items-center gap-1.5 hover:text-fg">
                 <Icon name="arrow-left" class="row-arrow size-3.5" />
                 <span class="row-title">Proyectos</span>
             </a>
         </nav>
-        <p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
-            <span>{project.type}</span>
-            <Status status={project.status} />
-            {stage && <span class="rounded-full border border-line px-2 py-0.5 text-xs">{stage}</span>}
-        </p>
-        <h1 class="display mt-3 text-[clamp(2.75rem,8vw,5rem)]">{project.name}</h1>
-        <p class="mt-5 max-w-[50ch] text-lg leading-snug sm:text-xl">{lede}</p>
-        <div class="mt-8 flex flex-wrap gap-3">
-            <slot name="actions" />
+        <div class:list={["grid gap-x-14 gap-y-10", project.screenshot && "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center"]}>
+            <div>
+                <p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
+                    <span>{project.type}</span>
+                    <Status status={project.status} />
+                    {stage && <span class="rounded-full border border-line px-2 py-0.5 text-xs">{stage}</span>}
+                </p>
+                <h1 class="display mt-3 text-[clamp(2.75rem,8vw,5rem)]">{project.name}</h1>
+                <p class="mt-5 max-w-[50ch] text-lg leading-snug sm:text-xl">{lede}</p>
+                <div class="mt-8 flex flex-wrap gap-3">
+                    <slot name="actions" />
+                </div>
+            </div>
+            {project.screenshot && (
+                <Shot src={project.screenshot} alt={screenshotAlt} widths={[640, 960, 1280]} sizes="(min-width: 64rem) 45rem, 100vw" loading="eager" />
+            )}
         </div>
     </header>
 
-    {project.screenshot && (
-        <Shot src={project.screenshot} alt={screenshotAlt} widths={[640, 960, 1280]} sizes="(min-width: 72rem) 72rem, 100vw" loading="eager" class="mt-12 sm:mt-16" />
-    )}
-
-    <section aria-labelledby="resumen-titulo" class="mt-16 grid gap-12 border-t border-line pt-6 sm:mt-20 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
-        <div>
+    <section aria-labelledby="resumen-titulo" class="mt-14 grid gap-x-14 gap-y-10 border-t border-line pt-6 sm:mt-16 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_13rem]">
+        <div class="sm:col-span-2 lg:col-span-1">
             <h2 id="resumen-titulo" class="text-lg font-semibold tracking-[-0.01em]">Qué es</h2>
-            <div class="mt-6 grid max-w-[62ch] gap-4 text-lg leading-relaxed">
+            <div class="mt-4 grid max-w-[66ch] gap-4 text-lg leading-relaxed">
                 <slot name="about" />
             </div>
-            <nav aria-label="En esta página" class="mt-10">
-                <h3 class="text-sm text-muted">En esta página</h3>
-                <ul class="mt-2 flex flex-wrap gap-x-5 gap-y-0">
-                    <slot name="toc" />
-                    <TocLink href="#enlaces">Enlaces</TocLink>
-                </ul>
-            </nav>
         </div>
-        <aside aria-label="Datos del proyecto" class="lg:border-l lg:border-line lg:pl-8">
+        <aside aria-label="Datos del proyecto">
             <dl class="grid gap-5">
                 {audience && (
                     <div>
@@ -106,22 +103,31 @@ const schema = [
                 )}
             </dl>
         </aside>
+        <nav aria-label="En esta página">
+            <h3 class="text-sm text-muted">En esta página</h3>
+            <ul class="mt-1 flex flex-wrap gap-x-5 sm:block">
+                <slot name="toc" />
+                <TocLink href="#enlaces">Enlaces</TocLink>
+            </ul>
+        </nav>
     </section>
 
     <slot />
 
-    <Section id="enlaces" title="Enlaces" side>
-        <ul>
-            <slot name="links" />
-        </ul>
-        <Sources><slot name="sources" /></Sources>
-    </Section>
+    <Pair>
+        <Section id="enlaces" title="Enlaces">
+            <ul>
+                <slot name="links" />
+            </ul>
+            <Sources><slot name="sources" /></Sources>
+        </Section>
 
-    <Section id="otros" title="Otros proyectos" side>
-        <ul>
-            {projects
-                .filter((other) => other.id !== id)
-                .map((other) => <Row href={pageOf(other)} title={other.name} subtitle={other.type} status={other.status} />)}
-        </ul>
-    </Section>
+        <Section id="otros" title="Otros proyectos">
+            <ul>
+                {projects
+                    .filter((other) => other.id !== id)
+                    .map((other) => <Row href={pageOf(other)} title={other.name} subtitle={other.type} status={other.status} />)}
+            </ul>
+        </Section>
+    </Pair>
 </Base>

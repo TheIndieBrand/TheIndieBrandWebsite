@@ -9,11 +9,11 @@ interface Props {
 const { from, verb, to } = Astro.props;
 ---
 
-<li class="grid gap-x-10 gap-y-2 border-b border-line py-5 sm:grid-cols-[15rem_minmax(0,1fr)]">
+<li class="border-t border-line py-5">
     <p class="flex flex-wrap content-start items-center gap-x-2 font-semibold">
         {from}
         <Icon name="arrow-right" class="size-3.5 text-muted" label={verb} />
         {to}
     </p>
-    <p class="max-w-[60ch] text-muted"><slot /></p>
+    <p class="mt-2 max-w-[60ch] text-muted"><slot /></p>
 </li>

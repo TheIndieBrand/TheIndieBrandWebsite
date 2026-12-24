@@ -9,7 +9,7 @@ import Button from "../components/ui/Button.astro";
 <Base title="Suscribirse: The Indie Brand" description="Suscríbete a un servicio de The Indie Brand con tus TBC." noindex>
     <PageHeader title="Suscribirse" size="md" />
 
-    <div data-suscribirse aria-busy="true" class="mt-10 hidden min-h-80 max-w-3xl [.js_&]:block">
+    <div data-suscribirse aria-busy="true" class="mt-10 hidden min-h-80 [.js_&]:block">
         <p data-estado="cargando" class="cargando text-muted">Cargando el plan…</p>
 
         <div data-estado="no-existe" hidden>
@@ -30,35 +30,37 @@ import Button from "../components/ui/Button.astro";
             <div class="mt-6"><Button href="/perfil/#suscripciones" variant="primary">Ver mis suscripciones</Button></div>
         </div>
 
-        <div data-estado="plan" hidden>
-            <p data-campo="servicio" class="text-muted"></p>
-            <h2 tabindex="-1" data-campo="nombre" class="mt-1 text-2xl font-semibold tracking-[-0.015em] [overflow-wrap:anywhere] outline-none"></h2>
-            <p data-campo="descripcion" class="mt-3 max-w-[60ch] [overflow-wrap:anywhere]"></p>
-            <p class="display mt-6 text-[clamp(2.25rem,8vw,3.5rem)]"><span data-campo="precio"></span> <span class="text-[0.4em] text-muted">TBC al mes</span></p>
-
-            <ul class="mt-8 grid max-w-[60ch] list-disc gap-2 border-t border-line pt-6 pl-5">
+        <div data-estado="plan" hidden class="grid gap-x-14 gap-y-8 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
+            <div>
+                <p data-campo="servicio" class="text-muted"></p>
+                <h2 tabindex="-1" data-campo="nombre" class="mt-1 text-2xl font-semibold tracking-[-0.015em] [overflow-wrap:anywhere] outline-none"></h2>
+                <p data-campo="descripcion" class="mt-3 max-w-[60ch] [overflow-wrap:anywhere]"></p>
+                <p class="display mt-6 text-[clamp(2.25rem,8vw,3.5rem)]"><span data-campo="precio"></span> <span class="text-[0.4em] text-muted tracking-normal">TBC al mes</span></p>
+            </div>
+            <ul class="grid max-w-[60ch] list-disc content-start gap-3 border-line pl-5 max-lg:border-t max-lg:pt-6 lg:row-span-2 lg:border-l lg:pl-14">
                 <li>Pagas el primer mes ahora. Se renueva cada mes, el mismo día, con los TBC de tu saldo.</li>
                 <li>Cancelas cuando quieras desde tu perfil y la conservas hasta el final del mes pagado.</li>
                 <li>Si no tienes TBC al renovar, hay 3 días de margen y después se pausa. No se cobra a tu tarjeta ni te queda deuda.</li>
             </ul>
-
-            <div data-caso="anonimo" hidden class="mt-8">
-                <Button href="/login" variant="primary" icon="discord" data-entrar>Iniciar sesión con Discord</Button>
+            <div>
+                <div data-caso="anonimo" hidden>
+                    <Button href="/login" variant="primary" icon="discord" data-entrar>Iniciar sesión con Discord</Button>
+                </div>
+                <div data-caso="suscrito" hidden>
+                    <p>Ya tienes una suscripción de este servicio.</p>
+                    <div class="mt-4"><Button href="/perfil/#suscripciones" variant="primary">Ver mis suscripciones</Button></div>
+                </div>
+                <div data-caso="sin-saldo" hidden>
+                    <p>Tienes <span data-saldo></span> TBC: te faltan <span data-falta></span>.</p>
+                    <div class="mt-4"><Button href="/perfil/#comprar" variant="primary" data-comprar>Comprar TBC</Button></div>
+                </div>
+                <div data-caso="pagar" hidden>
+                    <p class="text-muted">Tienes <span data-saldo></span> TBC. Te quedarán <span data-queda></span>.</p>
+                    <div class="mt-4"><Button variant="primary" data-confirmar>Suscribirme</Button></div>
+                    <p class="mt-4 max-w-[60ch] text-sm text-muted">Al suscribirte aceptas los <a class="link" href="/terminos/#suscripciones">términos de las suscripciones</a>.</p>
+                </div>
+                <p data-error role="alert" class="mt-4 text-accent"></p>
             </div>
-            <div data-caso="suscrito" hidden class="mt-8">
-                <p>Ya tienes una suscripción de este servicio.</p>
-                <div class="mt-4"><Button href="/perfil/#suscripciones" variant="primary">Ver mis suscripciones</Button></div>
-            </div>
-            <div data-caso="sin-saldo" hidden class="mt-8">
-                <p>Tienes <span data-saldo></span> TBC: te faltan <span data-falta></span>.</p>
-                <div class="mt-4"><Button href="/perfil/#comprar" variant="primary" data-comprar>Comprar TBC</Button></div>
-            </div>
-            <div data-caso="pagar" hidden class="mt-8">
-                <p class="text-muted">Tienes <span data-saldo></span> TBC. Te quedarán <span data-queda></span>.</p>
-                <div class="mt-4"><Button variant="primary" data-confirmar>Suscribirme</Button></div>
-                <p class="mt-4 max-w-[60ch] text-sm text-muted">Al suscribirte aceptas los <a class="link" href="/terminos/#suscripciones">términos de las suscripciones</a>.</p>
-            </div>
-            <p data-error role="alert" class="mt-4 text-accent"></p>
         </div>
     </div>
 

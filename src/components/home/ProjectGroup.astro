@@ -6,15 +6,17 @@ interface Props {
     id: string;
     status: ProjectStatus;
     title: string;
+    class?: string;
+    single?: boolean;
 }
-const { id, status, title } = Astro.props;
+const { id, status, title, class: className, single = false } = Astro.props;
 ---
 
-<div role="group" aria-labelledby={id} class="mt-12 first:mt-0">
-    <h3 id={id} class="border-b border-line pb-3 font-medium">
+<div role="group" aria-labelledby={id} class:list={className}>
+    <h3 id={id} class="flex border-b border-line pb-3 font-medium">
         <Status status={status} label={title} class="text-muted" />
     </h3>
-    <ul>
+    <ul class:list={["mt-6 grid gap-x-8 gap-y-12", !single && "sm:grid-cols-2"]}>
         <slot />
     </ul>
 </div>

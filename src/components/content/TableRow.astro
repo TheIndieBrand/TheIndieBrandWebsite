@@ -5,10 +5,10 @@ interface Props {
     mono?: boolean;
 }
 const { name, mono = false } = Astro.props;
-const cell = "py-3 pr-6 [overflow-wrap:anywhere] max-sm:block max-sm:w-auto! max-sm:py-0.5 max-sm:pr-0";
+const cell = "block [overflow-wrap:anywhere]";
 ---
 
-<tr class="border-b border-line align-baseline max-sm:block max-sm:py-3">
-    <td class:list={[cell, mono ? "addr w-[42%] text-fg" : "w-[42%] font-medium"]}>{mono ? name.replaceAll(" · ", "\u00a0· ") : name}</td>
-    <td class={cell}><slot /></td>
+<tr role="row" class="grid content-start gap-x-6 gap-y-1 border-t border-line py-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:items-baseline">
+    <td role="cell" class:list={[cell, mono ? "addr text-fg" : "font-medium"]}>{mono ? name.replaceAll(" · ", "\u00a0· ") : name}</td>
+    <td role="cell" class={cell}><slot /></td>
 </tr>

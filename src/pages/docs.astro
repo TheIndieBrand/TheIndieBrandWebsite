@@ -5,6 +5,7 @@ import Section from "../components/layout/Section.astro";
 import CodeBlock from "../components/ui/CodeBlock.astro";
 import NewTab from "../components/ui/NewTab.astro";
 import ApiRoute from "../components/content/ApiRoute.astro";
+import TocLink from "../components/project/TocLink.astro";
 import Definition from "../components/content/Definition.astro";
 import { site } from "../data/site";
 import { breadcrumbs } from "../lib/seo";
@@ -25,64 +26,89 @@ const term = "font-mono text-[0.8125rem] font-medium";
         lede="Lee el saldo de un usuario, cóbrale o abónale TBC desde un bot u otro servicio. 1 TBC equivale a 0,01 €."
     />
 
-    <Section id="empezar" title="Empezar" side>
-        <div class="grid max-w-[68ch] gap-4">
-            <p>Cada servicio usa su propia clave, que empieza por <code class={term}>tibk_</code>. Las da ether; si necesitas una, pídela en el <a class="link" href={site.discord} target="_blank" rel="noopener">servidor de Discord<NewTab /></a>.</p>
-            <p>Va en la cabecera <code class={term}>Authorization</code> de cada petición. Guárdala en el servidor, en una variable de entorno: nunca en el código ni en el navegador.</p>
-            <p>Los usuarios se identifican por su id de Discord, siempre como texto. En un número de JavaScript pierde las últimas cifras.</p>
-            <CodeBlock code={`curl https://theindiebrand.es/api/tbc/users/ID_DE_DISCORD \\
+    <div class="mt-12 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
+        <nav aria-label="En esta página" class="self-start lg:sticky lg:top-24">
+            <h2 class="text-sm text-muted">En esta página</h2>
+            <ul class="mt-1 flex flex-wrap gap-x-5 lg:block">
+                <TocLink href="#empezar">Empezar</TocLink>
+                <TocLink href="#rutas">Rutas</TocLink>
+                <TocLink href="#mover">Cobrar y abonar</TocLink>
+                <TocLink href="#suscripciones">Suscripciones</TocLink>
+                <TocLink href="#reintentos">Reintentar sin cobrar dos veces</TocLink>
+                <TocLink href="#errores">Errores</TocLink>
+            </ul>
+        </nav>
+        <div class="min-w-0 lg:*:first:mt-0">
+            <Section id="empezar" title="Empezar">
+                <div class="grid items-start gap-x-10 gap-y-8 xl:grid-cols-2">
+                    <div class="grid min-w-0 gap-4">
+                        <p>Cada servicio usa su propia clave, que empieza por <code class={term}>tibk_</code>. Las da ether; si necesitas una, pídela en el <a class="link" href={site.discord} target="_blank" rel="noopener">servidor de Discord<NewTab /></a>.</p>
+                        <p>Va en la cabecera <code class={term}>Authorization</code> de cada petición. Guárdala en el servidor, en una variable de entorno: nunca en el código ni en el navegador.</p>
+                        <p>Los usuarios se identifican por su id de Discord, siempre como texto. En un número de JavaScript pierde las últimas cifras.</p>
+                    </div>
+                    <div class="grid min-w-0 gap-5">
+                        <CodeBlock code={`curl https://theindiebrand.es/api/tbc/users/ID_DE_DISCORD \\
   -H "Authorization: Bearer $TBC_KEY"
 
 # {"id":"ID_DE_DISCORD","balance":1075}`} lang="bash" label="Leer un saldo" />
-        </div>
-    </Section>
+                    </div>
+                </div>
+            </Section>
 
-    <Section id="rutas" title="Rutas" side>
-        <p class="text-muted">Todas cuelgan de <code class="font-mono text-[0.8125rem] [overflow-wrap:anywhere] text-fg">https://theindiebrand.es/api/tbc</code></p>
-        <ul class="mt-4 border-t border-line">
-            <ApiRoute method="GET" path="/users/:id" permission="leer">Saldo del usuario. Si no existe, 0.</ApiRoute>
-            <ApiRoute method="GET" path="/users/:id/subscription" permission="ninguno">Suscripción del usuario a tu servicio.</ApiRoute>
-            <ApiRoute method="POST" path="/users/:id/charge" permission="cobrar">Resta TBC. Nunca deja el saldo por debajo de 0.</ApiRoute>
-            <ApiRoute method="POST" path="/users/:id/credit" permission="abonar">Suma TBC. Da de alta al usuario si no existía.</ApiRoute>
-        </ul>
-    </Section>
+            <Section id="rutas" title="Rutas">
+                <p class="text-muted">Todas cuelgan de <code class="font-mono text-[0.8125rem] [overflow-wrap:anywhere] text-fg">https://theindiebrand.es/api/tbc</code></p>
+                <ul class="mt-4 border-t border-line">
+                    <ApiRoute method="GET" path="/users/:id" permission="leer">Saldo del usuario. Si no existe, 0.</ApiRoute>
+                    <ApiRoute method="GET" path="/users/:id/subscription" permission="ninguno">Suscripción del usuario a tu servicio.</ApiRoute>
+                    <ApiRoute method="POST" path="/users/:id/charge" permission="cobrar">Resta TBC. Nunca deja el saldo por debajo de 0.</ApiRoute>
+                    <ApiRoute method="POST" path="/users/:id/credit" permission="abonar">Suma TBC. Da de alta al usuario si no existía.</ApiRoute>
+                </ul>
+            </Section>
 
-    <Section id="mover" title="Cobrar y abonar" side>
-        <div class="max-w-[68ch]">
-            <CodeBlock code={`curl -X POST https://theindiebrand.es/api/tbc/users/ID_DE_DISCORD/charge \\
+            <Section id="mover" title="Cobrar y abonar">
+                <div class="grid items-start gap-x-10 gap-y-8 xl:grid-cols-2">
+                    <div class="grid min-w-0 gap-4">
+                        <dl class="border-t border-line">
+                            <Definition term="amount" mono>Entero mayor que 0, también al cobrar.</Definition>
+                            <Definition term="reason" mono>De 1 a 64 caracteres. El usuario lo ve en su perfil.</Definition>
+                            <Definition term="reference" mono>Obligatoria. De 1 a 80 caracteres: letras sin tilde, números y . _ : -</Definition>
+                        </dl>
+                        <p>Pide confirmación al usuario antes de cobrarle, con la cantidad a la vista. La API no le pregunta.</p>
+                    </div>
+                    <div class="grid min-w-0 gap-5">
+                        <CodeBlock code={`curl -X POST https://theindiebrand.es/api/tbc/users/ID_DE_DISCORD/charge \\
   -H "Authorization: Bearer $TBC_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"amount": 100, "reason": "pack de iconos", "reference": "pedido-8841"}'
 
 # {"id":"ID_DE_DISCORD","balance":975,"applied":true}`} lang="bash" label="Cobrar 100 TBC" />
-            <dl class="mt-8 border-t border-line">
-                <Definition term="amount" mono>Entero mayor que 0, también al cobrar.</Definition>
-                <Definition term="reason" mono>De 1 a 64 caracteres. El usuario lo ve en su perfil.</Definition>
-                <Definition term="reference" mono>Obligatoria. De 1 a 80 caracteres: letras sin tilde, números y . _ : -</Definition>
-            </dl>
-            <p class="mt-6">Pide confirmación al usuario antes de cobrarle, con la cantidad a la vista. La API no le pregunta.</p>
-        </div>
-    </Section>
+                    </div>
+                </div>
+            </Section>
 
-    <Section id="suscripciones" title="Suscripciones" side>
-        <div class="grid max-w-[68ch] gap-4">
-            <p>Para cobrar cada mes no uses <code class={term}>charge</code>. ether crea el plan y tú enlazas a su página: el usuario ve el precio, lo acepta y The Indie Brand se encarga de renovar, avisar y cancelar.</p>
-            <CodeBlock code="https://theindiebrand.es/suscribirse/?plan=ID_DEL_PLAN" lang="text" label="Enlace para el botón" />
-            <p>Tu servicio solo pregunta si ese usuario está suscrito:</p>
-            <CodeBlock code={`curl https://theindiebrand.es/api/tbc/users/ID_DE_DISCORD/subscription \\
+            <Section id="suscripciones" title="Suscripciones">
+                <div class="grid items-start gap-x-10 gap-y-8 xl:grid-cols-2">
+                    <div class="grid min-w-0 gap-4">
+                        <p>Para cobrar cada mes no uses <code class={term}>charge</code>. ether crea el plan y tú enlazas a su página: el usuario ve el precio, lo acepta y The Indie Brand se encarga de renovar, avisar y cancelar.</p>
+                        <p>Tu servicio solo pregunta si ese usuario está suscrito:</p>
+                        <dl class="mt-4 border-t border-line">
+                            <Definition term="active" mono>Si es true, dale el servicio. Es lo único que necesitas mirar.</Definition>
+                            <Definition term="plan" mono>El plan contratado, o null si no hay ninguno.</Definition>
+                            <Definition term="status" mono>active, past_due (no se pudo renovar y está en los 3 días de margen) o paused. Con past_due puedes avisar al usuario de que recargue.</Definition>
+                            <Definition term="until" mono>Hasta cuándo está asegurado ahora mismo. null si no está activa.</Definition>
+                            <Definition term="cancelled" mono>true si el usuario la canceló y no se va a renovar.</Definition>
+                        </dl>
+                        <p>No hay avisos automáticos: pregunta cuando el usuario use algo de pago y guarda la respuesta unos minutos. Un usuario tiene como mucho una suscripción por servicio.</p>
+                        <p>Si da error, no sabes si está suscrito: usa la última respuesta que tengas en vez de quitarle el servicio.</p>
+                    </div>
+                    <div class="grid min-w-0 gap-5">
+                        <CodeBlock code="https://theindiebrand.es/suscribirse/?plan=ID_DEL_PLAN" lang="text" label="Enlace para el botón" />
+                        <CodeBlock code={`curl https://theindiebrand.es/api/tbc/users/ID_DE_DISCORD/subscription \\
   -H "Authorization: Bearer $TBC_KEY"
 
 # {"id":"ID_DE_DISCORD","active":true,"plan":"ID_DEL_PLAN","status":"active",
 #  "until":"2027-01-20T10:00:00.000Z","cancelled":false}`} lang="bash" label="Comprobar una suscripción" />
-            <dl class="mt-4 border-t border-line">
-                <Definition term="active" mono>Si es true, dale el servicio. Es lo único que necesitas mirar.</Definition>
-                <Definition term="plan" mono>El plan contratado, o null si no hay ninguno.</Definition>
-                <Definition term="status" mono>active, past_due (no se pudo renovar y está en los 3 días de margen) o paused. Con past_due puedes avisar al usuario de que recargue.</Definition>
-                <Definition term="until" mono>Hasta cuándo está asegurado ahora mismo. null si no está activa.</Definition>
-                <Definition term="cancelled" mono>true si el usuario la canceló y no se va a renovar.</Definition>
-            </dl>
-            <p>No hay avisos automáticos: pregunta cuando el usuario use algo de pago y guarda la respuesta unos minutos. Un usuario tiene como mucho una suscripción por servicio.</p>
-            <CodeBlock code={`async function estaSuscrito(userId) {
+                        <CodeBlock code={`async function estaSuscrito(userId) {
     const r = await fetch(\`https://theindiebrand.es/api/tbc/users/\${userId}/subscription\`, {
         headers: { Authorization: \`Bearer \${process.env.TBC_KEY}\` },
         signal: AbortSignal.timeout(5000),
@@ -90,29 +116,31 @@ const term = "font-mono text-[0.8125rem] font-medium";
     if (!r.ok) throw new Error(\`TBC \${r.status}\`);
     return (await r.json()).active;
 }`} lang="js" label="Desde un bot" />
-            <p>Si da error, no sabes si está suscrito: usa la última respuesta que tengas en vez de quitarle el servicio.</p>
-        </div>
-    </Section>
+                    </div>
+                </div>
+            </Section>
 
-    <Section id="reintentos" title="Reintentar sin cobrar dos veces" side>
-        <div class="grid max-w-[68ch] gap-4">
-            <p>La <code class={term}>reference</code> identifica una operación: un pedido, una compra, un premio. Créala antes de llamar y usa la misma si tienes que reintentar.</p>
-            <p>Si la operación ya estaba hecha, la respuesta es 200 con <code class={term}>"applied": false</code> y el saldo no cambia. Trátala como un éxito, sin entregar dos veces.</p>
-            <p>Si la petición se corta o devuelve un error 5xx, no sabes si se aplicó: repítela con la misma <code class={term}>reference</code>. Para devolver un cobro, abona la misma cantidad con otra distinta.</p>
-        </div>
-    </Section>
+            <Section id="reintentos" title="Reintentar sin cobrar dos veces">
+                <div class="grid max-w-[68ch] gap-4">
+                    <p>La <code class={term}>reference</code> identifica una operación: un pedido, una compra, un premio. Créala antes de llamar y usa la misma si tienes que reintentar.</p>
+                    <p>Si la operación ya estaba hecha, la respuesta es 200 con <code class={term}>"applied": false</code> y el saldo no cambia. Trátala como un éxito, sin entregar dos veces.</p>
+                    <p>Si la petición se corta o devuelve un error 5xx, no sabes si se aplicó: repítela con la misma <code class={term}>reference</code>. Para devolver un cobro, abona la misma cantidad con otra distinta.</p>
+                </div>
+            </Section>
 
-    <Section id="errores" title="Errores" side>
-        <p>Siempre llegan como <code class={term}>{'{"error": "…"}'}</code>.</p>
-        <dl class="mt-4 max-w-[68ch] border-t border-line">
-            <Definition term="400" mono short>Datos o id no válidos.</Definition>
-            <Definition term="401" mono short>Falta la clave, no existe o está revocada.</Definition>
-            <Definition term="402" mono short>Saldo insuficiente. Incluye el saldo actual en balance.</Definition>
-            <Definition term="403" mono short>La clave no tiene ese permiso o el servicio está desactivado.</Definition>
-            <Definition term="404, 405" mono short>Ruta o método equivocados.</Definition>
-            <Definition term="409" mono short>Esa reference ya se usó con otra cantidad.</Definition>
-            <Definition term="422" mono short>Supera el máximo por movimiento del servicio.</Definition>
-            <Definition term="5xx" mono short>Fallo nuestro. Reintenta con la misma reference.</Definition>
-        </dl>
-    </Section>
+            <Section id="errores" title="Errores">
+                <p>Siempre llegan como <code class={term}>{'{"error": "…"}'}</code>.</p>
+                <dl class="mt-4 grid gap-x-10 border-t border-line xl:grid-cols-2">
+                    <Definition term="400" mono short>Datos o id no válidos.</Definition>
+                    <Definition term="401" mono short>Falta la clave, no existe o está revocada.</Definition>
+                    <Definition term="402" mono short>Saldo insuficiente. Incluye el saldo actual en balance.</Definition>
+                    <Definition term="403" mono short>La clave no tiene ese permiso o el servicio está desactivado.</Definition>
+                    <Definition term="404, 405" mono short>Ruta o método equivocados.</Definition>
+                    <Definition term="409" mono short>Esa reference ya se usó con otra cantidad.</Definition>
+                    <Definition term="422" mono short>Supera el máximo por movimiento del servicio.</Definition>
+                    <Definition term="5xx" mono short>Fallo nuestro. Reintenta con la misma reference.</Definition>
+                </dl>
+            </Section>
+        </div>
+    </div>
 </Base>

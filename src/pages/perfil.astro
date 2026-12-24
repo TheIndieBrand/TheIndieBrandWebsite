@@ -40,87 +40,91 @@ const opcion =
                 <h2 tabindex="-1" data-campo="nombre" class="min-w-0 text-2xl font-semibold tracking-[-0.015em] [overflow-wrap:anywhere] outline-none"></h2>
             </div>
 
-            <dl class="mt-10 grid max-w-3xl gap-8 border-t border-line pt-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-12">
-                <div class="min-w-0">
-                    <dt class="text-sm text-muted">Tus TBC, las monedas de The Indie Brand</dt>
-                    <dd class="display mt-2 text-[clamp(2.25rem,8vw,4rem)] [overflow-wrap:anywhere]"><span data-campo="tbc"></span> <span class="text-[0.4em] text-muted">TBC</span></dd>
-                </div>
-                <div class="grid content-start gap-5 sm:min-w-56">
-                    <div>
-                        <dt class="text-sm text-muted">ID de Discord</dt>
-                        <dd data-campo="id" class="addr mt-1 text-fg [overflow-wrap:anywhere]"></dd>
-                    </div>
-                    <div data-alta hidden>
-                        <dt class="text-sm text-muted">Cuenta creada</dt>
-                        <dd class="mt-1"><time data-campo="alta"></time></dd>
-                    </div>
-                </div>
-            </dl>
+            <p data-aviso hidden role="status" tabindex="-1" class="mt-8 rounded-md border border-line bg-surface px-4 py-3 outline-none"></p>
 
-            <p data-aviso hidden role="status" tabindex="-1" class="mt-8 max-w-3xl rounded-md border border-line bg-surface px-4 py-3 outline-none"></p>
-
-            <section id="suscripciones" data-suscripciones hidden aria-labelledby="h-suscripciones" class="mt-12 max-w-3xl scroll-mt-20">
-                <h3 id="h-suscripciones" tabindex="-1" class="text-xl font-semibold tracking-[-0.015em] outline-none">Suscripciones</h3>
-                <ul data-subs class="mt-4 border-t border-line"></ul>
-                <p data-sub-error role="alert" class="mt-3 text-accent"></p>
-                <template data-sub>
-                    <li class="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line py-4">
-                        <div class="min-w-0 flex-1 basis-64">
-                            <p class="font-medium [overflow-wrap:anywhere]"><span data-sub-nombre></span> <span data-sub-servicio class="text-sm font-normal text-muted"></span></p>
-                            <p data-sub-detalle="renueva" hidden class="mt-1 text-sm text-muted">Se renueva el <time></time> por <span data-sub-precio></span> TBC.</p>
-                            <p data-sub-detalle="cancelada" hidden class="mt-1 text-sm text-muted">Cancelada. La conservas hasta el <time></time>.</p>
-                            <p data-sub-detalle="sin-renovar" hidden class="mt-1 text-sm text-accent">No se ha podido renovar por <span data-sub-precio></span> TBC. Ten saldo antes del <time></time> o se pausará.</p>
-                            <p data-sub-detalle="pausada" hidden class="mt-1 text-sm text-muted">En pausa. Al reanudarla pagas <span data-sub-precio></span> TBC por un mes.</p>
+            <div class="mt-10 max-w-3xl lg:grid lg:gap-x-16 lg:[&:has(>[data-comprar]:not([hidden]))]:max-w-none lg:[&:has(>[data-comprar]:not([hidden]))]:grid-cols-2">
+                <div>
+                    <dl class="grid gap-8 border-t border-line pt-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-10">
+                        <div class="min-w-0">
+                            <dt class="text-sm text-muted">Tus TBC, las monedas de The Indie Brand</dt>
+                            <dd class="display mt-2 text-[clamp(2.25rem,8vw,4rem)] [overflow-wrap:anywhere]"><span data-campo="tbc"></span> <span class="text-[0.4em] text-muted tracking-normal">TBC</span></dd>
                         </div>
-                        <div class="flex flex-wrap gap-3">
-                            <Button data-sub-accion="resume"><span data-sub-texto>Reanudar</span></Button>
-                            <Button data-sub-accion="cancel"><span data-sub-texto>Cancelar</span></Button>
-                        </div>
-                    </li>
-                </template>
-            </section>
-
-            <section id="comprar" data-comprar hidden aria-labelledby="h-comprar" class="mt-12 max-w-3xl scroll-mt-20">
-                <h3 id="h-comprar" class="text-xl font-semibold tracking-[-0.015em]">Comprar TBC</h3>
-                <form data-compra class="mt-4">
-                    <fieldset>
-                        <legend class="sr-only">Cuántos TBC</legend>
-                        <div class="border-t border-line">
-                            {PACKS.map((p, i) => (
-                                <label class={opcion}>
-                                    <input type="radio" name="pack" value={p.id} data-euros={p.euros} checked={i === 0} class="size-4.5 accent-fg outline-none" />
-                                    <span class="min-w-28 font-medium tabular-nums">{n(p.tbc)} TBC</span>
-                                    <span class="flex-1 text-sm text-muted">{n(p.tbc - p.euros * TBC_PER_EURO)} de regalo</span>
-                                    <span class="tabular-nums">{p.euros} €</span>
-                                </label>
-                            ))}
-                            <div class="flex flex-wrap items-center gap-x-4 border-b border-line">
-                                <label class="flex min-h-14 flex-1 cursor-pointer items-center gap-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
-                                    <input type="radio" name="pack" value="libre" class="size-4.5 accent-fg outline-none" />
-                                    <span class="font-medium">Otra cantidad</span>
-                                </label>
-                                <label class="flex items-center gap-2 py-1.5">
-                                    <span class="sr-only">Euros, de {MIN_EUROS} a {MAX_EUROS}</span>
-                                    <input type="number" name="euros" inputmode="numeric" min={MIN_EUROS} max={MAX_EUROS} step="1" placeholder={String(MIN_EUROS)} aria-describedby="libre-ayuda" class="h-11 w-24 rounded-md border border-muted/70 bg-bg px-3 text-right tabular-nums" />
-                                    <span>€</span>
-                                </label>
-                                <p id="libre-ayuda" class="w-full pb-3 pl-8.5 text-sm text-muted">De {MIN_EUROS} a {MAX_EUROS} €, en euros enteros. Cada euro son {TBC_PER_EURO} TBC, sin regalo.</p>
+                        <div class="grid content-start gap-5 ">
+                            <div>
+                                <dt class="text-sm text-muted">ID de Discord</dt>
+                                <dd data-campo="id" class="addr mt-1 text-fg [overflow-wrap:anywhere]"></dd>
+                            </div>
+                            <div data-alta hidden>
+                                <dt class="text-sm text-muted">Cuenta creada</dt>
+                                <dd class="mt-1"><time data-campo="alta"></time></dd>
                             </div>
                         </div>
-                    </fieldset>
-                    <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-                        <button data-pagar class="inline-flex h-11 cursor-pointer items-center rounded-md bg-fg px-4.5 text-[0.9375rem] font-medium text-bg transition-[color,background-color,scale] duration-150 ease-(--ease-out) hover:bg-accent hover:text-accent-fg aria-disabled:cursor-progress aria-disabled:opacity-60 motion-safe:active:scale-[0.97]">Pagar</button>
-                        <p class="text-sm text-muted">El pago se hace en la página de Stripe. Al pagar aceptas los <a class="link" href="/terminos/#compras">términos y las devoluciones</a>.</p>
-                    </div>
-                    <p data-compra-error role="alert" class="mt-3 text-accent"></p>
-                </form>
-            </section>
+                    </dl>
 
-            <section data-movimientos hidden aria-labelledby="h-movimientos" class="mt-12 max-w-3xl">
+                    <section id="suscripciones" data-suscripciones hidden aria-labelledby="h-suscripciones" class="mt-12 scroll-mt-20">
+                        <h3 id="h-suscripciones" tabindex="-1" class="text-xl font-semibold tracking-[-0.015em] outline-none">Suscripciones</h3>
+                        <ul data-subs class="mt-4 border-t border-line"></ul>
+                        <p data-sub-error role="alert" class="mt-3 text-accent"></p>
+                        <template data-sub>
+                            <li class="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line py-4">
+                                <div class="min-w-0 flex-1 basis-64">
+                                    <p class="font-medium [overflow-wrap:anywhere]"><span data-sub-nombre></span> <span data-sub-servicio class="text-sm font-normal text-muted"></span></p>
+                                    <p data-sub-detalle="renueva" hidden class="mt-1 text-sm text-muted">Se renueva el <time></time> por <span data-sub-precio></span> TBC.</p>
+                                    <p data-sub-detalle="cancelada" hidden class="mt-1 text-sm text-muted">Cancelada. La conservas hasta el <time></time>.</p>
+                                    <p data-sub-detalle="sin-renovar" hidden class="mt-1 text-sm text-accent">No se ha podido renovar por <span data-sub-precio></span> TBC. Ten saldo antes del <time></time> o se pausará.</p>
+                                    <p data-sub-detalle="pausada" hidden class="mt-1 text-sm text-muted">En pausa. Al reanudarla pagas <span data-sub-precio></span> TBC por un mes.</p>
+                                </div>
+                                <div class="flex flex-wrap gap-3">
+                                    <Button data-sub-accion="resume"><span data-sub-texto>Reanudar</span></Button>
+                                    <Button data-sub-accion="cancel"><span data-sub-texto>Cancelar</span></Button>
+                                </div>
+                            </li>
+                        </template>
+                    </section>
+                </div>
+
+                <section id="comprar" data-comprar hidden aria-labelledby="h-comprar" class="scroll-mt-20 border-line max-lg:mt-12 lg:border-t lg:pt-6">
+                    <h3 id="h-comprar" class="text-xl font-semibold tracking-[-0.015em]">Comprar TBC</h3>
+                    <form data-compra class="mt-4">
+                        <fieldset>
+                            <legend class="sr-only">Cuántos TBC</legend>
+                            <div class="border-t border-line">
+                                {PACKS.map((p, i) => (
+                                    <label class={opcion}>
+                                        <input type="radio" name="pack" value={p.id} data-euros={p.euros} checked={i === 0} class="size-4.5 accent-fg outline-none" />
+                                        <span class="min-w-28 font-medium tabular-nums">{n(p.tbc)} TBC</span>
+                                        <span class="flex-1 text-sm text-muted">{n(p.tbc - p.euros * TBC_PER_EURO)} de regalo</span>
+                                        <span class="tabular-nums">{p.euros} €</span>
+                                    </label>
+                                ))}
+                                <div class="flex flex-wrap items-center gap-x-4 border-b border-line">
+                                    <label class="flex min-h-14 flex-1 cursor-pointer items-center gap-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
+                                        <input type="radio" name="pack" value="libre" class="size-4.5 accent-fg outline-none" />
+                                        <span class="font-medium">Otra cantidad</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 py-1.5">
+                                        <span class="sr-only">Euros, de {MIN_EUROS} a {MAX_EUROS}</span>
+                                        <input type="number" name="euros" inputmode="numeric" min={MIN_EUROS} max={MAX_EUROS} step="1" placeholder={String(MIN_EUROS)} aria-describedby="libre-ayuda" class="h-11 w-24 rounded-md border border-muted/70 bg-bg px-3 text-right tabular-nums" />
+                                        <span>€</span>
+                                    </label>
+                                    <p id="libre-ayuda" class="w-full pb-3 pl-8.5 text-sm text-muted">De {MIN_EUROS} a {MAX_EUROS} €, en euros enteros. Cada euro son {TBC_PER_EURO} TBC, sin regalo.</p>
+                                </div>
+                            </div>
+                        </fieldset>
+                        <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+                            <button data-pagar class="inline-flex h-11 cursor-pointer items-center rounded-md bg-fg px-4.5 text-[0.9375rem] font-medium text-bg transition-[color,background-color,scale] duration-150 ease-(--ease-out) hover:bg-accent hover:text-accent-fg aria-disabled:cursor-progress aria-disabled:opacity-60 motion-safe:active:scale-[0.97]">Pagar</button>
+                            <p class="text-sm text-muted">El pago se hace en la página de Stripe. Al pagar aceptas los <a class="link" href="/terminos/#compras">términos y las devoluciones</a>.</p>
+                        </div>
+                        <p data-compra-error role="alert" class="mt-3 text-accent"></p>
+                    </form>
+                </section>
+            </div>
+
+            <section data-movimientos hidden aria-labelledby="h-movimientos" class="mt-12">
                 <h3 id="h-movimientos" class="text-xl font-semibold tracking-[-0.015em]">Movimientos</h3>
-                <ul data-lista class="mt-4 border-t border-line"></ul>
+                <ul data-lista class="mt-4 gap-x-16 lg:columns-2"></ul>
                 <template data-fila>
-                    <li class="flex items-baseline gap-4 border-b border-line py-3">
+                    <li class="flex break-inside-avoid items-baseline gap-4 border-t border-line py-3">
                         <span class="min-w-0 flex-1 [overflow-wrap:anywhere]"><span data-motivo></span> <span data-quien class="text-sm text-muted"></span></span>
                         <time data-fecha class="text-sm whitespace-nowrap text-muted"></time>
                         <span data-cambio class="min-w-20 text-right font-medium whitespace-nowrap tabular-nums"></span>

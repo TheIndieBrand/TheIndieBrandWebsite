@@ -13,17 +13,17 @@ const { id, title, lede, side = false, size = "md", class: className } = Astro.p
 <section
     id={id}
     aria-labelledby={`${id}-titulo`}
-    class:list={["mt-20 border-t border-line pt-6 sm:mt-28", side && size === "md" && "lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12",
+    class:list={["mt-16 border-t border-line pt-6 sm:mt-24", side && size === "md" && "lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12",
         // large title next to it: the content gets a bit more than half the width
         side && size === "lg" && "lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-14",
         className]}
 >
-    <header>
+    <header class:list={[!side && lede && "lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-14"]}>
         <h2
             id={`${id}-titulo`}
             class:list={[size === "lg" ? "display text-[clamp(2rem,4vw,3rem)]" : "text-lg font-semibold tracking-[-0.01em]"]}
         >{title}</h2>
-        {lede && <p class="mt-1 max-w-[36ch] text-muted">{lede}</p>}
+        {lede && <p class:list={["mt-1 text-muted", side ? "max-w-[36ch]" : "max-w-[72ch] lg:mt-0"]}>{lede}</p>}
     </header>
     <div class:list={["min-w-0", side ? "mt-6 lg:mt-0" : size === "lg" ? "mt-10" : "mt-8"]}><slot /></div>
 </section>

@@ -63,7 +63,7 @@ import Source from "../../components/project/Source.astro";
         </Features>
     </Section>
 
-    <Section id="proceso" title="Del reporte a la blacklist" side>
+    <Section id="proceso" title="Del reporte a la blacklist">
         <Steps>
             <Step title="Reportar">
                 Un bot o una comunidad envía un reporte con pruebas adjuntas (al menos una).
@@ -80,8 +80,8 @@ import Source from "../../components/project/Source.astro";
         </Steps>
     </Section>
 
-    <Section id="motivos" title="Motivos y castigo mínimo" lede="Cada entrada tiene un único motivo de una lista cerrada. El castigo mínimo es el tiempo que debe pasar antes de que el staff considere una apelación; no caduca solo. Si alguien reincide tras ser rehabilitado, el castigo se triplica; un reporte nuevo sobre alguien que ya está en la lista solo suma pruebas. Los motivos permanentes no admiten apelación. Los nombres se escriben igual que en la web de UBFB y en la descarga." side>
-        <DataTable label="Motivos y castigo mínimo" name="Motivo" value="Castigo mínimo">
+    <Section id="motivos" title="Motivos y castigo mínimo" lede="Cada entrada tiene un único motivo de una lista cerrada. El castigo mínimo es el tiempo que debe pasar antes de que el staff considere una apelación; no caduca solo. Si alguien reincide tras ser rehabilitado, el castigo se triplica; un reporte nuevo sobre alguien que ya está en la lista solo suma pruebas. Los motivos permanentes no admiten apelación. Los nombres se escriben igual que en la web de UBFB y en la descarga.">
+        <DataTable label="Motivos y castigo mínimo" name="Motivo" value="Castigo mínimo" columns={3}>
             <TableGroup>
                 <TableRow name="Raider">180 días</TableRow>
                 <TableRow name="Miembro de una squad">180 días</TableRow>
@@ -108,7 +108,7 @@ import Source from "../../components/project/Source.astro";
         </DataTable>
     </Section>
 
-    <Section id="descargas" title="Descargar la blacklist" lede="Solo entradas activas. Los enlaces van directos a la API pública de UBFB." side>
+    <Section id="descargas" title="Descargar la blacklist" lede="Solo entradas activas. Los enlaces van directos a la API pública de UBFB.">
         <Items>
             <Item title="JSON" href="https://ubfb-api.theindiebrand.es/export?format=json" linkLabel="Descargar JSON">
                 Para leerla desde código.
@@ -122,8 +122,8 @@ import Source from "../../components/project/Source.astro";
         </Items>
     </Section>
 
-    <Section id="paquete" title="Usarla desde un bot" lede="El cliente oficial mantiene una caché local sincronizada por WebSocket: comprobar a un usuario no hace ninguna llamada de red." side>
-        <div class="grid gap-5">
+    <Section id="paquete" title="Usarla desde un bot" lede="El cliente oficial mantiene una caché local sincronizada por WebSocket: comprobar a un usuario no hace ninguna llamada de red.">
+        <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
             <CodeBlock code={`npm install ubfb`} lang="bash" label="Instalar" />
             <CodeBlock code={`import { UBFB } from "ubfb";
 

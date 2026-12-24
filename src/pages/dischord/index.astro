@@ -71,8 +71,8 @@ import Source from "../../components/project/Source.astro";
         </Features>
     </Section>
 
-    <Section id="ejemplo" title="Así se escribe" lede="Ejemplos del README del compilador. Un bot necesita src/index.chord para encenderlo y un archivo por comando dentro de src/comandos/." side>
-        <div class="grid gap-5">
+    <Section id="ejemplo" title="Así se escribe" lede="Ejemplos del README del compilador. Un bot necesita src/index.chord para encenderlo y un archivo por comando dentro de src/comandos/.">
+        <div class="grid items-start gap-5 lg:grid-cols-2 lg:*:first:row-span-2">
             <CodeBlock code={`var nombre es "Mundo"
 var total es 10 mas 5
 
@@ -96,7 +96,7 @@ si (total mayor 10) {
         </div>
     </Section>
 
-    <Section id="empezar" title="Empezar" lede="La web de DisChord recomienda empezar por el editor: DisChord Code Studio instala la CLI y el compilador por ti." side>
+    <Section id="empezar" title="Empezar" lede="La web de DisChord recomienda empezar por el editor: DisChord Code Studio instala la CLI y el compilador por ti.">
         <Steps>
             <Step title="Instala DisChord Code Studio">
                 Descárgalo de su último release: .msi para Windows, .dmg para Mac con Apple Silicon y .deb, .rpm o AppImage para Linux. La guía de instalación de la web explica cada sistema, incluidos los avisos de seguridad de Windows y macOS.
@@ -110,7 +110,7 @@ si (total mayor 10) {
         </Steps>
     </Section>
 
-    <Section id="terminal" title="Solo con la terminal" lede="Sin el editor. Necesitas Node.js y pnpm." side>
+    <Section id="terminal" title="Solo con la terminal" lede="Sin el editor. Necesitas Node.js y pnpm.">
         <Steps>
             <Step title="Descarga la CLI chord">
                 Hay binarios para Linux, macOS y Windows en los releases de DischordCLI.
@@ -128,7 +128,7 @@ cd mi-proyecto`}>
         </Steps>
     </Section>
 
-    <Section id="cli" title="La CLI chord" side>
+    <Section id="cli" title="La CLI chord">
         <DataTable label="La CLI chord" name="Comando" value="Qué hace">
             <TableGroup>
                 <TableRow name="chord init <ruta>" mono>Crea un proyecto nuevo con src/index.chord y Seyfert instalado.</TableRow>
@@ -142,7 +142,7 @@ cd mi-proyecto`}>
         </DataTable>
     </Section>
 
-    <Section id="ecosistema" title="Alrededor del lenguaje" side>
+    <Section id="ecosistema" title="Alrededor del lenguaje">
         <Items>
             <Item title="DisChord Code Studio" href="https://github.com/DisChord-Org/DisChord-Code-Studio/releases/latest" linkLabel="Descargar Code Studio">
                 Editor de escritorio para archivos .chord: resaltado y autocompletado, errores del compilador en vivo, terminal integrada, gestor de paquetes y vista dividida. Para Linux, macOS y Windows. Licencia MIT.

@@ -5,10 +5,10 @@ interface Props {
 const { title } = Astro.props;
 ---
 
-<tbody class="max-sm:block">
+<tbody role="rowgroup" class="grid gap-x-12 lg:grid-cols-(--cols)">
     {title && (
-        <tr class="max-sm:block">
-            <th scope="rowgroup" colspan="2" class="pt-7 pb-2 text-left text-sm font-semibold max-sm:block">{title}</th>
+        <tr role="row" class="block lg:col-span-full">
+            <th role="rowheader" scope="rowgroup" class="block pt-7 pb-2 text-left text-sm font-semibold">{title}</th>
         </tr>
     )}
     <slot />

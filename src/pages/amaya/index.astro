@@ -1,6 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import PageHeader from "../../components/layout/PageHeader.astro";
+import Pair from "../../components/layout/Pair.astro";
 import Section from "../../components/layout/Section.astro";
 import Button from "../../components/ui/Button.astro";
 import Status from "../../components/ui/Status.astro";
@@ -35,37 +36,39 @@ const live = projects.filter((p) => p.status === "Activo");
         <Button href={site.discord} icon="discord" external>Preguntar en Discord</Button>
     </PageHeader>
 
-    <Section id="que-es" title="Qué es" side>
-        <div class="grid max-w-[60ch] gap-4 text-lg leading-relaxed">
-            <p>
-                Amaya es una aplicación para programar con ayuda de una IA. Está en desarrollo y todavía no se puede descargar; cuando salga,
-                la descarga estará en esta página.
-            </p>
-        </div>
-    </Section>
+    <Pair>
+        <Section id="que-es" title="Qué es">
+            <div class="grid max-w-[60ch] gap-4 text-lg leading-relaxed">
+                <p>
+                    Amaya es una aplicación para programar con ayuda de una IA. Está en desarrollo y todavía no se puede descargar; cuando salga,
+                    la descarga estará en esta página.
+                </p>
+            </div>
+        </Section>
 
-    <Section id="code-studio" title="Dónde se ve ya" side>
-        <div class="grid max-w-[60ch] gap-4 text-lg leading-relaxed">
-            <p>
-                DisChord Code Studio, el editor de DisChord, lleva una implementación de Amaya: un panel lateral de chat que pide iniciar sesión.
-                Según el README del editor, puede leer, listar, buscar, crear y editar archivos del proyecto abierto y ejecutar comandos de
-                terminal. Antes de editar, escribir o lanzar un comando que no sea trivial, pide permiso. La web de DisChord añade que enseña
-                cada cambio con la línea de antes y la de después, y que no toca nada hasta que pulsas «Aprobar».
-            </p>
-            <p>
-                <a href="/dischord/" class="link">Qué es DisChord y cómo instalar el editor</a>
-            </p>
-        </div>
-        <Sources>
-            <Source>ether, diciembre de 2026</Source>
-            <Source href="https://github.com/DisChord-Org/DisChord-Code-Studio#readme">README de DisChord Code Studio</Source>
-            <Source href="https://dischord.theindiebrand.es">dischord.theindiebrand.es (el editor)</Source>
-        </Sources>
-    </Section>
+        <Section id="code-studio" title="Dónde se ve ya">
+            <div class="grid max-w-[60ch] gap-4 text-lg leading-relaxed">
+                <p>
+                    DisChord Code Studio, el editor de DisChord, lleva una implementación de Amaya: un panel lateral de chat que pide iniciar sesión.
+                    Según el README del editor, puede leer, listar, buscar, crear y editar archivos del proyecto abierto y ejecutar comandos de
+                    terminal. Antes de editar, escribir o lanzar un comando que no sea trivial, pide permiso. La web de DisChord añade que enseña
+                    cada cambio con la línea de antes y la de después, y que no toca nada hasta que pulsas «Aprobar».
+                </p>
+                <p>
+                    <a href="/dischord/" class="link">Qué es DisChord y cómo instalar el editor</a>
+                </p>
+            </div>
+            <Sources>
+                <Source>ether, diciembre de 2026</Source>
+                <Source href="https://github.com/DisChord-Org/DisChord-Code-Studio#readme">README de DisChord Code Studio</Source>
+                <Source href="https://dischord.theindiebrand.es">dischord.theindiebrand.es (el editor)</Source>
+            </Sources>
+        </Section>
+    </Pair>
 
     {live.length > 0 && (
-        <Section id="ya-disponibles" title="Ya disponibles" side>
-            <ul class="-mt-3">
+        <Section id="ya-disponibles" title="Ya disponibles">
+            <ul class="-mt-3 grid gap-x-16 lg:grid-cols-2">
                 {live.map((p) => <Row href={pageOf(p)} title={p.name} subtitle={p.type} addr={destination(pageOf(p))} />)}
             </ul>
         </Section>

@@ -17,39 +17,30 @@ import { ether, organization, website } from "../lib/seo";
 const rank = (p: Project) => (p.screenshot ? 0 : 1);
 const all: readonly Project[] = projects;
 const index = [...all].sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || rank(a) - rank(b));
-// one column per project on desktop; on 2 and 3 columns the last one stretches to fill the row
-const n = index.length;
-const lastSpan = [
-    n % 2 ? "col-span-2" : "",
-    n % 3 === 1 ? "sm:col-span-3" : n % 3 === 2 ? "sm:col-span-2" : "sm:col-span-1",
-    "lg:col-span-1",
-].join(" ");
 ---
 
 <Base title="The Indie Brand: bots, herramientas y un lenguaje para Discord" description="Bots de Discord, una blacklist compartida y DisChord, un lenguaje para programar bots en español. Los proyectos de The Indie Brand, hechos por ether." schema={[organization(), website(), ether()]}>
-    <section id="que-es" aria-labelledby="que-es-titulo" class="pt-14 sm:pt-24">
-        <h1 id="que-es-titulo" class="display max-w-[18ch] text-[clamp(2.5rem,6.2vw,4.75rem)]">Bots, herramientas y un lenguaje para Discord</h1>
-        <p class="mt-6 max-w-[52ch] text-lg leading-relaxed text-muted sm:text-xl">
-            The Indie Brand es el nombre con el que <a href="/ether/" class="link text-fg">ether</a> publica su software: bots que protegen y
-            animan servidores, una blacklist compartida de usuarios maliciosos, DisChord, un lenguaje para programar bots en español, y Serlink, un segundo cerebro de notas que compartes con tu IA.
-        </p>
-        <div class="mt-8 flex flex-wrap gap-3">
-            <Button href="#proyectos" variant="primary" icon="arrow-down">Ver los proyectos</Button>
-            <Button href={site.discord} icon="discord" external>Unirme al Discord</Button>
+    <section id="que-es" aria-labelledby="que-es-titulo" class="grid gap-x-16 gap-y-14 pt-14 sm:pt-20 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-end">
+        <div>
+            <h1 id="que-es-titulo" class="display max-w-[18ch] text-[clamp(2.5rem,6.2vw,4.75rem)]">Bots, herramientas y un lenguaje para Discord</h1>
+            <p class="mt-6 max-w-[52ch] text-lg leading-relaxed text-muted sm:text-xl">
+                The Indie Brand es el nombre con el que <a href="/ether/" class="link text-fg">ether</a> publica su software: bots que protegen y
+                animan servidores, una blacklist compartida de usuarios maliciosos, DisChord, un lenguaje para programar bots en español, y Serlink, un segundo cerebro de notas que compartes con tu IA.
+            </p>
+            <div class="mt-8 flex flex-wrap gap-3">
+                <Button href="#proyectos" variant="primary" icon="arrow-down">Ver los proyectos</Button>
+                <Button href={site.discord} icon="discord" external>Unirme al Discord</Button>
+            </div>
         </div>
 
-        <nav aria-label="Proyectos de The Indie Brand" class="mt-14 sm:mt-20">
-            <ul class="grid grid-cols-2 border-t border-l border-line sm:grid-cols-3 lg:grid-cols-(--cols)" style={`--cols: repeat(${n}, minmax(0, 1fr))`}>
-                {index.map((p, i) => (
-                    <li class:list={["border-r border-b border-line", i === n - 1 && lastSpan]}>
-                        <a href={pageOf(p)} class="row-link group flex h-full min-h-11 flex-col gap-3 p-4 transition-colors hover:bg-surface">
-                            <span aria-hidden="true" class="grid size-9 place-items-center rounded-md border border-line bg-surface">
-                                <Icon name={p.icon} class="size-4 text-muted" />
-                            </span>
-                            <span>
-                                <span class="row-title block font-semibold tracking-[-0.01em]">{p.name}</span>
-                                <Status status={p.status} class="mt-1 text-muted" />
-                            </span>
+        <nav aria-label="Proyectos de The Indie Brand">
+            <ul class="grid gap-x-8 border-t border-line sm:grid-cols-2 lg:grid-cols-1">
+                {index.map((p) => (
+                    <li class="border-b border-line">
+                        <a href={pageOf(p)} class="row-link flex min-h-13 items-center gap-3">
+                            <Icon name={p.icon} class="size-4 text-muted" />
+                            <span class="row-title flex-1 font-semibold tracking-[-0.01em]">{p.name}</span>
+                            <Status status={p.status} class="text-sm text-muted" />
                         </a>
                     </li>
                 ))}
@@ -72,19 +63,21 @@ const lastSpan = [
                 Segundo cerebro en Markdown que compartes con tus agentes de IA: notas enlazadas, un grafo de ideas y un servidor MCP. Se entra con Discord.
             </ProjectItem>
         </ProjectGroup>
-        <ProjectGroup id="grupo-en-desarrollo" status="En desarrollo" title="En desarrollo">
-            <ProjectItem id="dischord">
-                Lenguaje de programación con palabras en español que compila a JavaScript, con una capa para crear bots de Discord sobre Seyfert.
-            </ProjectItem>
-            <ProjectItem id="amaya">
-                Asistente de programación con IA, al estilo de Claude Code, hecho por The Indie Brand. Aún sin versión pública.
-            </ProjectItem>
-        </ProjectGroup>
-        <ProjectGroup id="grupo-pausados" status="Pausado" title="Pausados">
-            <ProjectItem id="spaceflighter">
-                Minijuego experimental para Discord ambientado en el espacio, con galaxias, sistemas solares y planetas generados de forma procedimental.
-            </ProjectItem>
-        </ProjectGroup>
+        <div class="mt-14 grid gap-x-8 gap-y-14 lg:grid-cols-3">
+            <ProjectGroup id="grupo-en-desarrollo" status="En desarrollo" title="En desarrollo" class="lg:col-span-2">
+                <ProjectItem id="dischord">
+                    Lenguaje de programación con palabras en español que compila a JavaScript, con una capa para crear bots de Discord sobre Seyfert.
+                </ProjectItem>
+                <ProjectItem id="amaya">
+                    Asistente de programación con IA, al estilo de Claude Code, hecho por The Indie Brand. Aún sin versión pública.
+                </ProjectItem>
+            </ProjectGroup>
+            <ProjectGroup id="grupo-pausados" status="Pausado" title="Pausados" single>
+                <ProjectItem id="spaceflighter">
+                    Minijuego experimental para Discord ambientado en el espacio, con galaxias, sistemas solares y planetas generados de forma procedimental.
+                </ProjectItem>
+            </ProjectGroup>
+        </div>
     </Section>
 
     <Section id="discord" title="Servidor de Discord" size="lg" side>
@@ -92,7 +85,7 @@ const lastSpan = [
     </Section>
 
     <Section id="como-encajan" title="Cómo encajan los proyectos" size="lg">
-        <ul class="-mt-3">
+        <ul class="grid gap-x-10 lg:grid-cols-3">
             <Relation from="SP Agency" verb="consulta" to="UBFB">
                 SP Agency consulta la blacklist de UBFB cada vez que alguien entra en un servidor: lo marca o lo banea según la configuración, y a un bot de la lista lo banea siempre.
             </Relation>

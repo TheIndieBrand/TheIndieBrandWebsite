@@ -4,18 +4,19 @@ interface Props {
     // headings of the two columns
     name: string;
     value: string;
+    // rows side by side on desktop
+    columns?: 2 | 3;
 }
-const { label, name, value } = Astro.props;
+const { label, name, value, columns = 2 } = Astro.props;
 ---
 
-<div class="sm:overflow-x-auto" tabindex="0" role="region" aria-label={`Tabla: ${label}`}>
-    <table class="w-full border-collapse text-left max-sm:block sm:min-w-[32rem]">
-        <thead>
-            <tr class="border-b border-line text-sm text-muted max-sm:sr-only">
-                <th scope="col" class="py-2 pr-6 font-medium">{name}</th>
-                <th scope="col" class="py-2 pr-6 font-medium">{value}</th>
-            </tr>
-        </thead>
-        <slot />
-    </table>
-</div>
+{/* the roles are written out because changing display removes them */}
+<table role="table" aria-label={label} style={`--cols: repeat(${columns}, minmax(0, 1fr))`} class="block w-full text-left">
+    <thead role="rowgroup" class="sr-only">
+        <tr role="row">
+            <th role="columnheader" scope="col">{name}</th>
+            <th role="columnheader" scope="col">{value}</th>
+        </tr>
+    </thead>
+    <slot />
+</table>

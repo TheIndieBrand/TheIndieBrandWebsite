@@ -1,6 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import PageHeader from "../../components/layout/PageHeader.astro";
+import Pair from "../../components/layout/Pair.astro";
 import Section from "../../components/layout/Section.astro";
 import Button from "../../components/ui/Button.astro";
 import Row from "../../components/ui/Row.astro";
@@ -21,7 +22,7 @@ import { breadcrumbs, ether } from "../../lib/seo";
     </PageHeader>
 
     <Section id="destacados" title="Destacados">
-        <ol class="-mt-8">
+        <ol class="grid gap-x-10 gap-y-10 lg:grid-cols-3">
             <FeaturedWork id="spagency" tag="Bot de Discord" code="https://github.com/devEthan6737/SPAgency">
                 Bot de seguridad para servidores: antiraid, antibots, verificación, tickets y logs. Código abierto (BSD-3).
             </FeaturedWork>
@@ -34,35 +35,35 @@ import { breadcrumbs, ether } from "../../lib/seo";
         </ol>
     </Section>
 
-    <Section id="mas-trabajos" title="Más trabajos" side>
-        <ul class="-mt-3">
-            <Row href="https://github.com/devEthan6737/deepcommits" title="DeepCommits" subtitle="Extensión de VS Code" addr="github.com/devEthan6737/deepcommits">
+    <Section id="mas-trabajos" title="Más trabajos">
+        <ul class="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
+            <Row href="https://github.com/devEthan6737/deepcommits" title="DeepCommits" subtitle="Extensión de VS Code" addr="github.com/devEthan6737/deepcommits" card>
                 Genera commits automáticamente con la API de DeepSeek.
             </Row>
-            <Row href="https://github.com/devEthan6737/saucebot" title="saucebot" subtitle="Bot de Telegram" addr="github.com/devEthan6737/saucebot">
+            <Row href="https://github.com/devEthan6737/saucebot" title="saucebot" subtitle="Bot de Telegram" addr="github.com/devEthan6737/saucebot" card>
                 Controla tu despensa y sugiere qué cocinar, con LangChain.
             </Row>
-            <Row href="https://github.com/devEthan6737/trash-remover" title="trash-remover" subtitle="CLI" addr="github.com/devEthan6737/trash-remover">
+            <Row href="https://github.com/devEthan6737/trash-remover" title="trash-remover" subtitle="CLI" addr="github.com/devEthan6737/trash-remover" card>
                 Limpiador de basura para terminal, con confirmación por archivo.
             </Row>
-            <Row href="https://github.com/devEthan6737/OdooInstaller" title="OdooInstaller" subtitle="Bash" addr="github.com/devEthan6737/OdooInstaller">
+            <Row href="https://github.com/devEthan6737/OdooInstaller" title="OdooInstaller" subtitle="Bash" addr="github.com/devEthan6737/OdooInstaller" card>
                 Instalador automático de Odoo para Ubuntu 24.04.
             </Row>
-            <Row href="https://etherener.itch.io/minicraft" title="MiniCraft" subtitle="Juego" addr="etherener.itch.io/minicraft">
+            <Row href="https://etherener.itch.io/minicraft" title="MiniCraft" subtitle="Juego" addr="etherener.itch.io/minicraft" card>
                 Mi primer juego hecho con Godot.
             </Row>
         </ul>
     </Section>
 
-    <Section id="sobre-mi" title="Sobre mí" side>
-        <div class="grid gap-10 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:gap-14">
+    <Section id="sobre-mi" title="Sobre mí">
+        <div class="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-14">
             <p class="max-w-[44ch] text-xl leading-snug">
                 Programo desde los 12 años y me encanta pasar el tiempo jugando y programando. No pretendo ser el mejor, pero investigo y mejoro lo
                 que sé poco a poco. Construyo mis propios proyectos de principio a fin: un lenguaje con su compilador, un editor, bots y webs.
                 Trabajo a diario en Debian 12 y Windows 11.
             </p>
             {/* from ether's cv: no phone, email, city or full name */}
-            <dl class="grid content-start gap-5">
+            <dl class="grid content-start gap-x-10 gap-y-5 sm:grid-cols-2">
                 <Fact title="Lenguajes">TypeScript y JavaScript (nivel alto), Java y Python (en DAM y en proyectos), Rust y Lua (puntual)</Fact>
                 <Fact title="Backend y datos">Node.js, Express, Spring Boot (en DAM), SQLite, MariaDB, PostgreSQL, MongoDB</Fact>
                 <Fact title="Frontend y escritorio">Astro, Tailwind CSS, Electron, Tauri</Fact>
@@ -75,22 +76,24 @@ import { breadcrumbs, ether } from "../../lib/seo";
         </div>
     </Section>
 
-    <Section id="formacion" title="Formación" side>
-        <ul>
-            <TimelineItem title="CFGS Desarrollo de Aplicaciones Multiplataforma (DAM)" place="Salesianos Cádiz San Ignacio · 2.º curso, en curso" period="2025 – 2027" />
-            <TimelineItem title="CFGM Sistemas Microinformáticos y Redes (SMR)" place="IES Nuestra Señora de los Remedios" period="2023 – 2025" />
-        </ul>
-        <p class="mt-6 text-muted"><span class="text-fg">Certificaciones:</span> AWS Academy, Cisco CCNA v7: Introducción a Redes (2024).</p>
-    </Section>
+    <Pair>
+        <Section id="formacion" title="Formación">
+            <ul>
+                <TimelineItem title="CFGS Desarrollo de Aplicaciones Multiplataforma (DAM)" place="Salesianos Cádiz San Ignacio · 2.º curso, en curso" period="2025 – 2027" />
+                <TimelineItem title="CFGM Sistemas Microinformáticos y Redes (SMR)" place="IES Nuestra Señora de los Remedios" period="2023 – 2025" />
+            </ul>
+            <p class="mt-6 text-muted"><span class="text-fg">Certificaciones:</span> AWS Academy, Cisco CCNA v7: Introducción a Redes (2024).</p>
+        </Section>
 
-    <Section id="experiencia" title="Experiencia" side>
-        <ul>
-            <TimelineItem title="Prácticas en Móvil Fix" place="Ubrique, Cádiz" period="2025">
-                <ul class="grid list-disc gap-1 pl-5">
-                    <li>Diagnóstico y reparación de averías de hardware y software en móviles.</li>
-                    <li>Desarrollo de un asistente de WhatsApp que reservaba citas y atendía las consultas de los clientes.</li>
-                </ul>
-            </TimelineItem>
-        </ul>
-    </Section>
+        <Section id="experiencia" title="Experiencia">
+            <ul>
+                <TimelineItem title="Prácticas en Móvil Fix" place="Ubrique, Cádiz" period="2025">
+                    <ul class="grid list-disc gap-1 pl-5">
+                        <li>Diagnóstico y reparación de averías de hardware y software en móviles.</li>
+                        <li>Desarrollo de un asistente de WhatsApp que reservaba citas y atendía las consultas de los clientes.</li>
+                    </ul>
+                </TimelineItem>
+            </ul>
+        </Section>
+    </Pair>
 </Base>

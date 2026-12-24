@@ -8,11 +8,9 @@ interface Props {
 const { title, code } = Astro.props;
 ---
 
-<li class="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 border-b border-line py-5 [counter-increment:step] first:pt-0 last:border-b-0">
-    <span aria-hidden="true" class="addr pt-0.5 text-fg before:content-[counter(step,decimal-leading-zero)]"></span>
-    <div class="min-w-0">
-        <h3 class="font-semibold">{title}</h3>
-        {Astro.slots.has("default") && <p class="mt-1 max-w-[60ch] text-muted"><slot /></p>}
-        {code && <div class="mt-4"><CodeBlock code={code} lang="bash" label="Terminal" /></div>}
-    </div>
+<li class="min-w-0 border-t border-line py-5 [counter-increment:step]">
+    <span aria-hidden="true" class="addr block text-fg before:content-[counter(step,decimal-leading-zero)]"></span>
+    <h3 class="mt-2 font-semibold">{title}</h3>
+    {Astro.slots.has("default") && <p class="mt-1 max-w-[60ch] text-muted"><slot /></p>}
+    {code && <div class="mt-4"><CodeBlock code={code} lang="bash" label="Terminal" /></div>}
 </li>
