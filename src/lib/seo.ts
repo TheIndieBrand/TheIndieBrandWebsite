@@ -66,6 +66,10 @@ export function ether() {
     };
 }
 
+export function profilePage() {
+    return { "@type": "ProfilePage", url: url("/ether/"), inLanguage: "es", isPartOf: { "@id": ids.website }, mainEntity: { "@id": ids.ether } };
+}
+
 export function breadcrumbs(name: string, path: string) {
     return {
         "@type": "BreadcrumbList",

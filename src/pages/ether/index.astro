@@ -9,10 +9,10 @@ import TimelineItem from "../../components/ether/TimelineItem.astro";
 import FeaturedWork from "../../components/ether/FeaturedWork.astro";
 import Fact from "../../components/ether/Fact.astro";
 import { site } from "../../data/site";
-import { breadcrumbs, ether } from "../../lib/seo";
+import { breadcrumbs, ether, profilePage } from "../../lib/seo";
 ---
 
-<Base title="ether: portfolio de desarrollador · The Indie Brand" description="Portfolio de ether, desarrollador y fundador de The Indie Brand: bots de Discord, herramientas de terminal y juegos." ogType="profile" schema={[ether(), breadcrumbs("ether", "/ether/")]}>
+<Base title="ether: portfolio de desarrollador · The Indie Brand" description="Portfolio de ether, desarrollador y fundador de The Indie Brand: bots de Discord, herramientas de terminal y juegos." ogType="profile" schema={[profilePage(), ether(), breadcrumbs("ether", "/ether/")]}>
     <PageHeader
         title="ether"
         lede="Desarrollador y fundador de The Indie Brand. Estudio 2.º de DAM y programo bots, herramientas para la terminal y algún juego."

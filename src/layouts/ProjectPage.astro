@@ -10,10 +10,13 @@ import Status from "../components/ui/Status.astro";
 import Sources from "../components/project/Sources.astro";
 import TocLink from "../components/project/TocLink.astro";
 import { getProject, host, pageOf, projects, type ProjectId } from "../lib/projects";
-import { breadcrumbs, metaDescription, softwareApp } from "../lib/seo";
+import { breadcrumbs, softwareApp } from "../lib/seo";
 
 interface Props {
     id: ProjectId;
+    // <title> and description for search engines, written to fit whole
+    seoTitle: string;
+    seoDescription: string;
     lede: string;
     stage?: string;
     audience?: string;
@@ -21,7 +24,7 @@ interface Props {
     screenshotAlt?: string;
 }
 
-const { id, lede, stage, audience, license, screenshotAlt = "" } = Astro.props;
+const { id, seoTitle, seoDescription, lede, stage, audience, license, screenshotAlt = "" } = Astro.props;
 const project = getProject(id);
 const path = pageOf(project);
 
@@ -33,7 +36,7 @@ const share = shotImage
 const schema = [
     softwareApp({
         name: project.name,
-        description: metaDescription(lede),
+        description: seoDescription,
         path,
         type: project.type,
         web: project.url && !project.url.startsWith("https://github.com/") ? project.url : undefined,
@@ -43,7 +46,7 @@ const schema = [
 ];
 ---
 
-<Base title={`${project.name}: ${project.type} · The Indie Brand`} description={lede} image={share} schema={schema}>
+<Base title={`${seoTitle} · The Indie Brand`} description={seoDescription} image={share} schema={schema}>
     <header class="pt-10 sm:pt-12">
         <nav aria-label="Ruta" class="text-sm text-muted">
             <a href="/#proyectos" class="row-link inline-flex min-h-11 items-center gap-1.5 hover:text-fg">

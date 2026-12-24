@@ -93,7 +93,7 @@ describe("web estática", () => {
         expect(csp).toContain("script-src 'self' 'sha256-prueba'");
         expect(csp).toContain("frame-ancestors 'none'");
         expect(csp).toContain("https://cdn.discordapp.com");
-        expect(csp).toContain("https://fonts.googleapis.com");
+        expect(csp).toContain("font-src 'self';");
         expect(r.headers.get("x-robots-tag")).toBeNull();
         expect(await r.text()).toContain("inicio");
     });

@@ -1,4 +1,6 @@
 ---
+import "@fontsource-variable/schibsted-grotesk";
+import font from "@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url";
 import "../styles/global.css";
 import Topbar from "../components/layout/Topbar.astro";
 import Footer from "../components/layout/Footer.astro";
@@ -50,7 +52,10 @@ const og = image
         {noindex ? (
             <meta name="robots" content="noindex" />
         ) : (
-            <link rel="canonical" href={canonical} />
+            <>
+                <meta name="robots" content="max-image-preview:large" />
+                <link rel="canonical" href={canonical} />
+            </>
         )}
         {(!noindex || share) && (
             <>
@@ -74,9 +79,7 @@ const og = image
         <link rel="icon" href="/favicon.ico" sizes="32x32" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet" />
+        <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
     </head>
     <body class="flex min-h-dvh flex-col">
         <a href="#contenido" class="sr-only z-30 rounded-md bg-fg px-4 py-2 text-bg focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Saltar al contenido</a>

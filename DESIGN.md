@@ -18,7 +18,7 @@ Claro y oscuro siguen a `prefers-color-scheme`; no hay selector manual.
 
 ## Tipografía
 
-- **Schibsted Grotesk** 400–700 (Google Fonts, una sola familia variable, `display=swap`; un único woff2 latino de unos 47 KB). Titulares con la utilidad `display`: 600, interletrado -0.025em, interlineado 1.05.
+- **Schibsted Grotesk** 400–700 (una sola familia variable, servida desde la propia web con `@fontsource-variable/schibsted-grotesk`; un único woff2 latino de unos 47 KB, precargado). Titulares con la utilidad `display`: 600, interletrado -0.025em, interlineado 1.05.
 - Monoespaciada **del sistema** (`--font-mono`, utilidad `addr`) solo para dominios, rutas, comandos y periodos. No se descarga ninguna fuente mono.
 
 ## Utilidades (global.css)
@@ -85,6 +85,8 @@ Enlace "Saltar al contenido"; foco visible (2px bermellón con separación); est
 
 - `Base` recibe `title`, `description` (se recorta a 158 caracteres con `metaDescription` de `src/lib/seo.ts`: frases enteras, o por palabra con "…" si así queda por debajo de 110), `image` (imagen para compartir; sin ella, `/og.png`), `ogType` (`profile` en /ether) y `schema` (nodos schema.org que se publican en un único JSON-LD `@graph`). Con `noindex` (/perfil y 404) no hay canonical, Open Graph ni JSON-LD.
 - Datos estructurados: portada con `Organization`, `WebSite` y `Person` (ether); fichas y /amaya con `SoftwareApplication` y `BreadcrumbList`; /ether con `Person` y `BreadcrumbList`. Solo datos ya publicados: sin valoraciones, precios ni cifras.
+- Cada ficha lleva `seoTitle` y `seoDescription` propios: lo que buscaría alguien que no conoce el nombre, enteros (62 y 158 caracteres como mucho). El texto visible va aparte, en `lede`.
+- Las páginas indexables piden vista previa grande de la imagen (`max-image-preview:large`). /ether es además `ProfilePage`.
 - Las fichas con captura la usan como imagen para compartir (JPG de 1200 px generado en el build).
 - `sitemap.xml` se genera en `src/pages/sitemap.xml.ts` (portada, fichas, /amaya, /ether, /planes, /niveles y /docs). `public/robots.txt` bloquea `/api/` (menos `/api/tbc/plans`, que pinta /planes), `/login` y `/logout`; /perfil no se bloquea para que se lea su `noindex`.
 - Los enlaces internos van a la URL canónica, con "/" final (`/ubfb/`, `/ether/`), para no pasar por la redirección 301.

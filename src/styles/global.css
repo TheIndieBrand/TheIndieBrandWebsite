@@ -12,7 +12,7 @@
     /* lighter in dark mode so the mug stands out */
     --color-brand: #604638;
 
-    --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", "DejaVu Sans Mono", monospace;
 
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
