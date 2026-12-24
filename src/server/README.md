@@ -227,10 +227,10 @@ Mensajes directos cuando una suscripción no se renueva por falta de saldo, cuan
 
 ## Regalos
 
-Suscripciones que regala el administrador desde `/admin/regalos`. Código en `db/gifts.ts`; la página es `src/pages/gift.astro`.
+Suscripciones que regala el administrador desde `/admin/regalos`. Código en `db/gifts.ts`; la página es `src/pages/gift/[...epoca].astro`.
 
 - Tres formas: enlace para el primero que lo abra, enlace para un id de Discord concreto, o directo sin enlace. Duran para siempre (`period_end` nulo), unos meses desde que se abren, o hasta un día incluido (hora de Madrid; el enlace caduca con él).
-- `/gift/<código>` sirve siempre la misma página estática. `GET /api/gift/:código` solo mira; abrirlo es un `POST` con sesión y `Origin`, para que la vista previa de Discord no lo gaste. No dice para quién es ni qué lleva antes de abrirlo. `/login?gift=<código>` vuelve a él.
+- `/gift/<código>` sirve la página estática de la época (`/gift/navidad/`…), que solo cambia en la imagen para compartir (`src/assets/gift`). `GET /api/gift/:código` solo mira; abrirlo es un `POST` con sesión y `Origin`, para que la vista previa de Discord no lo gaste. No dice para quién es ni qué lleva antes de abrirlo. `/login?gift=<código>` vuelve a él.
 - El código son 128 bits al azar. Se guarda tal cual para poder copiar el enlace otra vez desde el panel.
 - Una suscripción regalada (`gift`) tiene precio 0 y no se cobra, renueva, cancela ni reanuda. El administrador la termina desde la página del usuario.
 - Si ya tiene ese mismo plan, el regalo lo sustituye: si es por meses, se suman al tiempo que quedaba; si es hasta un día, ese día tiene que ser posterior. Al acabar no vuelve la suscripción de pago. Si tiene otro plan del mismo servicio, se rechaza y el regalo queda sin abrir.

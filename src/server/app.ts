@@ -9,6 +9,7 @@ import { createStatic } from "./static.ts";
 import { createStripe } from "./stripe/index.ts";
 import { createBadges } from "./tbc/badges.ts";
 import { createTbc } from "./tbc/index.ts";
+import { seasonOf } from "./tbc/seasons.ts";
 
 const isAdminPath = (path: string) => path === "/admin" || path.startsWith("/admin/");
 const isPublicImage = (path: string) => /^\/api\/tbc\/(badges(\/|$)|plans\/[^/]+\/logo$)/.test(path);
@@ -86,8 +87,8 @@ export function createApp(config: Config) {
         if (pathname === "/login") return auth.login(url.searchParams.get("plan"), url.searchParams.get("gift"));
         if (pathname === "/logout") return auth.logout(req);
 
-        // every gift link is the same page, its script reads the code
-        if (/^\/gift\/[A-Za-z0-9_-]{22}\/?$/.test(pathname)) url = new URL("/gift/", url);
+        // every gift link is the page of the season, its script reads the code
+        if (/^\/gift\/[A-Za-z0-9_-]{22}\/?$/.test(pathname)) url = new URL(`/gift/${seasonOf(new Date())}/`, url);
 
         return (await files.serve(req, url)) ?? files.notFound(req);
     }

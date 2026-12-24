@@ -1,18 +1,29 @@
 ---
-import PlanLogo from "../components/community/PlanLogo.astro";
-import Base from "../layouts/Base.astro";
-import Button from "../components/ui/Button.astro";
-import GiftBox from "../components/gift/GiftBox.astro";
-import Particles from "../components/gift/Particles.astro";
+import type { GetStaticPaths, ImageMetadata } from "astro";
+import { getImage } from "astro:assets";
+import PlanLogo from "../../components/community/PlanLogo.astro";
+import Base from "../../layouts/Base.astro";
+import Button from "../../components/ui/Button.astro";
+import GiftBox from "../../components/gift/GiftBox.astro";
+import Particles from "../../components/gift/Particles.astro";
+import { SEASONS, type Season } from "../../server/tbc/seasons";
 
-// static page for every /gift/<code>. looking never opens it, only the button does
+// static page for every /gift/<code>, one per season: the server picks it, so the shared link has the image of that season
+// looking never opens it, only the button does
 // /gift/?epoca=<season> previews a decoration
+export const getStaticPaths = (() => [undefined, ...SEASONS].map((epoca) => ({ params: { epoca } }))) satisfies GetStaticPaths;
+
+const epoca = (Astro.params.epoca ?? "invierno") as Season;
+const carteles = import.meta.glob<ImageMetadata>("../../assets/gift/*.png", { eager: true, import: "default" });
+const cartel = await getImage({ src: carteles[`../../assets/gift/${epoca}.png`]!, width: 1200, height: 630, format: "jpg", quality: 88 });
+const image = { src: cartel.src, width: 1200, height: 630, alt: "Tienes un regalo: una caja con un lazo, de The Indie Brand." };
+
 const titulo = "display text-[clamp(2.5rem,6vw,4.5rem)] outline-none";
 const texto = "mt-4 max-w-[44ch] text-lg text-muted";
 ---
 
-<Base title="Tienes un regalo: The Indie Brand" description="Ábrelo con tu cuenta de Discord." noindex share>
-    <section data-regalo data-epoca="invierno" aria-busy="true" class="escena relative mt-6 grid overflow-hidden rounded-xl lg:min-h-[min(46rem,100dvh-8rem)] lg:grid-cols-2">
+<Base title="Tienes un regalo: The Indie Brand" description="Ábrelo con tu cuenta de Discord." image={image} noindex share>
+    <section data-regalo data-epoca={epoca} aria-busy="true" class="escena relative mt-6 grid overflow-hidden rounded-xl lg:min-h-[min(46rem,100dvh-8rem)] lg:grid-cols-2">
         <Particles />
         <div class="relative z-10 self-center px-6 pt-12 sm:px-12 lg:py-16 lg:pr-0">
             <div class="min-h-64" aria-live="polite">
@@ -203,9 +214,9 @@ const texto = "mt-4 max-w-[44ch] text-lg text-muted";
 </style>
 
 <script>
-    import { seasonOf, SEASONS, type Season } from "../server/tbc/seasons";
+    import { seasonOf, SEASONS, type Season } from "../../server/tbc/seasons";
 
-    import { paintLogo } from "../lib/plan-logo";
+    import { paintLogo } from "../../lib/plan-logo";
 
     const root = document.querySelector<HTMLElement>("[data-regalo]")!;
     const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
